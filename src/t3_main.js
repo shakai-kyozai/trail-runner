@@ -71,14 +71,16 @@ function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
   startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
-  S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
+  setupHuts();S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
   toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}リュック（I）に道具が入っています。</span>`,4);return true}
 /* ---- ミスと問題 ---- */
 // ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
-  toast(big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg,2.8)}
+  // 問題をすべて使ったあとのミス：問題は出ないが、立て直すのに時間とスタミナを使う
+  s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);useSt(HUTC.missSt);
+  toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
 function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
@@ -87,7 +89,7 @@ function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
-  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
+  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
   if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
@@ -97,7 +99,8 @@ function onSummit(){summit()}
 function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
   else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
-  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}}
+  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
+  else if(s.state==='hut'){s.t+=dt;T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});
 function showPads(){const t=matchMedia('(any-pointer:coarse)').matches||/pad/.test(location.hash);$('#padL').hidden=$('#padR').hidden=!t}
 function hidePads(){$('#padL').hidden=$('#padR').hidden=true}

@@ -93,10 +93,11 @@ fin=R(fin,"helped:0,rescuedBy:0,","helped:s.helped||0,rescuedBy:s.rescued||0,")
 fin=R(fin,"roomId:null,","roomId:VS?VS.room:null,")
 fin=R(fin,"    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>","    ${VS?`<h3>この部屋の結果</h3><div id=\"vsres\">${vsResHtml()}</div>`:''}${s.helped?`<p class=\"small\">仲間を助けた回数：${s.helped}</p>`:''}${s.rescued?`<p class=\"small\">仲間に助けられた回数：${s.rescued}</p>`:''}\n    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>")
 fin=R(fin,"$('#again').onclick=()=>{S=null;","$('#again').onclick=()=>{vsQuit();S=null;")
+loop=R(loop,"if(st==='run'||st==='quiz'||st==='event')step(d);","if(st==='run'||st==='quiz'||st==='event'||st==='hut')step(d);")
 reuse='\n'.join([fn(NP,'phrase'),fn(NP,'toast'),fn(NP,'renderToast'),'let Q=null;',_ask,_qt,_pk,_sn,fn(NP,'askMark'),_su,fin,
   fn(NW,'grayAvatar'),ln(ND,'const BG={'),ln(ND,'const BGL={'),fn(ND,'loadBg')])
 import subprocess;subprocess.run(['python3','build.py'],cwd='engine',check=True,stdout=subprocess.DEVNULL)
 out='\n'.join(["'use strict';",open('src/n_tune.js').read(),keep_mock,sel,reuse,'const BGINFO='+open('bg/info.json').read()+';',
-  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('engine/input.js').read(),loop])
+  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('engine/input.js').read(),loop])
 open('src/main.js','w').write(out)
 print('ok')

@@ -21,6 +21,8 @@ await p.addInitScript(()=>{window.__speed=4;let nx=0,stuck=0,lastX=0,lastT=0;win
   if(S.stam<25&&S.food>0&&gnd&&!S.eat){R.useItem('food');return}
   if(S.stam<=0&&S.food<=0&&gnd&&S.mode==='walk'){R.useItem('food');return}
   if(p.exposed&&Math.abs(R.wind)>.78&&!(p.scree&&p.scree.some(s=>x>=s[0]&&x<=s[1]))){window.__wait=(window.__wait||0)+1;return}window.__go=(window.__go||0)+1;
+  // 山小屋：入り口の前で止まる
+  {const hut=(C.huts||[]).find(h=>!h.done&&h.p===S.plat&&Math.abs(h.x-x)<12);if(hut)return}
   // 進む向き（つづら折りの角では次の向き）
   let d=dir;if(Math.abs(x-L.b)<12&&nxt&&nxt.p){const nd=Math.sign(nxt.b-nxt.a);d=nd}
   if(d>0)K.R=1;else K.L=1;
@@ -36,6 +38,10 @@ await p.addInitScript(({acc})=>{window.__evlog=[];let bt=0;setInterval(()=>{cons
  setInterval(()=>{const bs=[...document.querySelectorAll('[data-c]')];if(bs.length&&bs.some(x=>!x.disabled)&&!window.__ans){window.__ans=1;
     setTimeout(()=>{window.__ans=0;const S=TR.S;if(!S||!S.ev)return;window.__evlog.push(S.ev.type);const q=S.ev.q;const c=Math.random()<acc?q.answer:(q.answer+1)%4;const btn=document.querySelector(`[data-c="${c}"]`);if(btn&&!btn.disabled)btn.click()},window.__ansDelay||300)}
     const nb=document.querySelector('#nb');if(nb&&!nb.disabled)nb.click();
+    const hq=document.querySelector('#hutq');if(hq&&!window.__holdHut)hq.click();
+    const hc=[...document.querySelectorAll('[data-hc]')];if(hc.length&&hc.some(x=>!x.disabled)&&!window.__hans){window.__hans=1;setTimeout(()=>{window.__hans=0;const qt=(document.querySelector('.q')||{}).textContent;const h=(TR.C.huts||[]).find(h=>h.q&&h.q.text===qt);if(!h)return;window.__hut=(window.__hut||0)+1;const c=Math.random()<acc?h.q.answer:(h.q.answer+1)%4;const b=document.querySelector(`[data-hc="${c}"]`);if(b&&!b.disabled)b.click()},400)}
+    const rw=[...document.querySelectorAll('[data-rw]')].find(b=>!b.disabled);if(rw&&!window.__holdHut){window.__rw=(window.__rw||[]).concat(rw.dataset.rw);rw.click()}
+    const ho=document.querySelector('#hutok');if(ho&&!ho.disabled)ho.click();
     const ph=document.querySelector('[data-ph]');if(ph&&document.querySelector('#mk')&&document.querySelector('#mk').disabled){ph.click()}
     const mk=document.querySelector('#mk');if(mk&&!mk.disabled)mk.click();},50);},{acc});
 };

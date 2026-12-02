@@ -264,6 +264,9 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=154;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(x0,y0,330,64,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();
     G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(`レベル${LV.n}・${LV.name}`,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
     G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(x0+14,y0+38,300,12);G.fillStyle=a>.8?'#c0392b':a>.5?'#e0a21b':'#5b8fb9';G.fillRect(x0+15,y0+39,298*Math.min(1,a/1.25),10);G.fillStyle='#1d232b';G.fillRect(x0+14+300*.8/1.25,y0+35,2,18)}
+  if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
+    const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
+    G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
   if(S.mode==='climb'&&!S.cl.mv&&sw>.72)msg='強い風です。風が弱まるのを待ってから、手をのばします。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
   else if(S.mode==='climb')msg=S.cl.mv?'手が止まるまで待つ':'光っている手がかりをクリック（タップ）　キー：左手（F）・右手（J）';else if(S.mode==='rope')msg='左手（F）・右手（J）を交互に押して、ロープをたぐる（クリック・タップでも可）';
@@ -316,6 +319,21 @@ function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);con
       const tw=m.snow?Math.max(0,Math.sin(T*3+a.p*5))*.7:.3;G.fillStyle=m.snow?`rgba(255,255,255,${tw})`:`rgba(255,236,170,${.2*a.s})`;G.fillRect(a.x,a.y,m.snow?2:1.6+a.s,m.snow?2:1.6+a.s)}}
   const left=S.limit-S.t,clear=LV.sky<.35&&!LV.blizzard&&left>60;
   G.drawImage(overlayCanvas(m,clear,!!S.dead),0,0,LW,LH)}
+// 山小屋（木の壁・赤いトタン屋根・灯りのついた窓）と、手前の看板
+function drawHuts(){if(!C.huts||!C.huts.length&&!(C.boards||[]).length)return;W();
+  for(const bd of C.boards||[]){const p=PL[bd.p];if(!p)continue;const y=surf(p,bd.x);G.fillStyle='#5a3d24';G.fillRect(bd.x-2,y-30,4,30);
+    G.fillStyle='#c9a46a';G.strokeStyle='#5a3d24';G.lineWidth=1.5;G.beginPath();G.roundRect(bd.x-20,y-44,40,22,2);G.fill();G.stroke();
+    G.strokeStyle='rgba(60,40,20,.55)';G.lineWidth=1;for(let i=0;i<3;i++){G.beginPath();G.moveTo(bd.x-14,y-38+i*5);G.lineTo(bd.x+(i===2?4:14),y-38+i*5);G.stroke()}
+    if(S.board===bd){G.strokeStyle='#ffd25a';G.lineWidth=2;G.beginPath();G.roundRect(bd.x-22,y-46,44,26,3);G.stroke()}}
+  for(const h of C.huts){const p=PL[h.p];if(!p)continue;const x=h.x,y=surf(p,x),yl=Math.max(surf(p,x-50),surf(p,x+50),y),d=h.d,top=y-58;
+    G.fillStyle='#6d6a64';G.beginPath();G.moveTo(x-50,surf(p,x-50));G.lineTo(x+50,surf(p,x+50));G.lineTo(x+50,yl+6);G.lineTo(x-50,yl+6);G.closePath();G.fill();
+    G.fillStyle='#7a5434';G.fillRect(x-44,top,88,y-top+2);G.strokeStyle='rgba(40,25,12,.45)';G.lineWidth=1;for(let i=1;i<6;i++){G.beginPath();G.moveTo(x-44,top+i*10);G.lineTo(x+44,top+i*10);G.stroke()}
+    G.fillStyle='#9a2e22';G.beginPath();G.moveTo(x-56,top+2);G.lineTo(x,top-30);G.lineTo(x+56,top+2);G.lineTo(x+52,top+7);G.lineTo(x,top-23);G.lineTo(x-52,top+7);G.closePath();G.fill();
+    G.fillStyle='#7a2219';G.fillRect(x+20,top-26,9,16);
+    const dx=x-d*24;G.fillStyle='#3f2918';G.fillRect(dx-9,y-30,18,30);G.fillStyle='#c9a46a';G.beginPath();G.arc(dx+d*5,y-15,1.6,0,7);G.fill();
+    const wx=x+d*18;G.fillStyle=h.done?'#3c4048':'#ffd98a';G.fillRect(wx-9,top+14,18,14);G.strokeStyle='#3f2918';G.lineWidth=2;G.strokeRect(wx-9,top+14,18,14);G.beginPath();G.moveTo(wx,top+14);G.lineTo(wx,top+28);G.moveTo(wx-9,top+21);G.lineTo(wx+9,top+21);G.stroke();
+    if(!h.done){G.fillStyle='rgba(255,217,138,.18)';G.beginPath();G.arc(wx,top+21,24,0,7);G.fill()}
+    G.fillStyle='#2b2016';G.fillRect(x-20,top-12,40,12);G.fillStyle='#f3ead8';G.font='bold 9px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText('山小屋',x,top-3);G.textAlign='left'}}
 // 息苦しさとめまい：酸素を使わずに空気がうすい所にいると、画面のふちが暗くなる。めまいが起きると、画面が二重になってゆれる
 let DZ=null,DZc=null;
 function drawDizzy(){const D=S.dizzy,h=LV.dizzyT?Math.min(1,(S.hyp||0)/LV.dizzyT):0;if((!D&&h<.05)||S.dead)return;
@@ -333,5 +351,5 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);if(!C||!S){drawIdle();return}
   const shx=S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
   if(S.flash>0){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

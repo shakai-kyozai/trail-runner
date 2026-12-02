@@ -480,13 +480,14 @@ const TT={walk:2.1,jx:2,dash:1.7,jump:6.2,maxDrive:48,step:1000/60,
 /* ---- レベルごとの条件 ---- */
 // gust＝突風の強さ（0〜1）。強いほど、ときどき体が風に流されて、思いどおりに歩けなくなる
 // stamK＝スタミナの減り方（1が標準）　food＝最初に持っている行動食の数　trip＝スタミナが0のとき、1秒あたりにつまずいて転ぶ割合
+// huts＝山小屋の数（山小屋の問題は、ミスの問題とは別に、配られた問題の最後のほうから使う）
 // thinSt＝空気がうすい所で酸素を使わないとき、1秒あたりに減るスタミナ　dizzyT・dizzy＝酸素を使わずに何秒いると、めまいが起きはじめるかと、そのあと1秒あたりに起きる割合
 const LEVELS=[
- {n:1,name:'晴れ',gust:0,dy:22,extra:1,loose:.08,wind:.25,wet:0,snow:0,hang:.2,reach:0,cold:0,guide:'on',sky:0,posts:1,stamK:1,food:2,trip:.15,thinSt:0,dizzyT:0,dizzy:0},
- {n:2,name:'くもり・風',gust:0.25,dy:24,extra:.8,loose:.14,wind:.45,wet:0,snow:0,hang:.25,reach:4,cold:0,guide:'on',sky:.18,posts:1,stamK:1.3,food:2,trip:.2,thinSt:0,dizzyT:0,dizzy:0},
- {n:3,name:'雨',gust:0.35,dy:26,extra:.5,loose:.2,wind:.55,wet:.25,snow:0,hang:.3,reach:6,cold:.1,guide:'late',sky:.42,rain:1,stamK:1.6,food:2,trip:.3,thinSt:0,dizzyT:0,dizzy:0},
- {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3,stamK:1.8,food:2,trip:.35,thinSt:2.4,dizzyT:8,dizzy:.3},
- {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1,stamK:2,food:2,trip:.4,thinSt:3,dizzyT:6,dizzy:.35}];
+ {n:1,name:'晴れ',gust:0,dy:22,extra:1,loose:.08,wind:.25,wet:0,snow:0,hang:.2,reach:0,cold:0,guide:'on',sky:0,posts:1,stamK:1,food:2,trip:.15,thinSt:0,dizzyT:0,dizzy:0,huts:1},
+ {n:2,name:'くもり・風',gust:0.25,dy:24,extra:.8,loose:.14,wind:.45,wet:0,snow:0,hang:.25,reach:4,cold:0,guide:'on',sky:.18,posts:1,stamK:1.3,food:2,trip:.2,thinSt:0,dizzyT:0,dizzy:0,huts:1},
+ {n:3,name:'雨',gust:0.35,dy:26,extra:.5,loose:.2,wind:.55,wet:.25,snow:0,hang:.3,reach:6,cold:.1,guide:'late',sky:.42,rain:1,stamK:1.6,food:2,trip:.3,thinSt:0,dizzyT:0,dizzy:0,huts:2},
+ {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3,stamK:1.8,food:2,trip:.35,thinSt:2.4,dizzyT:8,dizzy:.3,huts:2},
+ {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1,stamK:2,food:2,trip:.4,thinSt:3,dizzyT:6,dizzy:.35,huts:2}];
 /* ---- 登山の道具 ---- */
 const ITEMS=[
  {k:'rope',name:'ロープ',slot:'hand',desc:'一枚岩を登るときに使う'},
@@ -576,12 +577,33 @@ const handPt=l=>tp(l==='LH'?CH.armL:CH.armR,0,8);
 const feetY=()=>CH.base.position.y+5;
 
 /* ---- 状態 ---- */
+// 山小屋と看板：道のりの決まった割合の所の、平らで安全な道に置く。看板は小屋の手前に2つ（seed から決めるので、みんなで登るときも同じ場所）
+function placeHuts(seed){C.huts=[];C.boards=[];const n=LV.huts||0;if(!n)return;const fr=n===1?[.5]:n===2?[.36,.7]:Array.from({length:n},(_,i)=>(i+1)/(n+1));
+  const busy=(p,x,w)=>(p.logs||[]).some(v=>Math.abs(v-x)<w+30)||inR(p.scree,x)||inR(p.ice,x)||C.gaps.some(g=>x>g.a-w-40&&x<g.b+w+40)
+    ||Object.values(C.bigs||{}).some(b=>b&&b.p===p.id&&Math.abs(b.x-x)<w+100)||(C.signs||[]).some(s=>s.p===p.id&&Math.abs(s.x-x)<w+20);
+  // 道のりの長さ（rx）の所が道（岩壁でない）なら、その道と x を返す
+  const at=rx=>{for(const l of C.legs){if(rx>=l.s&&rx<=l.s+l.len){if(!l.p)return null;const k=rx-l.s;if(k<12||l.len-k<12)return null;return{p:l.p,x:l.a+Math.sign(l.b-l.a)*k}}}return null};
+  for(const f of fr){const want=f*ROUTE_LEN;let best=null,bd=1e9;
+    for(const l of C.legs){if(!l.p||l.len<120)continue;const p=PL[l.p],d0=l.b>l.a?1:-1;
+      for(let k=50;k<=l.len-50;k+=10){const x=l.a+d0*k,rx=l.s+k;if(busy(p,x,50)||Math.abs(surf(p,x-50)-surf(p,x+50))>34)continue;
+        // 看板を置けない所は、少し遠くても選ばない（看板2つ＞看板1つ）
+        const b1=at(rx-110),b2=at(rx-230)||at(rx-180),nb=(b1&&!busy(PL[b1.p],b1.x,10)?1:0)+(b2&&!busy(PL[b2.p],b2.x,10)?1:0);const d=Math.abs(rx-want)+(2-nb)*400;
+        if(d<bd&&!C.huts.some(h=>Math.abs(h.rx-rx)<350)){bd=d;best={p:l.p,x,rx,d:d0,b1:nb&&b1&&!busy(PL[b1.p],b1.x,10)?b1:null,b2:b2&&!busy(PL[b2.p],b2.x,10)?b2:null}}}}
+    if(best){const i=C.huts.length;C.huts.push({i,p:best.p,x:best.x,rx:best.rx,d:best.d});
+      if(best.b2)C.boards.push({p:best.b2.p,x:best.b2.x,hut:i,k:best.b1?'next':'hut'});if(best.b1)C.boards.push({p:best.b1.p,x:best.b1.x,hut:i,k:'hut'})}}}
+function hutTick(dt){const x=CH.base.position.x,b=CH.base;S.board=null;
+  for(const bd of C.boards||[])if(S.plat===bd.p&&Math.abs(x-bd.x)<60){S.board=bd;break}
+  for(const h of C.huts||[]){if(h.done||S.plat!==h.p)continue;const d=Math.abs(x-h.x);
+    if(d<120&&!h.told){h.told=1;toast('山小屋があります。入り口の前で止まると、中に入れます。',2.6)}
+    // 入り口の前で止まった（体が0.5秒ほど、ほとんど動かない）
+    if(d<26&&T-S.gnd<.12&&!KEY.L&&!KEY.R){if(S.hutX==null||Math.abs(x-S.hutX)>4){S.hutX=x;S.hutWait=0}S.hutWait+=dt;if(S.hutWait>.5){S.hutWait=0;S.hutX=null;h.done=1;if(typeof onHut==='function')onHut(h)}return}}
+  S.hutWait=0;S.hutX=null}
 function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1));
   if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。リュック（I）から食料を出すと、歩きながら食べられます。':'スタミナが少なくなりました。食料はもうありません。',3)}
   if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
 function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'+Date.now().toString(36));C=genCourse(lv,seed);
   for(const k in PL)delete PL[k];for(const k in WL)delete WL[k];C.plats.forEach(p=>PL[p.id]=p);C.walls.forEach(w=>{WL[w.id]=w;makeHolds(w)});
-  let acc=0;for(const l of C.legs){l.len=l.p?Math.abs(l.b-l.a):(WL[l.w].by-WL[l.w].top);l.s=acc;acc+=l.len}ROUTE_LEN=acc;
+  let acc=0;for(const l of C.legs){l.len=l.p?Math.abs(l.b-l.a):(WL[l.w].by-WL[l.w].top);l.s=acc;acc+=l.len}ROUTE_LEN=acc;placeHuts(seed);
   buildWorld();CH=makeChar(40,surf(C.plats[0],40));
   S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
      eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});
@@ -852,7 +874,7 @@ function engineStep(dt){T+=dt;if(!S)return;
     if(LV.cold&&!S.eq.rain)useSt(LV.cold*dt);
     if(S.eq.oxy){S.oxy=Math.max(0,S.oxy-dt*.6);if(S.oxy<=0){S.eq.oxy=false;toast('酸素ボンベが空になりました。')}}
     if(S.mode!=='walk'){S.burst=null;S.slip=null}
-    if(S.mode==='walk'){walkCtl(dt);if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
+    if(S.mode==='walk'){walkCtl(dt);if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();hutTick(dt);if(S.halt)return;onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
     else if(S.mode==='climb')climbCtl(dt);else if(S.mode==='rope')ropeCtl(dt);else if(S.mode==='mant')mantCtl(dt);else if(S.mode==='ledge')ledgeCtl(dt);
     else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(TT.st.max,S.stam+TT.st.restSt);S.toldEmpty=0;S.toldLow=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
     else if(S.mode==='trip')tripCtl(dt);
@@ -1170,6 +1192,9 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=154;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(x0,y0,330,64,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();
     G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(`レベル${LV.n}・${LV.name}`,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
     G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(x0+14,y0+38,300,12);G.fillStyle=a>.8?'#c0392b':a>.5?'#e0a21b':'#5b8fb9';G.fillRect(x0+15,y0+39,298*Math.min(1,a/1.25),10);G.fillStyle='#1d232b';G.fillRect(x0+14+300*.8/1.25,y0+35,2,18)}
+  if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
+    const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
+    G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
   if(S.mode==='climb'&&!S.cl.mv&&sw>.72)msg='強い風です。風が弱まるのを待ってから、手をのばします。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
   else if(S.mode==='climb')msg=S.cl.mv?'手が止まるまで待つ':'光っている手がかりをクリック（タップ）　キー：左手（F）・右手（J）';else if(S.mode==='rope')msg='左手（F）・右手（J）を交互に押して、ロープをたぐる（クリック・タップでも可）';
@@ -1222,6 +1247,21 @@ function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);con
       const tw=m.snow?Math.max(0,Math.sin(T*3+a.p*5))*.7:.3;G.fillStyle=m.snow?`rgba(255,255,255,${tw})`:`rgba(255,236,170,${.2*a.s})`;G.fillRect(a.x,a.y,m.snow?2:1.6+a.s,m.snow?2:1.6+a.s)}}
   const left=S.limit-S.t,clear=LV.sky<.35&&!LV.blizzard&&left>60;
   G.drawImage(overlayCanvas(m,clear,!!S.dead),0,0,LW,LH)}
+// 山小屋（木の壁・赤いトタン屋根・灯りのついた窓）と、手前の看板
+function drawHuts(){if(!C.huts||!C.huts.length&&!(C.boards||[]).length)return;W();
+  for(const bd of C.boards||[]){const p=PL[bd.p];if(!p)continue;const y=surf(p,bd.x);G.fillStyle='#5a3d24';G.fillRect(bd.x-2,y-30,4,30);
+    G.fillStyle='#c9a46a';G.strokeStyle='#5a3d24';G.lineWidth=1.5;G.beginPath();G.roundRect(bd.x-20,y-44,40,22,2);G.fill();G.stroke();
+    G.strokeStyle='rgba(60,40,20,.55)';G.lineWidth=1;for(let i=0;i<3;i++){G.beginPath();G.moveTo(bd.x-14,y-38+i*5);G.lineTo(bd.x+(i===2?4:14),y-38+i*5);G.stroke()}
+    if(S.board===bd){G.strokeStyle='#ffd25a';G.lineWidth=2;G.beginPath();G.roundRect(bd.x-22,y-46,44,26,3);G.stroke()}}
+  for(const h of C.huts){const p=PL[h.p];if(!p)continue;const x=h.x,y=surf(p,x),yl=Math.max(surf(p,x-50),surf(p,x+50),y),d=h.d,top=y-58;
+    G.fillStyle='#6d6a64';G.beginPath();G.moveTo(x-50,surf(p,x-50));G.lineTo(x+50,surf(p,x+50));G.lineTo(x+50,yl+6);G.lineTo(x-50,yl+6);G.closePath();G.fill();
+    G.fillStyle='#7a5434';G.fillRect(x-44,top,88,y-top+2);G.strokeStyle='rgba(40,25,12,.45)';G.lineWidth=1;for(let i=1;i<6;i++){G.beginPath();G.moveTo(x-44,top+i*10);G.lineTo(x+44,top+i*10);G.stroke()}
+    G.fillStyle='#9a2e22';G.beginPath();G.moveTo(x-56,top+2);G.lineTo(x,top-30);G.lineTo(x+56,top+2);G.lineTo(x+52,top+7);G.lineTo(x,top-23);G.lineTo(x-52,top+7);G.closePath();G.fill();
+    G.fillStyle='#7a2219';G.fillRect(x+20,top-26,9,16);
+    const dx=x-d*24;G.fillStyle='#3f2918';G.fillRect(dx-9,y-30,18,30);G.fillStyle='#c9a46a';G.beginPath();G.arc(dx+d*5,y-15,1.6,0,7);G.fill();
+    const wx=x+d*18;G.fillStyle=h.done?'#3c4048':'#ffd98a';G.fillRect(wx-9,top+14,18,14);G.strokeStyle='#3f2918';G.lineWidth=2;G.strokeRect(wx-9,top+14,18,14);G.beginPath();G.moveTo(wx,top+14);G.lineTo(wx,top+28);G.moveTo(wx-9,top+21);G.lineTo(wx+9,top+21);G.stroke();
+    if(!h.done){G.fillStyle='rgba(255,217,138,.18)';G.beginPath();G.arc(wx,top+21,24,0,7);G.fill()}
+    G.fillStyle='#2b2016';G.fillRect(x-20,top-12,40,12);G.fillStyle='#f3ead8';G.font='bold 9px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText('山小屋',x,top-3);G.textAlign='left'}}
 // 息苦しさとめまい：酸素を使わずに空気がうすい所にいると、画面のふちが暗くなる。めまいが起きると、画面が二重になってゆれる
 let DZ=null,DZc=null;
 function drawDizzy(){const D=S.dizzy,h=LV.dizzyT?Math.min(1,(S.hyp||0)/LV.dizzyT):0;if((!D&&h<.05)||S.dead)return;
@@ -1239,7 +1279,7 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);if(!C||!S){drawIdle();return}
   const shx=S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
   if(S.flash>0){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}
 
 /* ===== トレイルランナー：物理で登る山を、ソーシャルトレイルの山（単元）・問題・標識・お守り・結果とつなぐ ===== */
@@ -1315,14 +1355,16 @@ function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
   startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
-  S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
+  setupHuts();S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
   toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}リュック（I）に道具が入っています。</span>`,4);return true}
 /* ---- ミスと問題 ---- */
 // ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
-  toast(big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg,2.8)}
+  // 問題をすべて使ったあとのミス：問題は出ないが、立て直すのに時間とスタミナを使う
+  s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);useSt(HUTC.missSt);
+  toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
 function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
@@ -1331,7 +1373,7 @@ function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
-  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
+  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
   if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
@@ -1341,7 +1383,8 @@ function onSummit(){summit()}
 function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
   else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
-  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}}
+  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
+  else if(s.state==='hut'){s.t+=dt;T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});
 function showPads(){const t=matchMedia('(any-pointer:coarse)').matches||/pad/.test(location.hash);$('#padL').hidden=$('#padR').hidden=!t}
 function hidePads(){$('#padL').hidden=$('#padR').hidden=true}
@@ -1583,6 +1626,70 @@ addEventListener('pagehide',()=>{const v=VS;if(!v||!v.room)return;
   if(v.stage==='climb'&&S&&S.state!=='done')fb('POST','rooms/'+v.room+'/ev',{u:v.uid,k:'x',v:0,t:TS},true).catch(()=>{});
   else if(v.stage==='room'){if(v.host){fb('DELETE',lobbyPath2(v),undefined,true).catch(()=>{});fb('DELETE','rooms/'+v.room,undefined,true).catch(()=>{})}else fb('DELETE','rooms/'+v.room+'/p/'+v.uid,undefined,true).catch(()=>{})}});
 
+/* ===== 山小屋と看板 =====
+   山小屋（C.huts）と看板（C.boards）の場所は engine/core.js の placeHuts が山の形の番号（seed）から決める。みんなで登るときも、全員の山の同じ場所に出る。
+   山小屋の問題は、配られた問題の最後のほうから使う（ミスで出る問題とは分ける）。ミスの問題は HUTC.minMiss 問より少なくしない。
+   看板には、問題の解説（note）を出す。「hut」の看板はその先の山小屋の問題、「next」の看板は次にミスをしたときに出る問題の解説。
+   正しく答えると、食料・酸素・お守りから1つ選んでもらえる。まちがえても滑落はしない。問題に答えている間も、登頂までの時計は進む。 */
+const HUTC={minMiss:4,foodMax:5,missSec:8,missSt:12};
+let HQ=null;
+function setupHuts(){const s=S,hs=C.huts||[];const n=Math.min(hs.length,Math.max(0,s.qs.length-HUTC.minMiss));
+  C.huts=hs.slice(0,n);C.boards=(C.boards||[]).filter(b=>b.hut<n);
+  C.huts.forEach((h,i)=>{h.q=s.qs[s.qs.length-n+i]});if(n)s.qs=s.qs.slice(0,s.qs.length-n);s.hutUsed=0}
+function boardText(b){const s=S;if(!s)return'';
+  if(b.k==='hut'){const h=(C.huts||[])[b.hut];return h&&h.q?h.q.note:''}
+  const q=s.qs[s.qi];return q?q.note:'この先も、足もとと天気に気をつけて進みます。'}
+function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=0;s.bag=false;
+  HQ={h,q:h.q,stage:'ask',left:R.timeLimit,done:false};
+  ui.innerHTML=`<div class="ov"><div class="card">
+    <h2>山小屋</h2>
+    <p>山小屋の人が、問題を1つ出してくれます。正しく答えると、登山に役立つものを1つもらえます。</p>
+    <p>まちがえても滑落はしません。ただし、ここにいる間も、登頂までの時計は進みます。</p>
+    <p class="row"><button class="main" id="hutq">問題に答える（1）</button><button id="hutno">寄らずに先へ進む（2）</button></p></div></div>`;
+  $('#hutq').onclick=hutAsk;$('#hutno').onclick=()=>hutLeave('山小屋には寄らずに、先へ進みます。')}
+function hutAsk(){if(!HQ||HQ.stage!=='ask')return;HQ.stage='q';const q=HQ.q;
+  ui.innerHTML=`<div class="ov top"><div class="card qcard">
+    <div class="row"><span class="tag">山小屋</span><b>正しく答えると、登山に役立つものを1つもらえます。</b></div>
+    <div class="bar"><i id="hb" style="width:100%"></i></div>
+    <p class="q">${esc(q.text)}</p>
+    <div class="ch">${q.choices.map((c,i)=>`<button data-hc="${i}">${i+1}．${esc(c)}</button>`).join('')}</div>
+    <p class="small" id="hl">残り ${R.timeLimit} 秒（登頂までの時間も減っています）</p></div></div>`;
+  ui.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>hutPick(+b.dataset.hc))}
+function hutTickQ(dt){if(!HQ||HQ.stage!=='q')return;HQ.left-=dt;const b=$('#hb');if(b)b.style.width=Math.max(0,HQ.left/R.timeLimit*100)+'%';
+  const l=$('#hl');if(l)l.textContent=`残り ${Math.max(0,Math.ceil(HQ.left))} 秒（登頂までの時間も減っています）`;if(HQ.left<=0)hutPick(-1)}
+function hutPick(c){const s=S;if(!HQ||HQ.stage!=='q')return;HQ.stage='res';const q=HQ.q,ok=c===q.answer;
+  s.answered++;if(ok)s.correct++;else s.wrong.push(q.id);s.log.push({q,c,ok,hut:1});s.hutUsed++;s.state='hutres';
+  ui.querySelectorAll('[data-hc]').forEach(b=>{const i=+b.dataset.hc;b.disabled=true;if(i===q.answer)b.classList.add('ok');else if(i===c)b.classList.add('ng')});
+  setTimeout(()=>ok?hutReward():hutWrong(q,c),550)}
+function hutReward(){const s=S;const R2=[
+    {k:'food',t:'食料を1つもらう',d:`行動食が1つふえます（いま ${s.food}こ）。`,ok:s.food<HUTC.foodMax,no:`食料は${HUTC.foodMax}こまでしか持てません。`},
+    {k:'oxy',t:'酸素ボンベを満タンにする',d:`酸素が100％になります（いま ${Math.round(s.oxy)}％）。`,ok:s.oxy<99,no:'酸素ボンベは満タンです。'},
+    {k:'charm',t:'お守りをもらう',d:'まちがえて滑落しそうなときに、1回だけ身代わりになります。',ok:!s.charm,no:'お守りは、もう持っています。'}].filter(r=>r.k!=='oxy'||C.thinY>-1e9);
+  ui.innerHTML=`<div class="ov"><div class="card">
+    <h2>正解です</h2><div class="note">${esc(HQ.q.note)}</div>
+    <p>山小屋の人が、登山に役立つものを1つくれます。どれにしますか。</p>
+    <div class="vsl">${R2.map((r,i)=>`<button class="${i?'':'main'}" data-rw="${r.k}" ${r.ok?'':'disabled'} style="text-align:left">${i+1}．${r.t}<br><small>${esc(r.ok?r.d:r.no)}</small></button>`).join('')}</div>
+    ${R2.some(r=>r.ok)?'':'<p class="row"><button class="main" id="hutok">先へ進む</button></p>'}</div></div>`;
+  ui.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{const k=b.dataset.rw;
+    if(k==='food'){s.food++;hutLeave('食料を1つもらいました。')}
+    else if(k==='oxy'){s.oxy=100;hutLeave('酸素ボンベを満タンにしてもらいました。')}
+    else{s.charm={name:'山小屋のお守り',id:null};hutLeave('お守りをもらいました。')}});
+  const k2=$('#hutok');if(k2)k2.onclick=()=>hutLeave('')}
+function hutWrong(q,c){let wait=TUNE.noteMin;
+  ui.innerHTML=`<div class="ov"><div class="card">
+    <h2>${c<0?'時間切れです':'まちがいです'}</h2>
+    <p>正しい答えは「${esc(q.choices[q.answer])}」です。</p>
+    <div class="note">${esc(q.note)}</div>
+    <p>山小屋では、何ももらえませんでした。このまま先へ進みます。</p>
+    <button class="main" id="hutok" disabled>読みました（${wait}）</button></div></div>`;
+  const b=$('#hutok');const iv=setInterval(()=>{wait--;if(!b.isConnected){clearInterval(iv);return}if(wait>0)b.textContent=`読みました（${wait}）`;else{clearInterval(iv);b.textContent='読みました';b.disabled=false}},1000);
+  b.onclick=()=>hutLeave('')}
+function hutLeave(msg){const s=S;HQ=null;ui.innerHTML='';if(!s||s.state==='fall'||s.state==='done')return;s.state='run';s.halt=false;S.hutWait=0;if(msg)toast(msg,2.2)}
+addEventListener('keydown',e=>{if(!S||!HQ)return;const m=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(!m)return;const n=+m[2];
+  if(HQ.stage==='ask'){e.preventDefault();if(n===1)hutAsk();else if(n===2)hutLeave('山小屋には寄らずに、先へ進みます。')}
+  else if(HQ.stage==='q'){e.preventDefault();hutPick(n-1)}
+  else if(S.state==='hutres'){const b=ui.querySelectorAll('[data-rw]')[n-1];if(b&&!b.disabled){e.preventDefault();b.click()}}});
+
 /* ===== 入力・はじめと終わり ===== */
 const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S'};
 addEventListener('keydown',e=>{if(!canControl())return;
@@ -1612,7 +1719,7 @@ cv.addEventListener('pointerdown',e=>{if(!canControl())return;const p=toWorld(e)
 let raf=0,last=0;
 function startLoop(){stopLoop();last=performance.now();const f=now=>{const dt=Math.min(.05,(now-last)/1000)*(window.__speed||1);last=now;
   raf=requestAnimationFrame(f);
-  try{if(S){let rest=dt;while(rest>1e-6&&S){if(S.d===0&&S.state==='run')S.axe=0;const d=Math.min(rest,1/60);rest-=d;const st=S.state;if(st==='run'||st==='quiz'||st==='event')step(d);if(S.state==='quiz')quizTick(d);if(S.state==='fall')fallTick(d)}draw();renderToast()}}catch(err){showErr(err)}
+  try{if(S){let rest=dt;while(rest>1e-6&&S){if(S.d===0&&S.state==='run')S.axe=0;const d=Math.min(rest,1/60);rest-=d;const st=S.state;if(st==='run'||st==='quiz'||st==='event'||st==='hut')step(d);if(S.state==='quiz')quizTick(d);if(S.state==='fall')fallTick(d)}draw();renderToast()}}catch(err){showErr(err)}
   };raf=requestAnimationFrame(f)}
 function showErr(err){if(window.__errShown)return;window.__errShown=1;console.error(err);const d=document.createElement('div');d.className='toast';d.style.cssText+='top:auto;bottom:4%;background:#fde8e6;border-color:#b3261e;pointer-events:auto';
   d.innerHTML='<b>ゲームの中でエラーが起きました。</b><br><span class="small">'+esc(String(err&&err.stack||err).slice(0,300))+'</span>';$('#wrap').appendChild(d)}
