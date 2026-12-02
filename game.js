@@ -478,6 +478,8 @@ const LW=1280,LH=720;let Z=1.5;
 const TT={walk:2.1,jx:2,dash:1.7,jump:6.2,maxDrive:48,step:1000/60,
   st:{max:100,up:.1,upk:.012,down:.04,dash:5,jump:2.5,move:.9,food:40,eat:2.5,rest:15,restSt:15,low:25,tired:.6}};
 // food＝行動食1つでもどるスタミナ　eat＝食べ終わるまでの秒数（歩きながら食べる）　rest・restSt＝食料がないときに座って休む秒数と、もどるスタミナ
+// 倒木の当たりの大きさ（横・高さ）
+const LOG={w:60,h:20};
 /* ---- レベルごとの条件 ---- */
 // gust＝突風の強さ（0〜1）。強いほど、ときどき体が風に流されて、思いどおりに歩けなくなる
 // stamK＝スタミナの減り方（1が標準）　food＝最初に持っている行動食の数　trip＝スタミナが0のとき、1秒あたりにつまずいて転ぶ割合
@@ -540,7 +542,7 @@ function buildWorld(){
   for(const p of C.plats){p.segs=[];for(let i=1;i<p.pts.length;i++){const a=p.pts[i-1],b=p.pts[i],mx=(a[0]+b[0])/2;const ice=inR(p.ice,mx);
       const s1=segBody(a,b,12,{friction:ice?.02:.9,frictionStatic:ice?.05:2,label:'ter',collisionFilter:{category:CAT.ter,mask:CAT.ch}});s1.plat=p;s1.ice=ice;p.segs.push(s1);Composite.add(E1.world,s1);
       Composite.add(E2.world,segBody(a,b,12,{friction:.4,collisionFilter:{category:CAT.ter,mask:CAT.fx}}))}
-    for(const L of p.logs||[]){const y=surf(p,L),an=Math.atan2(surf(p,L+5)-surf(p,L-5),10);const lg=Bodies.rectangle(L,y-8,40,17,{isStatic:true,angle:an,chamfer:{radius:8},label:'ter',friction:.8,collisionFilter:{category:CAT.ter,mask:CAT.ch}});lg.plat=p;lg.log=1;Composite.add(E1.world,lg)}}
+    for(const L of p.logs||[]){const y=surf(p,L),an=Math.atan2(surf(p,L+5)-surf(p,L-5),10);const lg=Bodies.rectangle(L,y-LOG.h/2+.5,LOG.w,LOG.h,{isStatic:true,angle:an,chamfer:{radius:9},label:'ter',friction:.8,collisionFilter:{category:CAT.ter,mask:CAT.ch}});lg.plat=p;lg.log=1;Composite.add(E1.world,lg)}}
   // 岩壁・一枚岩の下では、それ以上前へ進めないようにする（ロープを出していないときに、道のはしから落ちないように）
   for(const p of C.plats)if(p.wall){const e=p.pts[p.pts.length-1];Composite.add(E1.world,Bodies.rectangle(e[0]+4,e[1]-25,6,50,{isStatic:true,label:'post',friction:0,collisionFilter:{category:CAT.ter,mask:CAT.ch}}))}
   // つづら折りの曲がり角には、行き過ぎないように岩を置く（posts:1 のレベルだけ。レベル3からは置かない）
@@ -621,7 +623,7 @@ function backToSafe(){const p=PL[S.safe.plat];releaseAll();S.ign=null;S.mode='wa
 /* ---- 歩く・跳ぶ ---- */
 function geoGround(){const b=CH.base,x=b.position.x,fy=b.position.y+5;let best=null,bd=1e9;
   for(const p of C.plats){if(p===S.ign||x<X0(p)||x>X1(p))continue;const d=surf(p,x)-fy;if(d>-2.5&&d<3.5&&Math.abs(d)<bd){bd=Math.abs(d);best=p}}
-  for(const p of C.plats){if(!p.logs||x<X0(p)-20||x>X1(p)+20)continue;for(const L of p.logs){if(Math.abs(x-L)<20){const d=surf(p,L)-16.5-fy;if(d>-2.5&&d<3.5){S.gnd=T;S.gndN=1;S.gndAng=0;S.gndPlat=p;return}}}}
+  for(const p of C.plats){if(!p.logs||x<X0(p)-20||x>X1(p)+20)continue;for(const L of p.logs){if(Math.abs(x-L)<LOG.w/2){const d=surf(p,L)-LOG.h+.5-fy;if(d>-2.5&&d<3.5){S.gnd=T;S.gndN=1;S.gndAng=0;S.gndPlat=p;return}}}}
   if(best){const a=best.pts;let i=1;while(i<a.length-1&&x>a[i][0])i++;const an=Math.atan2(a[i][1]-a[i-1][1],a[i][0]-a[i-1][0]);S.gnd=T;S.gndN=Math.abs(Math.cos(an));S.gndAng=an;S.gndPlat=best}}
 function zoneOfY(y){const f=-y/C.H,sf=GEN[C.lv].snowFrom;if(f<.2)return'forest';if(f<sf)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'}
 function walkCtl(dt){const c=CH,b=c.base,dir=(KEY.R?1:0)-(KEY.L?1:0);geoGround();const gnd=T-S.gnd<.12;if(dir)S.face=dir;

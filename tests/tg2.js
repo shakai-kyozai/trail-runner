@@ -32,7 +32,7 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
   if(d>0)K.R=1;else K.L=1;
   // ジャンプ
   const ahead=(v,a,c)=>d*(v-x)>a&&d*(v-x)<c;
-  for(const lg of p.logs||[])if(ahead(lg,12,34))R.jump();
+  for(const lg of p.logs||[])if(ahead(lg,26,48))R.jump();
   for(let i=1;i<p.pts.length;i++){const A=p.pts[i-1],B=p.pts[i],an=Math.abs(Math.atan2(B[1]-A[1],B[0]-A[0]))*180/Math.PI;if(an>48&&an<132){const st=d>0?A[0]:B[0];if(ahead(st,2,16))R.jump()}}
   const gp=C.gaps.find(q=>d>0?Math.abs(q.a-x)<120:false);if(gp){if(gp.kind==='crev'&&gp.a-x<90)K.S=1;if(gp.a-x<10&&gp.a-x>0)R.jump()}
   // 引っかかったら跳ぶ
