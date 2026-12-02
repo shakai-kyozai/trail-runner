@@ -739,8 +739,11 @@ function startWall(w){let best=null,bs=1e9;const low=w.holds.slice().sort((a,b)=
   if(!S.toldClimb){S.toldClimb=1;toast('岩壁です。光っている手がかりをクリック（タップ）すると、その手がそこへのびて体を引き上げます。<br>左右の手を交互に。片手の間は、体が風でゆれます。',4)}}
 function pickLimb(h){let best=null,bs=-1e9;const c=CH.torso.position;
   for(const l of LIMBS){if(!canMove(l,h))continue;const gain=S.cl.H[l].y-h.y;const side=(h.x<c.x)===(l==='LH');const sc=(gain>2?100:0)+gain*.5+(side?6:0);if(sc>bs){bs=sc;best=l}}return best}
-function keyTarget(l){let best=null;for(const h of S.cl.w.holds){if(h.gone||occupied(h)||h.y>=S.cl.H[l].y-2||!canMove(l,h))continue;
-  if(!best||h.y<best.y-1||(Math.abs(h.y-best.y)<=1&&(l==='LH'?h.x<best.x:h.x>best.x)))best=h}return best}
+// F・J で手をのばす先：上へ登れる手がかり、横切る岩壁では出口の向きへ進める手がかりを選ぶ。浮き石は、ほかに手がかりがあれば選ばない
+function keyTarget(l){const cl=S.cl,w=cl.w,dx=Math.sign((w.ex||0)-(w.bx||0)),o=cl.H[l==='LH'?'RH':'LH'];let best=null,bs=-1e9;
+  for(const h of w.holds){if(h.gone||occupied(h)||!canMove(l,h))continue;const up=cl.H[l].y-h.y,side=dx*(h.x-cl.H[l].x),H2={...cl.H,[l]:h},spread=H2.RH.x-H2.LH.x;
+    const sc=up+(dx?side*.7:0)-(h.loose?60:0)-(spread<4?20-spread:0)-Math.max(0,o.y-h.y-30)*.5;if((up>2||(dx&&side>4))&&sc>bs){bs=sc;best=h}}
+  return best}
 function bestMove(){const cl=S&&S.cl;if(!cl||cl.mv)return null;let b=null,f=null;
   for(const l of LIMBS)for(const h of cl.w.holds){if(h.loose||!canMove(l,h))continue;const gain=cl.H[l].y-h.y,H2={...cl.H,[l]:h},spread=H2.RH.x-H2.LH.x;
     const sc=gain+(cl.H[l].y-Math.max(cl.H.LH.y,cl.H.RH.y)+40)*.4-(spread<4?20-spread:0);if(gain>0&&(!b||sc>b.sc))b={l,h,sc};const fs=gain*.3+spread;if(!f||fs>f.sc)f={l,h,sc:fs}}return b||f}
