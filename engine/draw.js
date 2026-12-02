@@ -259,10 +259,10 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   const left=Math.max(0,Math.ceil(S.limit-S.t));G.fillStyle=left<=60?'#b3261e':'#1d232b';G.font='bold 26px "BIZ UDPGothic"';G.fillText(`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`,32,50);
   const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';G.fillStyle='#1d232b';G.font='bold 22px "BIZ UDPGothic"';G.fillText(z,220,50);
   G.font='16px "BIZ UDPGothic"';G.fillStyle='#444';const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}　食料 ${S.food}こ`,32,78);
-  const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${e.oxy?'使用中 ':''}${Math.round(S.oxy)}%${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,102);
+  const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${S.carry&&!S.carry.oxy?'なし':(e.oxy?'使用中 ':'')+Math.round(S.oxy)+'%'}${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,102);
   G.fillText('スタミナ',32,128);G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(104,115,366,16);const sf=S.stam/TT.st.max;G.fillStyle=sf<.25?'#d0582a':S.dashing?'#e0a21b':'#2d8a4e';G.fillRect(105,116,364*sf,14);
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=154;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(x0,y0,330,64,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();
-    G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(`レベル${LV.n}・${LV.name}`,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
+    G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
     G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(x0+14,y0+38,300,12);G.fillStyle=a>.8?'#c0392b':a>.5?'#e0a21b':'#5b8fb9';G.fillRect(x0+15,y0+39,298*Math.min(1,a/1.25),10);G.fillStyle='#1d232b';G.fillRect(x0+14+300*.8/1.25,y0+35,2,18)}
   if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
@@ -278,11 +278,11 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(!S.bag)return;G.setTransform(KS,0,0,KS,0,0);const B=BAG;G.fillStyle='rgba(247,244,238,.97)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(B.x,B.y,B.w,48+ITEMS.length*B.rh,12);G.fill();G.stroke();
   G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText('リュック（数字キーかクリックで出す・しまう）',B.x+16,B.y+32);
-  ITEMS.forEach((it,i)=>{const y=B.y+44+i*B.rh,on=it.slot==='hand'?S.eq.hand===it.k:it.k==='cramp'?S.eq.feet==='cramp':it.k==='food'?false:S.eq[it.k];
-    G.fillStyle=on?'#ffe9a8':'#fff';G.strokeStyle='#bbb';G.lineWidth=1;G.beginPath();G.roundRect(B.x+10,y,B.w-20,B.rh-6,8);G.fill();G.stroke();
+  ITEMS.forEach((it,i)=>{const y=B.y+44+i*B.rh,on=it.slot==='hand'?S.eq.hand===it.k:it.k==='cramp'?S.eq.feet==='cramp':it.k==='food'?false:S.eq[it.k],has=!S.carry||it.k==='food'||S.carry[it.k];
+    G.globalAlpha=has?1:.45;G.fillStyle=on?'#ffe9a8':has?'#fff':'#e4e2dc';G.strokeStyle='#bbb';G.lineWidth=1;G.beginPath();G.roundRect(B.x+10,y,B.w-20,B.rh-6,8);G.fill();G.stroke();
     const ic=aimg('icon_'+it.k,0);if(ic){const s=40,r=Math.min(s/ic.width,s/ic.height);G.drawImage(ic,B.x+18+(s-ic.width*r)/2,y+2+(s-ic.height*r)/2,ic.width*r,ic.height*r)}const tx=ic?B.x+66:B.x+22;
-    G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText(`${i+1}　${it.name}${it.k==='food'?'（のこり'+S.food+'）':it.k==='oxy'?'（'+Math.round(S.oxy)+'%）':''}${on?'　使用中':''}`,tx,y+21);
-    G.font='13px "BIZ UDPGothic"';G.fillStyle='#555';G.fillText(it.desc,tx,y+39)})}
+    G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText(`${i+1}　${it.name}${it.k==='food'?'（のこり'+S.food+'）':it.k==='oxy'?'（'+Math.round(S.oxy)+'%）':''}${on?'　使用中':''}${has?'':'　（持ってきていない）'}`,tx,y+21);
+    G.font='13px "BIZ UDPGothic"';G.fillStyle='#555';G.fillText(it.desc,tx,y+39);G.globalAlpha=1})}
 
 /* ---- 画面の効果（光のにじみ・色あい・周辺減光・日ざし・霧・ただようちり） ----
    重い端末では自動で軽くする（光のにじみと、ちりを切る） */

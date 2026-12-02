@@ -38,6 +38,14 @@ await p.addInitScript(({acc})=>{window.__evlog=[];let bt=0;setInterval(()=>{cons
  setInterval(()=>{const bs=[...document.querySelectorAll('[data-c]')];if(bs.length&&bs.some(x=>!x.disabled)&&!window.__ans){window.__ans=1;
     setTimeout(()=>{window.__ans=0;const S=TR.S;if(!S||!S.ev)return;window.__evlog.push(S.ev.type);const q=S.ev.q;const c=Math.random()<acc?q.answer:(q.answer+1)%4;const btn=document.querySelector(`[data-c="${c}"]`);if(btn&&!btn.disabled)btn.click()},window.__ansDelay||300)}
     const nb=document.querySelector('#nb');if(nb&&!nb.disabled)nb.click();
+    const np=document.querySelector('#nopr');if(np)np.click();
+    // 出発の準備：予報に出た道具を入れ、残りに食料を入れる
+    const pg=document.querySelector('#pgo')||document.querySelector('#prdy');
+    if(pg&&!window.__prep&&document.querySelector('[data-gear]')){window.__prep=1;const needs=[...document.querySelectorAll('[data-need]')].map(e=>e.dataset.need);
+      for(const b of [...document.querySelectorAll('[data-gear].on')]){const k=b.dataset.gear;const c=document.querySelector(`[data-gear="${k}"].on`);if(c)c.click()}
+      for(const k of ['rope','oxy','cramp','rain','pole','axe','lamp'])if(needs.includes(k)){const b=document.querySelector(`[data-gear="${k}"]`);if(b&&!b.classList.contains('on')&&!b.disabled)b.click()}
+      for(let i=0;i<4;i++){const f=document.querySelector('[data-food="1"]'),n=+((document.querySelector('.fn')||{}).textContent||0);if(f&&!f.disabled&&n<3)f.click()}
+      window.__pack=JSON.parse(localStorage.getItem('trailPack')||'null');(document.querySelector('#pgo')||document.querySelector('#prdy')).click()}
     const hq=document.querySelector('#hutq');if(hq&&!window.__holdHut)hq.click();
     const hc=[...document.querySelectorAll('[data-hc]')];if(hc.length&&hc.some(x=>!x.disabled)&&!window.__hans){window.__hans=1;setTimeout(()=>{window.__hans=0;const qt=(document.querySelector('.q')||{}).textContent;const h=(TR.C.huts||[]).find(h=>h.q&&h.q.text===qt);if(!h)return;window.__hut=(window.__hut||0)+1;const c=Math.random()<acc?h.q.answer:(h.q.answer+1)%4;const b=document.querySelector(`[data-hc="${c}"]`);if(b&&!b.disabled)b.click()},400)}
     const rw=[...document.querySelectorAll('[data-rw]')].find(b=>!b.disabled);if(rw&&!window.__holdHut){window.__rw=(window.__rw||[]).concat(rw.dataset.rw);rw.click()}

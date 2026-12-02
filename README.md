@@ -24,7 +24,7 @@
 - `assets/` … 地面の模様・プロップ・道具のアイコン・効果の画像と、その一覧 `list.json`
 - `bg/` … 遠景の写真（空・遠い山・中くらいの山・近い山・火山）と、その情報 `info.json`
 - `engine/` … 物理エンジンでキャラクターを動かす部分（コースの自動生成 `gen.js`、体と操作 `core.js`、描画 `draw.js`、入力 `input.js`）と、物理の試しコース
-- `src/` … 本番の画面（問題・滑落・標識・結果など）。`src/t3_hut.js` は山小屋と看板。`src/t3_vs.js` は「みんなで登る」（2〜4人の対戦。ソーシャルトレイルの Realtime Database の `/trail` の下だけを使う）
+- `src/` … 本番の画面（問題・滑落・標識・結果など）。`src/t3_hut.js` は山小屋と看板。`src/t3_prep.js` は出発の準備と練習の山。`src/t3_vs.js` は「みんなで登る」（2〜4人の対戦。ソーシャルトレイルの Realtime Database の `/trail` の下だけを使う）
 - `data/rig.json` … 登山者の姿の見本（実在しない見本の3人）
 - `proto/index.html` … 最初の試作。背景と天気の描き方をここから取り出して使う
 - `lib/` … 試験のときに使う Matter.js と simplex-noise（本番は jsDelivr から読む）
@@ -47,6 +47,7 @@ python3 build.py       # game.js と、確かめ用の page.html・t.html を作
 LV=3 SEED=s0 node tests/tg2.js   # 物理の試しコースを、レベル3で自動で登らせる
 MI=0 node tests/tg3.js           # 本番の画面の試しの山を、自動で登らせる
 N=4 sh tests/tstat.sh            # レベルごとに、道具を使う・使わない自動プレイを走らせ、スタミナ・酸素・登頂の結果を1行ずつ出す
+node tests/tprep.js              # 出発の準備（レベル・予報・持ち物）と練習の山を写して確かめる
 node tests/thut.js               # 山小屋：看板・入るか・ごほうびの画面を写して確かめる
 node tests/tvs.js                # みんなで登る：Firebase のまね（tests/fbmock.js）を立て、3人で同じ部屋に入って登らせる
 ```

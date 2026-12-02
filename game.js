@@ -1,7 +1,7 @@
 /* トレイルランナー（ソーシャルトレイルの山登りゲーム。「?page=game」で読みこむ。#game の中に画面を作る） */
 (function(){
 'use strict';
-var CSS="#yg{--bg:#1d2733;--fg:#1b1f24;--panel:#fbfaf6;--line:#c9c3b4;--accent:#c8541e;--ok:#2f7a4b;--ng:#b3261e;--mute:#5d6672;color-scheme:light}\n#yg,#yg *{box-sizing:border-box}\n#yg [hidden]{display:none!important}\n#yg{color:var(--fg);font-family:\"BIZ UDPGothic\",\"BIZ UDPゴシック\",sans-serif;width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#wrap{position:relative;width:min(100%,177.7vh);max-width:1280px;aspect-ratio:16/9;overflow:hidden;background:#9cc3de}\n#yg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:2%}\n.card{background:var(--panel);border:2px solid #333;border-radius:10px;padding:18px 22px;max-width:760px;width:100%;max-height:96%;overflow:auto;box-shadow:0 6px 24px #0006}\n#yg h1,#yg h2,#yg h3{margin:0 0 10px;text-wrap:balance}\n#yg h1{font-size:26px}#yg h2{font-size:21px}#yg h3{font-size:16px;margin-top:12px}\n#yg p{margin:6px 0;line-height:1.6}\n#yg button{font-family:inherit;font-size:16px;padding:9px 16px;border-radius:8px;border:2px solid #333;background:#fff;cursor:pointer;color:#1b1f24}\n#yg button:hover:not(:disabled){background:#f1e6d8}\n#yg button:disabled{opacity:.45;cursor:default}\n#yg button.main{background:var(--accent);color:#fff;border-color:#7a3110}\n.mt{display:flex;flex-direction:column;gap:8px;margin:10px 0}\n.mt .m{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}\n.mt .m .n{flex:1;min-width:0}.mt .m small{color:var(--mute)}\n.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}\n.q{font-size:20px;line-height:1.55;margin:4px 0 12px}\n.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.ch button{font-size:18px;text-align:left;padding:12px 14px;min-height:56px}\n.ch button.gone{visibility:hidden}\n.ch button.ok{background:#dcefe2;border-color:var(--ok)}\n.ch button.ng{background:#f6dcda;border-color:var(--ng)}\n.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:8px 0}\n.bar i{display:block;height:100%;background:var(--accent)}\n.note{border-left:6px solid #333;background:#f3efe6;padding:10px 12px;margin:10px 0;line-height:1.6}\n.ic{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}\n.ic button{padding:6px;display:flex;justify-content:center}\n.ic button.on,.ph button.on{outline:3px solid var(--accent);background:#fff2e6}\n.ph{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n.ph button{font-size:14px;text-align:left;padding:7px 10px}\n.tag{display:inline-block;font-size:12px;border:1px solid #333;border-radius:4px;padding:1px 6px;margin-right:6px}\n.toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:#fbfaf6ee;border:2px solid #333;border-radius:10px;padding:10px 16px;font-size:17px;max-width:80%;text-align:center;pointer-events:none}\n.pad{position:absolute;bottom:3%;display:flex;gap:10px}\n.pad button{width:72px;height:72px;border-radius:50%;font-size:15px;padding:0;line-height:1.2;opacity:.82;touch-action:none;user-select:none;-webkit-user-select:none}\n#padL{left:3%}#padR{right:3%}#padA{left:50%;transform:translateX(-50%);bottom:3%}#padA button{width:60px;height:60px;font-size:14px}\n.small{font-size:13px;color:var(--mute)}\n#yg table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}\ntable.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}\n@media (max-width:700px){.ch{grid-template-columns:1fr}.ch button{font-size:16px;min-height:44px}.q{font-size:17px}.card{padding:12px}h1{font-size:20px}.ph{grid-template-columns:1fr}}\n.ov.top{align-items:flex-start;padding-top:1.2%}\n.qcard{max-width:820px;padding:12px 18px}\n.qcard .q{font-size:19px;margin:2px 0 8px}\n.qcard .ch button{min-height:46px;padding:8px 12px;font-size:17px}\n/* みんなで登る */\n.vsl{display:flex;flex-direction:column;gap:6px;margin:8px 0}\n.vsr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}\n.vsr img{width:40px;height:48px;flex:none}\n.vsr .vsn{flex:1;min-width:0;line-height:1.35}.vsr small{color:var(--mute)}\n.vsb{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:bold;font-size:14px;flex:none}\n.vsh{position:absolute;right:7%;top:37%;width:min(34%,330px);display:flex;flex-direction:column;gap:8px}\n.vshc{background:#fbfaf6f2;border:2px solid #333;border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px #0005}\n.vshc p{margin:4px 0!important;font-size:14px}\n.vshb{display:flex;flex-direction:column;gap:5px}\n#yg .vshb button{font-size:14px;padding:6px 10px;text-align:left}\n#yg .ch button.cut{text-decoration:line-through;opacity:.3}\n.vsq{color:#2f6a3a!important;font-weight:bold}\n", MARKUP="<div id=\"wrap\">\n  <canvas id=\"cv\" width=\"960\" height=\"540\"></canvas>\n  <div id=\"ui\"></div>\n<div class=\"pad\" id=\"padL\" hidden><button data-k=\"L\">◀</button><button data-k=\"R\">▶</button></div>\n  <div class=\"pad\" id=\"padA\" hidden></div>\n  <div class=\"pad\" id=\"padR\" hidden><button data-k=\"S\" style=\"font-size:14px\">ダッシュ</button><button data-a=\"JUMP\" style=\"width:88px;height:88px;font-size:15px\">ジャンプ</button><button data-a=\"BAG\" style=\"font-size:13px\">リュック</button></div>\n</div>";
+var CSS="#yg{--bg:#1d2733;--fg:#1b1f24;--panel:#fbfaf6;--line:#c9c3b4;--accent:#c8541e;--ok:#2f7a4b;--ng:#b3261e;--mute:#5d6672;color-scheme:light}\n#yg,#yg *{box-sizing:border-box}\n#yg [hidden]{display:none!important}\n#yg{color:var(--fg);font-family:\"BIZ UDPGothic\",\"BIZ UDPゴシック\",sans-serif;width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#wrap{position:relative;width:min(100%,177.7vh);max-width:1280px;aspect-ratio:16/9;overflow:hidden;background:#9cc3de}\n#yg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:2%}\n.card{background:var(--panel);border:2px solid #333;border-radius:10px;padding:18px 22px;max-width:760px;width:100%;max-height:96%;overflow:auto;box-shadow:0 6px 24px #0006}\n#yg h1,#yg h2,#yg h3{margin:0 0 10px;text-wrap:balance}\n#yg h1{font-size:26px}#yg h2{font-size:21px}#yg h3{font-size:16px;margin-top:12px}\n#yg p{margin:6px 0;line-height:1.6}\n#yg button{font-family:inherit;font-size:16px;padding:9px 16px;border-radius:8px;border:2px solid #333;background:#fff;cursor:pointer;color:#1b1f24}\n#yg button:hover:not(:disabled){background:#f1e6d8}\n#yg button:disabled{opacity:.45;cursor:default}\n#yg button.main{background:var(--accent);color:#fff;border-color:#7a3110}\n.mt{display:flex;flex-direction:column;gap:8px;margin:10px 0}\n.mt .m{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}\n.mt .m .n{flex:1;min-width:0}.mt .m small{color:var(--mute)}\n.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}\n.q{font-size:20px;line-height:1.55;margin:4px 0 12px}\n.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.ch button{font-size:18px;text-align:left;padding:12px 14px;min-height:56px}\n.ch button.gone{visibility:hidden}\n.ch button.ok{background:#dcefe2;border-color:var(--ok)}\n.ch button.ng{background:#f6dcda;border-color:var(--ng)}\n.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:8px 0}\n.bar i{display:block;height:100%;background:var(--accent)}\n.note{border-left:6px solid #333;background:#f3efe6;padding:10px 12px;margin:10px 0;line-height:1.6}\n.ic{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}\n.ic button{padding:6px;display:flex;justify-content:center}\n.ic button.on,.ph button.on{outline:3px solid var(--accent);background:#fff2e6}\n.ph{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n.ph button{font-size:14px;text-align:left;padding:7px 10px}\n.tag{display:inline-block;font-size:12px;border:1px solid #333;border-radius:4px;padding:1px 6px;margin-right:6px}\n.toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:#fbfaf6ee;border:2px solid #333;border-radius:10px;padding:10px 16px;font-size:17px;max-width:80%;text-align:center;pointer-events:none}\n.pad{position:absolute;bottom:3%;display:flex;gap:10px}\n.pad button{width:72px;height:72px;border-radius:50%;font-size:15px;padding:0;line-height:1.2;opacity:.82;touch-action:none;user-select:none;-webkit-user-select:none}\n#padL{left:3%}#padR{right:3%}#padA{left:50%;transform:translateX(-50%);bottom:3%}#padA button{width:60px;height:60px;font-size:14px}\n.small{font-size:13px;color:var(--mute)}\n#yg table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}\ntable.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}\n@media (max-width:700px){.ch{grid-template-columns:1fr}.ch button{font-size:16px;min-height:44px}.q{font-size:17px}.card{padding:12px}h1{font-size:20px}.ph{grid-template-columns:1fr}}\n.ov.top{align-items:flex-start;padding-top:1.2%}\n.qcard{max-width:820px;padding:12px 18px}\n.qcard .q{font-size:19px;margin:2px 0 8px}\n.qcard .ch button{min-height:46px;padding:8px 12px;font-size:17px}\n/* みんなで登る */\n.vsl{display:flex;flex-direction:column;gap:6px;margin:8px 0}\n.vsr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}\n.vsr img{width:40px;height:48px;flex:none}\n.vsr .vsn{flex:1;min-width:0;line-height:1.35}.vsr small{color:var(--mute)}\n.vsb{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:bold;font-size:14px;flex:none}\n.vsh{position:absolute;right:7%;top:37%;width:min(34%,330px);display:flex;flex-direction:column;gap:8px}\n.vshc{background:#fbfaf6f2;border:2px solid #333;border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px #0005}\n.vshc p{margin:4px 0!important;font-size:14px}\n.vshb{display:flex;flex-direction:column;gap:5px}\n#yg .vshb button{font-size:14px;padding:6px 10px;text-align:left}\n#yg .ch button.cut{text-decoration:line-through;opacity:.3}\n.vsq{color:#2f6a3a!important;font-weight:bold}\n/* 出発前の準備 */\n#yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}\n.prep{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}\n@media (max-width:760px){.prep{grid-template-columns:1fr}}\n.prep h3{margin:4px 0 6px}\n.fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\n.fc li{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.45;border-bottom:1px solid var(--line);padding:3px 0}\n.fc li img{width:30px;height:30px;object-fit:contain;flex:none}.fc .dot{width:30px;flex:none}\n.fc li.warn{background:#fde8e1;border-radius:6px}\n.pw{display:flex;align-items:center;gap:10px}.pbar{flex:1;height:14px;border:1.5px solid #666;border-radius:4px;overflow:hidden;background:#fff}.pbar i{display:block;height:100%}\n.gear{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n#yg .gear button{display:flex;gap:6px;align-items:center;text-align:left;font-size:14px;padding:5px 8px;line-height:1.35}\n#yg .gear button.on{background:#ffe9a8;border-color:#b07a10}\n.gear img{width:34px;height:34px;object-fit:contain;flex:none}.gear small{color:var(--mute)}.gear em{font-style:normal;color:#8a5a00;font-weight:bold}\n.gear .food{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px}\n#yg .gear .food button{padding:2px 14px;font-size:18px}.gear .fn{font-size:20px;min-width:1.5em;text-align:center}\n.warnp{color:#b3261e;font-weight:bold}\n.vsready{color:#2f7a4b;font-weight:bold}\n/* 山のレベルをえらぶ */\n.lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}\n@media (max-width:760px){.lvrow{grid-template-columns:1fr 1fr}}\n#yg .lvrow button{text-align:left;font-size:14px;padding:6px 8px;line-height:1.35;position:relative}\n#yg .lvrow button.on{background:#ffe9a8;border-color:#b07a10}\n#yg .lvrow button:disabled.on{opacity:1}\n.lvrow small{color:var(--mute)}.lvrow em{display:block;font-style:normal;color:#8a5a00;font-weight:bold;font-size:12px}\n", MARKUP="<div id=\"wrap\">\n  <canvas id=\"cv\" width=\"960\" height=\"540\"></canvas>\n  <div id=\"ui\"></div>\n<div class=\"pad\" id=\"padL\" hidden><button data-k=\"L\">◀</button><button data-k=\"R\">▶</button></div>\n  <div class=\"pad\" id=\"padA\" hidden></div>\n  <div class=\"pad\" id=\"padR\" hidden><button data-k=\"S\" style=\"font-size:14px\">ダッシュ</button><button data-a=\"JUMP\" style=\"width:88px;height:88px;font-size:15px\">ジャンプ</button><button data-a=\"BAG\" style=\"font-size:13px\">リュック</button></div>\n</div>";
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 if(!document.querySelector('link[href*="BIZ+UDPGothic"]')){var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap';document.head.appendChild(lk)}
 var host=document.getElementById('game')||document.body;var root=document.createElement('div');root.id='yg';root.innerHTML=MARKUP;host.appendChild(root);
@@ -87,7 +87,7 @@ const MOCK={
       {unitId:'8歴03',name:'ためしの山 レベル4',field:'歴史',nen:'8',level:4,questions:12,best:{summit:false,at:'',plays:0}},
       {unitId:'8歴04',name:'ためしの山 レベル5',field:'歴史',nen:'8',level:5,questions:12,best:{summit:false,at:'',plays:0}}
     ],
-    rules:{timeLimit:20,questionsPerClimb:8,maxPlayers:4,climbLimit:240,helpPlus:10,charms:3,marksShow:15,marksScope:'学年',blood:MOCKOPT.blood,firebase:decodeURIComponent((location.hash.match(/fb=([^&]+)/)||[])[1]||'')},
+    rules:{timeLimit:20,questionsPerClimb:8,maxPlayers:4,climbLimit:240,helpPlus:10,charms:3,marksShow:15,marksScope:'学年',blood:MOCKOPT.blood,firebase:decodeURIComponent((location.hash.match(/fb=([^&]+)/)||[])[1]||''),chooseLevel:true,levels:[{level:1,name:'ハイキング',mix:{easy:70,normal:30,hard:0}},{level:2,name:'山歩き',mix:{easy:50,normal:40,hard:10}},{level:3,name:'登山',mix:{easy:30,normal:45,hard:25}},{level:4,name:'険しい山',mix:{easy:15,normal:40,hard:45}},{level:5,name:'吹雪の山',mix:{easy:5,normal:35,hard:60}}]},
     phrases:[
       {id:'p01',kind:'応援',text:'ここまで来れば、頂上は近いです。'},{id:'p02',kind:'応援',text:'落ち着いて問題を読めば、越えられます。'},
       {id:'p03',kind:'応援',text:'この先に登る人の健闘を祈ります。'},{id:'p04',kind:'応援',text:'ここを越えたら、ぜひ頂上まで。'},
@@ -208,7 +208,7 @@ function showSelect(){
     ${o.ok?'':`<div class="note"><b>${esc(o.msg)}</b></div>`}
     ${INIT.mountains.length?'':`<div class="note"><b>いま登れる山はありません。</b><br>山になるのは、単元の最後の授業が始まった単元と、自分が登頂した単元です。その単元の問題を先生が確かめ終わると、ここに山が出ます。</div>`}<div class="mt">${INIT.mountains.map((m,i)=>`<div class="m"><div class="n"><b>${esc(m.name)}</b><br><small>${esc(m.field)}・${esc(m.nen)}年　レベル${esc(m.level||3)}（${esc((TUNE.level[m.level||3]||TUNE.level[3]).name)}）　${m.best&&m.best.summit?'登頂ずみ（'+esc(m.best.at)+'）':'まだ登頂していません'}${m.best&&m.best.plays?'　挑んだ回数 '+m.best.plays+'回':''}</small></div>
       <button class="main" data-i="${i}" ${o.ok?'':'disabled'}>一人で登る</button><button data-v="${i}" ${o.ok&&R.firebase?'':'disabled'}>みんなで登る</button></div>`).join('')}</div>
-    ${R.firebase?'':'<div class="row"><span class="small">「みんなで登る」（2〜4人の対戦）は、ソーシャルトレイルの設定に Firebase のアドレスが入ると使えます。</span></div>'}
+    <div class="row"><button id="prac">練習の山（操作をためす・2分ほど）</button><span class="small">${(()=>{try{return localStorage.getItem('trailPracticed')}catch(e){return 1}})()?'問題は出ません。記録も残りません。':'はじめての人は、ここから始めます。問題は出ません。'}</span></div>${R.firebase?'':'<div class="row"><span class="small">「みんなで登る」（2〜4人の対戦）は、ソーシャルトレイルの設定に Firebase のアドレスが入ると使えます。</span></div>'}
     <h3>操作</h3>
     <p class="small">← →：歩く　スペース：ジャンプ　Shift（押しながら歩く）：ダッシュ（スタミナが減る）　リュック（I）：道具を出す・しまう（1〜8）　1〜4：答えを選ぶ　M：音を出す・消す<br>
     岩壁：光っている手がかりをクリック（タッチ画面ならタップ）すると、手がそこへのびて体を引き上げます。左右の手を交互に。キーは左手（F）・右手（J）。ひびの入った石は浮き石です。<br>
@@ -224,8 +224,9 @@ function showSelect(){
     　歩き方：<button data-ws="choko" class="${TUNE.walkStyle==='choko'?'main':''}">ちょこちょこ</button><button data-ws="bura" class="${TUNE.walkStyle==='bura'?'main':''}">ぶらぶら</button>
     　<button data-cl>${MOCKOPT.closed?'遊べない時間（ためし中）':'遊べない時間をためす'}</button><button data-te>${MOCKOPT.teacher?'先生として（ためし中）':'先生として開く'}</button></div>`}
   </div></div>`;
-  ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startClimb(INIT.mountains[+b.dataset.i]));
-  ui.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>vsLobby(INIT.mountains[+b.dataset.v]));
+  ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const m=INIT.mountains[+b.dataset.i];askPractice(()=>prepSolo(m))});
+  ui.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const m=INIT.mountains[+b.dataset.v];askPractice(()=>vsLobby(m))});
+  {const pb=$('#prac');if(pb)pb.onclick=startPractice}
   ui.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{MOCKOPT.sample=+b.dataset.sm;boot()});
   ui.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{MOCKOPT.blood=b.dataset.bl==='1';boot()});
   ui.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{TUNE.walkStyle=b.dataset.ws;showSelect()});
@@ -291,7 +292,7 @@ function askMark(){
   ui.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ph=b.dataset.ph;ui.querySelectorAll('[data-ph]').forEach(x=>x.classList.toggle('on',x===b));$('#mk').disabled=false});
   $('#mk').onclick=()=>finish(false,{x:Math.round(s.fellX),icon:ic,phraseId:ph,hazard:s.fellBy==='time'?'':s.fellHaz});
 }
-function summit(){const s=S;s.state='done';hidePads();toast('登頂しました！',3);(VS?vsSummit():new Promise(r=>setTimeout(r,1400))).then(()=>finish(true,null))}
+function summit(){const s=S;if(s.practice){toast('登頂しました！',3);practiceDone();return}s.state='done';hidePads();toast('登頂しました！',3);(VS?vsSummit():new Promise(r=>setTimeout(r,1400))).then(()=>finish(true,null))}
 
 /* ===== 結果 ===== */
 async function finish(sum,mark){
@@ -492,15 +493,17 @@ const LEVELS=[
  {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3,stamK:1.8,food:2,trip:.35,thinSt:2.4,dizzyT:8,dizzy:.3,huts:2},
  {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1,stamK:2,food:2,trip:.4,thinSt:3,dizzyT:6,dizzy:.35,huts:2}];
 /* ---- 登山の道具 ---- */
+// kg＝重さ。PACK.cap＝リュックに入る重さ（kg）　PACK.k＝いっぱいに入れたとき、スタミナが何割多く減るか　PACK.foodMax＝食料を持てる数
+const PACK={cap:7,k:.35,foodMax:4};
 const ITEMS=[
- {k:'rope',name:'ロープ',slot:'hand',desc:'一枚岩を登るときに使う'},
- {k:'axe',name:'ピッケル',slot:'hand',desc:'雪の上ですべっても止まれる'},
- {k:'pole',name:'ストック',slot:'hand',desc:'坂道でつかれにくく、体がふらつきにくい'},
- {k:'cramp',name:'アイゼン',slot:'feet',desc:'凍った斜面を歩ける（土や岩の道では歩きにくい）'},
- {k:'oxy',name:'酸素ボンベ',slot:'oxy',desc:'空気がうすい所で使う（使うと減る）'},
- {k:'lamp',name:'ヘッドランプ',slot:'lamp',desc:'日がくれても足もとが見える'},
- {k:'rain',name:'雨具',slot:'rain',desc:'雨や雪で体が冷えない'},
- {k:'food',name:'食料',slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
+ {k:'rope',name:'ロープ',kg:2,slot:'hand',desc:'一枚岩を登るときに使う'},
+ {k:'axe',name:'ピッケル',kg:1,slot:'hand',desc:'雪の上ですべっても止まれる'},
+ {k:'pole',name:'ストック',kg:0.5,slot:'hand',desc:'坂道でつかれにくく、体がふらつきにくい'},
+ {k:'cramp',name:'アイゼン',kg:1,slot:'feet',desc:'凍った斜面を歩ける（土や岩の道では歩きにくい）'},
+ {k:'oxy',name:'酸素ボンベ',kg:3,slot:'oxy',desc:'空気がうすい所で使う（使うと減る）'},
+ {k:'lamp',name:'ヘッドランプ',kg:0.2,slot:'lamp',desc:'日がくれても足もとが見える'},
+ {k:'rain',name:'雨具',kg:0.5,slot:'rain',desc:'雨や雪で体が冷えない'},
+ {k:'food',name:'食料',kg:0.5,slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
 let LV=LEVELS[0],C=null,E1=null,E2=null,CH=null,cam={x:0,y:0},T=0;
 const WIND={t:0,v:0},KEY={L:0,R:0,S:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
 const PL={},WL={};const PH=64,PS=PH/120;
@@ -601,7 +604,7 @@ function hutTick(dt){const x=CH.base.position.x,b=CH.base;S.board=null;
     // 入り口の前で止まった（体が0.5秒ほど、ほとんど動かない）
     if(d<26&&T-S.gnd<.12&&!KEY.L&&!KEY.R){if(S.hutX==null||Math.abs(x-S.hutX)>4){S.hutX=x;S.hutWait=0}S.hutWait+=dt;if(S.hutWait>.5){S.hutWait=0;S.hutX=null;h.done=1;if(typeof onHut==='function')onHut(h)}return}}
   S.hutWait=0;S.hutX=null}
-function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1));
+function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1)*(S.packK||1));
   if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。リュック（I）から食料を出すと、歩きながら食べられます。':'スタミナが少なくなりました。食料はもうありません。',3)}
   if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
 function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'+Date.now().toString(36));C=genCourse(lv,seed);
@@ -797,6 +800,7 @@ function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/.25;if(C
 
 /* ---- 道具 ---- */
 function useItem(k){const it=ITEMS.find(i=>i.k===k);if(!it)return;const e=S.eq;
+  if(S.carry&&k!=='food'&&!S.carry[k]){toast(it.name+'は、持ってきていません。',1.8);S.bag=false;return}
   if(S.mode!=='walk'||T-S.gnd>.2){toast('道具は、道に立っているときに出し入れします。',1.8);return}
   if(k==='food'){S.bag=false;if(S.eat)return;
     if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}S.mode='rest';S.rest=TT.st.rest;toast(`食料がないので、座って${TT.st.rest}秒休みます。スタミナが少しもどります。`,2.6);return}
@@ -1231,10 +1235,10 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   const left=Math.max(0,Math.ceil(S.limit-S.t));G.fillStyle=left<=60?'#b3261e':'#1d232b';G.font='bold 26px "BIZ UDPGothic"';G.fillText(`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`,32,50);
   const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';G.fillStyle='#1d232b';G.font='bold 22px "BIZ UDPGothic"';G.fillText(z,220,50);
   G.font='16px "BIZ UDPGothic"';G.fillStyle='#444';const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}　食料 ${S.food}こ`,32,78);
-  const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${e.oxy?'使用中 ':''}${Math.round(S.oxy)}%${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,102);
+  const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${S.carry&&!S.carry.oxy?'なし':(e.oxy?'使用中 ':'')+Math.round(S.oxy)+'%'}${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,102);
   G.fillText('スタミナ',32,128);G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(104,115,366,16);const sf=S.stam/TT.st.max;G.fillStyle=sf<.25?'#d0582a':S.dashing?'#e0a21b':'#2d8a4e';G.fillRect(105,116,364*sf,14);
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=154;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(x0,y0,330,64,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();
-    G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(`レベル${LV.n}・${LV.name}`,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
+    G.fillStyle='#8a3a1c';G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle='#1d232b';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
     G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(x0+14,y0+38,300,12);G.fillStyle=a>.8?'#c0392b':a>.5?'#e0a21b':'#5b8fb9';G.fillRect(x0+15,y0+39,298*Math.min(1,a/1.25),10);G.fillStyle='#1d232b';G.fillRect(x0+14+300*.8/1.25,y0+35,2,18)}
   if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
@@ -1250,11 +1254,11 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(!S.bag)return;G.setTransform(KS,0,0,KS,0,0);const B=BAG;G.fillStyle='rgba(247,244,238,.97)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(B.x,B.y,B.w,48+ITEMS.length*B.rh,12);G.fill();G.stroke();
   G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText('リュック（数字キーかクリックで出す・しまう）',B.x+16,B.y+32);
-  ITEMS.forEach((it,i)=>{const y=B.y+44+i*B.rh,on=it.slot==='hand'?S.eq.hand===it.k:it.k==='cramp'?S.eq.feet==='cramp':it.k==='food'?false:S.eq[it.k];
-    G.fillStyle=on?'#ffe9a8':'#fff';G.strokeStyle='#bbb';G.lineWidth=1;G.beginPath();G.roundRect(B.x+10,y,B.w-20,B.rh-6,8);G.fill();G.stroke();
+  ITEMS.forEach((it,i)=>{const y=B.y+44+i*B.rh,on=it.slot==='hand'?S.eq.hand===it.k:it.k==='cramp'?S.eq.feet==='cramp':it.k==='food'?false:S.eq[it.k],has=!S.carry||it.k==='food'||S.carry[it.k];
+    G.globalAlpha=has?1:.45;G.fillStyle=on?'#ffe9a8':has?'#fff':'#e4e2dc';G.strokeStyle='#bbb';G.lineWidth=1;G.beginPath();G.roundRect(B.x+10,y,B.w-20,B.rh-6,8);G.fill();G.stroke();
     const ic=aimg('icon_'+it.k,0);if(ic){const s=40,r=Math.min(s/ic.width,s/ic.height);G.drawImage(ic,B.x+18+(s-ic.width*r)/2,y+2+(s-ic.height*r)/2,ic.width*r,ic.height*r)}const tx=ic?B.x+66:B.x+22;
-    G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText(`${i+1}　${it.name}${it.k==='food'?'（のこり'+S.food+'）':it.k==='oxy'?'（'+Math.round(S.oxy)+'%）':''}${on?'　使用中':''}`,tx,y+21);
-    G.font='13px "BIZ UDPGothic"';G.fillStyle='#555';G.fillText(it.desc,tx,y+39)})}
+    G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText(`${i+1}　${it.name}${it.k==='food'?'（のこり'+S.food+'）':it.k==='oxy'?'（'+Math.round(S.oxy)+'%）':''}${on?'　使用中':''}${has?'':'　（持ってきていない）'}`,tx,y+21);
+    G.font='13px "BIZ UDPGothic"';G.fillStyle='#555';G.fillText(it.desc,tx,y+39);G.globalAlpha=1})}
 
 /* ---- 画面の効果（光のにじみ・色あい・周辺減光・日ざし・霧・ただようちり） ----
    重い端末では自動で軽くする（光のにじみと、ちりを切る） */
@@ -1389,18 +1393,18 @@ function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16p
     g.strokeStyle='rgba(40,40,40,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(bx,by+h/2);g.lineTo(x,Math.max(by+h/2,y-12));g.stroke();
     g.fillStyle='rgba(251,250,246,.97)';g.strokeStyle='#333';g.beginPath();g.roundRect(bx-w/2,by-h/2,w,h,8);g.fill();g.stroke();
     if(r.mark.icon>=0&&ICONIMG[r.mark.icon]&&ICONIMG[r.mark.icon].complete)g.drawImage(ICONIMG[r.mark.icon],bx-w/2+6,by-11,22,22);
-    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left';if(VS)vsDrawBar()}
+    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left';if(VS)vsDrawBar();if(S.practice)drawPractice()}
 /* ---- 1回の登山 ---- */
-async function startClimb(mtn){
+async function startClimb(mtn,seed,pack){
   vsQuit();
   ui.innerHTML=`<div class="ov"><div class="card"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
   let qs,marks;
-  try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
+  try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb,Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)))),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
   catch(e){ui.innerHTML=`<div class="ov"><div class="card"><h2>山に入れませんでした</h2><p>${esc(e&&e.message||e)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
   // closed は「遊べない時間」と「問題を先生が確かめているところ」の両方で返る。文をそのまま出し、もどるときは gameInit から読みなおす（登れる山と遊べるかを新しくする）
   if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
   if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
-  beginClimb(mtn,qs,marks,null,null)}
+  beginClimb(mtn,qs,marks,seed||null,pack?packExtra(pack):null)}
 // 山を作って登りはじめる（一人でも、みんなでも同じ）。seed が同じなら同じ形の山になる
 function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
@@ -1414,6 +1418,7 @@ function beginClimb(mtn,qs,marks,seed,extra){
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
   // 問題をすべて使ったあとのミス：問題は出ないが、立て直すのに時間とスタミナを使う
+  if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);return}
   s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
 function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
@@ -1431,7 +1436,7 @@ function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
-function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);
+function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practiceTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
   else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
   else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
@@ -1483,10 +1488,11 @@ const vsKey=u=>String(u||'').replace(/[.#$\[\]\/]/g,'_').slice(0,64)||'guest';
 const svgSrc=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">'+String(s||'')+'</svg>');
 function vsMe(){return{label:String(INIT.me.label||'登山者').slice(0,30),title:String(INIT.me.title||'').slice(0,30),svg:String(INIT.me.avatarSvg||avatarFromNums(INIT.me.avatar||{}))}}
 const vsLv=m=>Math.max(1,Math.min(5,Math.round(Number(m.level)||3)));
+const vsRoomLv=()=>{const m=VS&&VS.data&&VS.data.meta;return Math.max(1,Math.min(5,Math.round(Number(m&&m.lv)||vsLv(VS.mtn))))};
 const LET='ABCD';
 function vsPlayers(d){const p=(d&&d.p)||{};
   return Object.entries(p).filter(([u,x])=>x&&typeof x==='object').sort((a,b)=>(+a[1].at||0)-(+b[1].at||0)||(a[0]<b[0]?-1:1))
-    .map(([u,x],i)=>({uid:u,i,label:String(x.label||'登山者').slice(0,30),title:String(x.title||'').slice(0,30),svg:String(x.svg||'')}))}
+    .map(([u,x],i)=>({uid:u,i,label:String(x.label||'登山者').slice(0,30),title:String(x.title||'').slice(0,30),svg:String(x.svg||''),ready:x.ready===true}))}
 const pName=p=>p?(p.title?p.title+'・':'')+p.label:'登山者';
 const badge=p=>`<span class="vsb" style="background:${VSC.col[p.i%4]}">${LET[p.i%4]}</span>`;
 const pRow=(p,extra)=>`<div class="vsr">${badge(p)}<img src="${svgSrc(p.svg)}" alt=""><span class="vsn">${esc(p.label)}${p.title?'<br><small>'+esc(p.title)+'</small>':''}</span>${extra||''}</div>`;
@@ -1509,7 +1515,7 @@ function vsLobbyView(){const v=VS,now=Date.now(),max=R.maxPlayers||4;
     <p>同じ山に挑む2〜${max}人で、だれが先に頂上に着くかを競います。全員が同じ形の山を登ります。滑落した人は、この山をクリアしたことになりません。</p>
     <p>問題に答えている仲間がいると、画面の右に知らせが出ます。選択肢を1つ消す・時間をのばす・命綱を渡すのどれかで助けられます。助けるかどうかは、自分で決めます。</p>
     <h3>人を待っている部屋</h3>
-    ${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn">${esc(String(r.label||'登山者').slice(0,30))}${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
+    ${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn">${esc(String(r.label||'登山者').slice(0,30))}${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${R.chooseLevel&&+r.lv?'レベル'+(+r.lv)+'　'+esc(lvName(+r.lv))+'<br>':''}${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
       :'<p class="small">いま、人を待っている部屋はありません。部屋を作ると、同じ山を選んだ人の画面に出ます。</p>'}
     <p class="row" style="margin-top:12px"><button class="main" id="mkr">部屋を作る</button><button id="bk">山を選ぶ画面にもどる</button></p>
     <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
@@ -1517,7 +1523,8 @@ function vsLobbyView(){const v=VS,now=Date.now(),max=R.maxPlayers||4;
   $('#mkr').onclick=()=>{$('#mkr').disabled=true;vsCreate()};$('#bk').onclick=()=>{vsQuit();showSelect()}}
 async function vsCreate(){const v=VS,id='r'+Math.random().toString(36).slice(2,10).padEnd(8,'0'),me=vsMe(),lv=vsLv(v.mtn),max=R.maxPlayers||4;
   vsStatus('部屋を作っています…');
-  try{await fb('PUT','rooms/'+id,{meta:{host:v.uid,unitId:String(v.mtn.unitId),lv,st:'wait',at:TS},p:{[v.uid]:Object.assign({at:TS},me)}});
+  const seed='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await fb('PUT','rooms/'+id,{meta:{host:v.uid,unitId:String(v.mtn.unitId),lv,seed,st:'wait',at:TS},p:{[v.uid]:Object.assign({at:TS},me)}});
     await fb('PUT','idx/'+id,TS);
     await fb('PUT',lobbyPath(id),{host:v.uid,label:me.label,title:me.title,svg:me.svg,n:1,max,lv,at:TS})}
   catch(e){vsStatus(e.message);const b=$('#mkr');if(b)b.disabled=false;return}
@@ -1534,7 +1541,7 @@ async function vsCleanOld(){try{const ix=await fb('GET','idx');const now=Date.no
 /* ---- 部屋（出発を待つ） ---- */
 function vsEnterRoom(id,host){const v=VS;if(v.unsub)v.unsub();vsStatus('');Object.assign(v,{room:id,host,stage:'room',data:null,lastN:1});
   v.unsub=fbListen('rooms/'+id,d=>vsOnRoom(d),e=>{if(VS&&VS.stage==='room')vsBack(e.message)})}
-function vsBack(msg){const v=VS;if(!v)return;if(v.unsub)v.unsub();v.unsub=null;v.stage='lobby';v.room=null;v.rooms={};
+function vsBack(msg){const v=VS;if(!v)return;if(v.unsub)v.unsub();v.unsub=null;v.stage='lobby';v.roomDrawn=0;v.starting=0;v.room=null;v.rooms={};
   vsLobbyView();vsStatus(msg);v.unsub=fbListen('lobby/'+vsKey(v.mtn.unitId),d=>{if(!VS||VS.stage!=='lobby')return;VS.rooms=d||{};vsLobbyView()},e=>vsStatus(e.message))}
 function vsOnRoom(d){const v=VS;if(!v)return;v.data=d;
   if(v.stage==='room'){
@@ -1546,39 +1553,50 @@ function vsOnRoom(d){const v=VS;if(!v)return;v.data=d;
     if(v.host&&ps.length!==v.lastN){v.lastN=ps.length;fb('PATCH',lobbyPath(v.room),{n:ps.length}).catch(()=>{})}
     vsRoomView(ps)}
   else if(v.stage==='climb'||v.stage==='done'||v.stage==='start')vsUpdate(d)}
-function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,keep=$('#vsst')?$('#vsst').textContent:'';
-  ui.innerHTML=`<div class="ov"><div class="card">
-    <h1>みんなで登る：部屋</h1>
-    <p><b>${esc(v.mtn.name)}</b>　レベル${vsLv(v.mtn)}　${ps.length}／${max}人</p>
-    <div class="vsl">${ps.slice(0,max).map(p=>pRow(p,(p.uid===v.data.meta.host?'<span class="tag">部屋を作った人</span>':'')+(p.uid===v.uid?'<span class="tag">あなた</span>':''))).join('')}</div>
-    ${v.host?`<p class="row"><button class="main" id="go" ${ps.length<2?'disabled':''}>出発する</button><span class="small">2人以上そろうと出発できます。出発すると、ほかの人は入れません。</span></p>`
-      :'<p>部屋を作った人が「出発する」を押すと、3秒後に始まります。</p>'}
-    <p class="row"><button id="lv">部屋を出る</button></p>
-    <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
-  const g2=$('#go');if(g2)g2.onclick=()=>{g2.disabled=true;vsStart()};
-  $('#lv').onclick=()=>{const vv=VS;if(vv.host){fb('DELETE',lobbyPath(vv.room)).catch(()=>{});fb('DELETE','rooms/'+vv.room).catch(()=>{});fb('DELETE','idx/'+vv.room).catch(()=>{})}
-    else fb('DELETE','rooms/'+vv.room+'/p/'+vv.uid).catch(()=>{});vsBack('')}}
-async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;vsStatus('問題を受け取っています…');
-  let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb)}catch(e){vsStatus(String(e&&e.message||e));return}
+// 部屋：出発を待つ間に、全員が出発の準備（持ち物選び）をする。準備ができたら「準備ができた」を押して、ほかの人に知らせる
+function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,lv=vsLv(v.mtn);
+  if(!v.roomDrawn){v.roomDrawn=1;v.pack=v.pack||packLoad(lv);v.ready=false;const keep=$('#vsst')?$('#vsst').textContent:'';
+    ui.innerHTML=`<div class="ov"><div class="card wide">
+      <h1>みんなで登る：部屋</h1>
+      <p><b>${esc(v.mtn.name)}</b>　<span id="vslt"></span>　<span id="vsn"></span></p>
+      <div class="vsl" id="vsmem"></div>
+      ${R.chooseLevel?`<h3>山のレベル${v.host?'をえらぶ':''}</h3><div id="vslv"></div>`:''}
+      <p class="small">出発を待つ間に、山の天気と道のようすを見て、リュックに入れる物を選びます。全員が同じ形の山を登ります。</p>
+      <div id="prep"></div>
+      <p class="row" style="margin-top:10px"><button id="prdy">準備ができた</button>${v.host?'<button class="main" id="go">出発する</button><span class="small" id="gon"></span>':'<span class="small">部屋を作った人が「出発する」を押すと、3秒後に始まります。</span>'}<button id="lv">部屋を出る</button></p>
+      <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
+    v.rec=lv;v.curLv=0;
+    $('#prdy').onclick=()=>{const vv=VS;vv.ready=!vv.ready;$('#prdy').textContent=vv.ready?'準備ができた（取り消す）':'準備ができた';$('#prdy').classList.toggle('main',vv.ready);fb('PATCH','rooms/'+vv.room+'/p/'+vv.uid,{ready:vv.ready}).catch(e=>vsStatus(e.message))};
+    const g2=$('#go');if(g2)g2.onclick=()=>{g2.disabled=true;vsStart()};
+    $('#lv').onclick=()=>{const vv=VS;if(vv.host){fb('DELETE',lobbyPath(vv.room)).catch(()=>{});fb('DELETE','rooms/'+vv.room).catch(()=>{});fb('DELETE','idx/'+vv.room).catch(()=>{})}
+      else fb('DELETE','rooms/'+vv.room+'/p/'+vv.uid).catch(()=>{});vsBack('')}}
+  // レベル：部屋を作った人がえらぶ。変わったら、全員の準備の画面（天気と道のようす）を作りなおす
+  const clv=vsRoomLv();if(clv!==v.curLv){v.curLv=clv;const h=$('h1+p b');const s=$('#vslv');if(s){s.innerHTML=levelRow(clv,v.rec,v.host);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;fb('PATCH','rooms/'+v.room+'/meta',{lv:n}).catch(e=>vsStatus(e.message));fb('PATCH',lobbyPath(v.room),{lv:n}).catch(()=>{})})}
+    prepPanel($('#prep'),clv,String(v.data.meta.seed||''),v.pack,p=>{v.pack=p});const lt=$('#vslt');if(lt)lt.textContent=`レベル${clv}　${lvName(clv)}（${LEVELS[clv-1].name}）`}
+  const list=ps.slice(0,max);$('#vsn').textContent=`${list.length}／${max}人　準備ができた人 ${list.filter(p=>p.ready).length}人`;
+  $('#vsmem').innerHTML=list.map(p=>pRow(p,(p.ready?'<span class="vsready">✓ 準備ができた</span>':'<span class="small">準備中</span>')+(p.uid===v.data.meta.host?'<span class="tag">部屋を作った人</span>':'')+(p.uid===v.uid?'<span class="tag">あなた</span>':''))).join('');
+  const g2=$('#go');if(g2&&!v.starting){g2.disabled=list.length<2;$('#gon').textContent=list.length<2?'2人以上そろうと出発できます。':list.every(p=>p.ready)?'全員の準備ができました。':'まだ準備中の人がいます。出発すると、ほかの人は入れません。'}}
+async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;v.starting=1;vsStatus('問題を受け取っています…');
+  let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb,vsRoomLv())}catch(e){v.starting=0;vsStatus(String(e&&e.message||e));return}
   if(!VS||VS.stage!=='room')return;
-  if(qs&&qs.closed){vsStatus(qs.msg||'');return}
-  if(!qs||!qs.length){vsStatus('この山の問題がまだありません。');return}
-  v.marked=true;const seed='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(qs&&qs.closed){v.starting=0;vsStatus(qs.msg||'');return}
+  if(!qs||!qs.length){v.starting=0;vsStatus('この山の問題がまだありません。');return}
+  v.marked=true;const seed=String(v.data.meta.seed||('v'+Date.now().toString(36)));
   const q2=qs.map(q=>({id:String(q.id),text:String(q.text),choices:q.choices.map(String),answer:+q.answer,note:String(q.note||''),level:+q.level||2}));
   try{await fb('PATCH','rooms/'+v.room,{go:{seed,qs:q2,n:ps.length,at:TS},'meta/st':'go'});fb('DELETE',lobbyPath(v.room)).catch(()=>{})}
-  catch(e){vsStatus(e.message);const b=$('#go');if(b)b.disabled=false}}
+  catch(e){v.starting=0;vsStatus(e.message);const b=$('#go');if(b)b.disabled=false}}
 
 /* ---- 出発 ---- */
 // Firebase では、配列が数字の名前のついた入れものとして届くことがあるので、どちらでも読む
 const arr=a=>Array.isArray(a)?a:(a&&typeof a==='object'?Object.keys(a).sort((x,y)=>x-y).map(k=>a[k]):[]);
 function vsQs(a){return arr(a).filter(q=>q&&arr(q.choices).length===4)
   .map(q=>({id:String(q.id||''),text:String(q.text||''),choices:arr(q.choices).map(c=>String(c)),answer:Math.max(0,Math.min(3,+q.answer||0)),note:String(q.note||''),level:+q.level||2}))}
-async function vsGo(d){const v=VS;v.stage='start';const n=Math.max(1,Math.min(4,+d.go.n||4)),ps=vsPlayers(d).slice(0,n);
+async function vsGo(d){const v=VS;v.stage='start';v.mtn=Object.assign({},v.mtn,{level:Math.max(1,Math.min(5,+d.meta.lv||vsLv(v.mtn)))});const n=Math.max(1,Math.min(4,+d.go.n||4)),ps=vsPlayers(d).slice(0,n);
   if(!ps.find(p=>p.uid===v.uid)){vsBack('この部屋は、あなたが入る前に出発しました。');return}
   v.ps=ps;v.n=ps.length;v.qs=vsQs(d.go.qs);v.seed=String(d.go.seed||'').slice(0,40);v.st={};v.seen=new Set();v.helpSig='';
   ps.forEach(p=>{v.st[p.uid]={step:0,rx:0,q:null,fell:false,sum:false,left:false,t:0}});
   ui.innerHTML=`<div class="ov"><div class="card"><p>出発の準備をしています…</p></div></div>`;
-  if(!v.marked){let r;try{r=await call('gameQuestions',v.mtn.unitId,0)}catch(e){r={closed:true,msg:String(e&&e.message||e)}}
+  if(!v.marked){let r;try{r=await call('gameQuestions',v.mtn.unitId,0,v.mtn.level)}catch(e){r={closed:true,msg:String(e&&e.message||e)}}
     if(!VS)return;if(r&&r.closed){vsSend('x',0);const m=r.msg||'';vsQuit();ui.innerHTML=`<div class="ov"><div class="card"><h2>いまは登れません</h2><p>${esc(m)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
     v.marked=true}
   let marks=[];try{marks=await call('gameMarks',v.mtn.unitId)}catch(e){}
@@ -1588,7 +1606,7 @@ async function vsGo(d){const v=VS;v.stage='start';const n=Math.max(1,Math.min(4,
   for(let c=3;c>0;c--){ui.innerHTML=`<div class="ov"><div class="card" style="text-align:center"><p>${esc(v.mtn.name)}　${v.n}人で登ります</p><h1 style="font-size:64px;margin:8px 0">${c}</h1>
     <div class="vsl">${ps.map(p=>pRow(p,p.uid===v.uid?'<span class="tag">あなた</span>':'')).join('')}</div></div></div>`;await new Promise(r=>setTimeout(r,1000));if(!VS)return}
   v.stage='climb';v.sent=0;v.lastSend=0;
-  if(!beginClimb(v.mtn,v.qs,marks,v.seed,{helped:0,rescued:0,rope:false})){vsSend('x',0);vsQuit();return}
+  if(!beginClimb(v.mtn,v.qs,marks,v.seed,Object.assign(packExtra(v.pack||packLoad(vsLv(v.mtn))),{helped:0,rescued:0,rope:false}))){vsSend('x',0);vsQuit();return}
   vsUpdate(v.data)}
 const vsSend=(k,v,extra,keep)=>{if(!VS||!VS.room)return Promise.resolve();return fb('POST','rooms/'+VS.room+'/ev',Object.assign({u:VS.uid,k,v:v===undefined?0:v,t:TS},extra||{}),keep).catch(e=>console.warn(e))};
 
@@ -1715,7 +1733,7 @@ function hutPick(c){const s=S;if(!HQ||HQ.stage!=='q')return;HQ.stage='res';const
 function hutReward(){const s=S;const R2=[
     {k:'food',t:'食料を1つもらう',d:`行動食が1つふえます（いま ${s.food}こ）。`,ok:s.food<HUTC.foodMax,no:`食料は${HUTC.foodMax}こまでしか持てません。`},
     {k:'oxy',t:'酸素ボンベを満タンにする',d:`酸素が100％になります（いま ${Math.round(s.oxy)}％）。`,ok:s.oxy<99,no:'酸素ボンベは満タンです。'},
-    {k:'charm',t:'お守りをもらう',d:'まちがえて滑落しそうなときに、1回だけ身代わりになります。',ok:!s.charm,no:'お守りは、もう持っています。'}].filter(r=>r.k!=='oxy'||C.thinY>-1e9);
+    {k:'charm',t:'お守りをもらう',d:'まちがえて滑落しそうなときに、1回だけ身代わりになります。',ok:!s.charm,no:'お守りは、もう持っています。'}].filter(r=>r.k!=='oxy'||(C.thinY>-1e9&&(!s.carry||s.carry.oxy)));
   ui.innerHTML=`<div class="ov"><div class="card">
     <h2>正解です</h2><div class="note">${esc(HQ.q.note)}</div>
     <p>山小屋の人が、登山に役立つものを1つくれます。どれにしますか。</p>
@@ -1740,6 +1758,106 @@ addEventListener('keydown',e=>{if(!S||!HQ)return;const m=/^(Digit|Numpad)([1-4])
   if(HQ.stage==='ask'){e.preventDefault();if(n===1)hutAsk();else if(n===2)hutLeave('山小屋には寄らずに、先へ進みます。')}
   else if(HQ.stage==='q'){e.preventDefault();hutPick(n-1)}
   else if(S.state==='hutres'){const b=ui.querySelectorAll('[data-rw]')[n-1];if(b&&!b.disabled){e.preventDefault();b.click()}}});
+
+/* ===== 出発前の準備・練習の山 =====
+   準備：山の形（seed）を先に決め、その山の天気と道のようすを見せる。重さに限りのあるリュック（PACK.cap）に、持っていく物を選んで入れる。
+         重いほどスタミナが早く減る（PACK.k）。持ってこなかった道具は、山の上では使えない。前に選んだ物は、その端末に覚えておく。
+   練習の山：問題も記録もない短い山で、操作を1つずつためす。はじめての人には、先に練習をすすめる。 */
+const PRACTICE={lv:2,seed:'practice-23'};
+const PACKKEY='trailPack',PRACKEY='trailPracticed';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* ---- 持ち物 ---- */
+function packW(p){let w=0;for(const it of ITEMS){if(it.k==='food')w+=it.kg*(p.food||0);else if(p.carry[it.k])w+=it.kg}return Math.round(w*10)/10}
+function packFit(p){p={carry:Object.assign({},p&&p.carry||{}),food:Math.max(0,Math.min(PACK.foodMax,(p&&p.food)|0))};for(const k in p.carry)if(!ITEMS.some(i=>i.k===k&&k!=='food'))delete p.carry[k];
+  while(packW(p)>PACK.cap&&p.food>0)p.food--;for(const it of ITEMS.slice().reverse())if(packW(p)>PACK.cap&&p.carry[it.k])delete p.carry[it.k];return p}
+function packLoad(lv){let p=null;try{p=JSON.parse(lsGet(PACKKEY)||'null')}catch(e){}if(!p)p={carry:{pole:1},food:LEVELS[lv-1].food==null?2:LEVELS[lv-1].food};return packFit(p)}
+function packExtra(p){p=packFit(p);const w=packW(p);return{carry:Object.assign({},p.carry),food:p.food,oxy:p.carry.oxy?100:0,packK:1+PACK.k*w/PACK.cap,packW:w}}
+/* ---- その山の天気と道のようす ---- */
+function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),F=[];
+  const slab=c.walls.filter(w=>w.rope).length,wall=c.walls.filter(w=>!w.rope).length,ice=c.plats.filter(p=>p.ice).length,crev=c.gaps.filter(g=>g.kind==='crev').length,gap=c.gaps.length-crev;
+  F.push({t:`天気：${L.name}。${L.blizzard?'雪と強い風で、前が見えにくくなります。':L.rain>=1?'雨で道がぬれて、すべりやすくなります。':L.wind>=.9?'ときどき、体が流されるほどの突風が吹きます。':L.wind>=.45?'風があります。':'おだやかな天気です。'}`});
+  if(L.cold)F.push({t:`${L.blizzard?'吹雪':L.rain>=1?'雨':'冷たい風'}で体が冷えます。雨具がないと、スタミナが減りつづけます。`,need:'rain'});
+  if(slab)F.push({t:`手がかりのない一枚岩が${slab}か所あります。ロープがないと登れません。`,need:'rope',must:1});
+  if(wall)F.push({t:`岩壁が${wall}か所あります。手と足で登ります（道具はいりません）。`});
+  if(gap)F.push({t:`岩のすき間が${gap}か所あります。手前でジャンプします。`});
+  if(ice)F.push({t:`凍った斜面が${ice}か所あります。アイゼンがないと、すべります。`,need:'cramp'});
+  if(c.snow)F.push({t:'上のほうは雪の斜面です。ピッケルがあると、すべっても止まれます。',need:'axe'});
+  if(crev)F.push({t:`雪の割れ目（クレバス）が${crev}か所あります。ピッケルがあると、落ちかけても止まれます。`,need:'axe'});
+  if(c.thinY>-1e9)F.push({t:'山頂の近くは空気がうすくなります。酸素ボンベがないと息が苦しくなり、めまいが起きます。',need:'oxy'});
+  F.push({t:'急な坂が続くと、つかれます。ストックがあると、つかれにくくなります。',need:'pole'});
+  F.push({t:'時間がかかると、日がくれます。ヘッドランプがあると、足もとが見えます。',need:'lamp'});
+  F.push({t:`スタミナの減りやすさ：${(L.stamK||1)>=1.8?'とても大きい':(L.stamK||1)>=1.4?'大きい':'ふつう'}。食料1つで、スタミナが${TT.st.food}もどります。`,need:'food'});
+  if(L.huts)F.push({t:`山小屋が${L.huts}軒あります。問題に正しく答えると、食料などを1つもらえます。`});
+  return F}
+const iconSrc=k=>{const n=aname('icon_'+k,0);if(!n)return'';const im=IMG[n];if(im)return im.src;const emb=window.__yamaAssets||{},base=window.__yamaBase;return emb[n]||(base?base+'assets/'+n+'.webp':'')};
+// 準備の画面（el の中に作る）。onChange(p) で、選んだ物を返す
+function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);
+  const draw=()=>{const w=packW(p),cap=PACK.cap,full=w/cap;
+    el.innerHTML=`<div class="prep">
+      <div><h3>この山の天気と道のようす</h3><ul class="fc">${F.map(f=>`<li ${f.need?`data-need="${f.need}"`:''} class="${f.must&&!p.carry[f.need]?'warn':''}">${f.need&&iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:'<span class="dot"></span>'}<span>${esc(f.t)}</span></li>`).join('')}</ul></div>
+      <div><h3>リュックに入れる物</h3>
+      <div class="pw"><span>重さ <b>${w}</b> ／ ${cap} kg</span><div class="pbar"><i style="width:${Math.min(100,full*100)}%;background:${full>.85?'#c8541e':full>.6?'#e0a21b':'#2d8a4e'}"></i></div></div>
+      <p class="small">重いほど、スタミナが早く減ります（いまは ${Math.round(PACK.k*full*100)}％多く減ります）。持ってこなかった道具は、山の上では使えません。</p>
+      <div class="gear">${ITEMS.filter(i=>i.k!=='food').map(it=>{const on=!!p.carry[it.k],dis=!on&&w+it.kg>cap+1e-9;
+        return `<button data-gear="${it.k}" class="${on?'on':''}" ${dis?'disabled':''}>${iconSrc(it.k)?`<img src="${iconSrc(it.k)}" alt="">`:''}<span><b>${it.name}</b>　${it.kg}kg${on?'　<em>入れた</em>':''}<br><small>${esc(it.desc)}</small></span></button>`}).join('')}
+        <div class="food">${iconSrc('food')?`<img src="${iconSrc('food')}" alt="">`:''}<span><b>食料</b>（1つ ${ITEMS.find(i=>i.k==='food').kg}kg・${PACK.foodMax}つまで）</span>
+          <button data-food="-1" ${p.food<=0?'disabled':''}>－</button><b class="fn">${p.food}</b><button data-food="1" ${p.food>=PACK.foodMax||w+ITEMS.find(i=>i.k==='food').kg>cap+1e-9?'disabled':''}>＋</button></div></div>
+      ${F.some(f=>f.must&&!p.carry[f.need])?'<p class="warnp">この山には、ロープがないと登れない所があります。</p>':''}</div></div>`;
+    el.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{const k=b.dataset.gear;if(p.carry[k])delete p.carry[k];else p.carry[k]=1;p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)});
+    el.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{p.food+=+b.dataset.food;p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)})};
+  draw();onChange&&onChange(p)}
+/* ---- 山のレベル（rules.chooseLevel が true のとき、生徒がえらぶ。はじめは先生が決めた山のレベル） ---- */
+function lvNames(){const L=Array.isArray(R.levels)?R.levels:[];return [1,2,3,4,5].map(n=>{const x=L.find(l=>+l.level===n)||{};
+  return{n,name:String(x.name||['ハイキング','山歩き','登山','険しい山','吹雪の山'][n-1]),hard:x.mix&&x.mix.hard!=null?+x.mix.hard:null}})}
+const lvName=n=>(lvNames()[n-1]||{}).name||'';
+function levelRow(cur,rec,can){return `<div class="lvrow">${lvNames().map(l=>`<button data-lv="${l.n}" class="${l.n===cur?'on':''}" ${can?'':'disabled'}><b>レベル${l.n}　${esc(l.name)}</b><br><small>${esc(LEVELS[l.n-1].name)}${l.hard!=null?'・むずかしい問題 '+l.hard+'％':''}</small>${l.n===rec?'<em>先生のおすすめ</em>':''}</button>`).join('')}</div>`}
+/* ---- 一人で登る：準備 ---- */
+function prepSolo(mtn){vsQuit();const rec=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3))),seed='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let lv=rec,pk=packLoad(lv);
+  ui.innerHTML=`<div class="ov"><div class="card wide"><h1>出発の準備</h1><p><b>${esc(mtn.name)}</b>　<span id="lvt"></span></p>
+    ${R.chooseLevel?'<h3>山のレベルをえらぶ</h3><div id="lvs"></div>':''}
+    <div id="prep"></div><p class="row" style="margin-top:10px"><button class="main" id="pgo">この持ち物で出発する</button><button id="bk">山を選ぶ画面にもどる</button></p></div></div>`;
+  const draw=()=>{$('#lvt').textContent=`レベル${lv}　${lvName(lv)}（${LEVELS[lv-1].name}）`;const s=$('#lvs');if(s){s.innerHTML=levelRow(lv,rec,true);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;draw()})}
+    prepPanel($('#prep'),lv,seed,pk,p=>{pk=p})};
+  draw();$('#bk').onclick=showSelect;
+  $('#pgo').onclick=()=>{$('#pgo').disabled=true;startClimb(Object.assign({},mtn,{level:lv}),seed,pk)}}
+// はじめての人には、先に練習の山をすすめる
+function askPractice(go){if(lsGet(PRACKEY)){go();return}
+  ui.innerHTML=`<div class="ov"><div class="card"><h2>はじめての人へ</h2><p>トレイルランナーは、歩く・ジャンプ・ダッシュ・岩壁を登る・ロープ・リュックの道具など、操作がたくさんあります。</p>
+    <p>はじめての人は、問題の出ない「練習の山」で、操作を1つずつためしてから登ります。2分ほどで終わります。</p>
+    <p class="row"><button class="main" id="gopr">練習の山へ</button><button id="nopr">練習しないで登る</button></p></div></div>`;
+  $('#gopr').onclick=startPractice;$('#nopr').onclick=()=>{lsSet(PRACKEY,'skip');go()}}
+/* ---- 練習の山 ---- */
+const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','I でリュックを開き、ストックを手に持つ'],
+  ['wall','岩壁を、光る手がかりのクリックか F・J で登る'],['rope','リュックからロープを出して、一枚岩を F・J で登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
+async function startPractice(){vsQuit();await (window.__yamaLibs||Promise.resolve());
+  const mtn={name:'練習の山',unitId:'',level:PRACTICE.lv};
+  if(!beginClimb(mtn,[],[],PRACTICE.seed,{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
+  LV=Object.assign({},LEVELS[0],{n:0,name:'練習の山',huts:0,trip:.15});C.bigs={};C.huts=[];C.boards=[];
+  toast('<b>練習の山</b>です。問題は出ません。右上の「やること」を、上から順にためします。<br><span class="small">Esc で練習をやめます。</span>',5)}
+function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.done,x=CH.base.position.x;if(P.x0==null)P.x0=x;
+  const ok=k=>{if(!d[k]){d[k]=1;const t=PTASK.find(q=>q[0]===k);toast(`できました：${t?t[1]:''}`,1.8)}};
+  if(Math.abs(x-P.x0)>80)ok('walk');
+  // 倒れた木の手前から向こう側へ移ったら、こえたことにする
+  if(!d.jump){P.side=P.side||{};for(const p of C.plats){if(s.plat!==p.id)continue;for(const L of p.logs||[]){const k=p.id+':'+Math.round(L);if(Math.abs(x-L)<90){const sd=Math.sign(x-L);if(P.side[k]&&sd&&P.side[k]!==sd)ok('jump');if(sd)P.side[k]=sd}}}}
+  if(s.dashing){P.dashT+=dt;if(P.dashT>.8)ok('dash')}
+  if(s.eq&&s.eq.hand==='pole')ok('bag');
+  if(s.mode==='mant'&&s.mant&&s.mant.w&&!s.mant.w.rope)ok('wall');
+  if(s.mode==='mant'&&s.mant&&s.mant.w&&s.mant.w.rope)ok('rope');
+  if(s.eat)ok('eat')}
+function drawPractice(){const P=S&&S.practice;if(!P)return;g.setTransform(KS,0,0,KS,0,0);const w=420,x0=LW-80-w,y0=14,h=40+PTASK.length*26;
+  g.fillStyle='rgba(247,244,238,.95)';g.strokeStyle='#3a3f46';g.lineWidth=2;g.beginPath();g.roundRect(x0,y0,w,h,10);g.fill();g.stroke();
+  g.fillStyle='#1d232b';g.font='bold 16px "BIZ UDPGothic",sans-serif';g.textAlign='left';g.fillText('やること（練習の山）',x0+12,y0+25);
+  PTASK.forEach(([k,t],i)=>{const y=y0+50+i*26,dn=P.done[k];g.fillStyle=dn?'#2f7a4b':'#1d232b';g.font=(dn?'':'')+'14px "BIZ UDPGothic",sans-serif';
+    g.fillText((dn?'✓ ':'□ ')+t,x0+14,y)})}
+function practiceDone(){const s=S;s.state='done';hidePads();lsSet(PRACKEY,'1');s.practice.done.top=1;const n=PTASK.filter(t=>s.practice.done[t[0]]).length;
+  setTimeout(()=>{stopLoop();S=null;ui.innerHTML=`<div class="ov"><div class="card"><h2>練習の山の山頂に着きました</h2>
+    <p>やることのうち、${n}つ／${PTASK.length}つができました。</p>
+    ${n<PTASK.length?`<p class="small">できなかったこと：${PTASK.filter(t=>!s.practice.done[t[0]]).map(t=>esc(t[1])).join('、')}</p>`:''}
+    <p>本番の山では、ミスをすると問題が出ます。正しく答えると命拾いします。出発の前に、天気と道のようすを見て、リュックに入れる物を選びます。</p>
+    <p class="row"><button class="main" id="bk">山を選ぶ画面にもどる</button><button id="again">もう一度練習する</button></p></div></div>`;
+    $('#bk').onclick=showSelect;$('#again').onclick=startPractice},1500)}
+function practiceQuit(){if(!S||!S.practice)return;stopLoop();hidePads();S=null;showSelect()}
+addEventListener('keydown',e=>{if(e.code==='Escape'&&S&&S.practice&&S.state!=='done'){e.preventDefault();practiceQuit()}});
 
 /* ===== 入力・はじめと終わり ===== */
 const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S'};

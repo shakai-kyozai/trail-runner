@@ -41,10 +41,11 @@ const vsKey=u=>String(u||'').replace(/[.#$\[\]\/]/g,'_').slice(0,64)||'guest';
 const svgSrc=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">'+String(s||'')+'</svg>');
 function vsMe(){return{label:String(INIT.me.label||'登山者').slice(0,30),title:String(INIT.me.title||'').slice(0,30),svg:String(INIT.me.avatarSvg||avatarFromNums(INIT.me.avatar||{}))}}
 const vsLv=m=>Math.max(1,Math.min(5,Math.round(Number(m.level)||3)));
+const vsRoomLv=()=>{const m=VS&&VS.data&&VS.data.meta;return Math.max(1,Math.min(5,Math.round(Number(m&&m.lv)||vsLv(VS.mtn))))};
 const LET='ABCD';
 function vsPlayers(d){const p=(d&&d.p)||{};
   return Object.entries(p).filter(([u,x])=>x&&typeof x==='object').sort((a,b)=>(+a[1].at||0)-(+b[1].at||0)||(a[0]<b[0]?-1:1))
-    .map(([u,x],i)=>({uid:u,i,label:String(x.label||'登山者').slice(0,30),title:String(x.title||'').slice(0,30),svg:String(x.svg||'')}))}
+    .map(([u,x],i)=>({uid:u,i,label:String(x.label||'登山者').slice(0,30),title:String(x.title||'').slice(0,30),svg:String(x.svg||''),ready:x.ready===true}))}
 const pName=p=>p?(p.title?p.title+'・':'')+p.label:'登山者';
 const badge=p=>`<span class="vsb" style="background:${VSC.col[p.i%4]}">${LET[p.i%4]}</span>`;
 const pRow=(p,extra)=>`<div class="vsr">${badge(p)}<img src="${svgSrc(p.svg)}" alt=""><span class="vsn">${esc(p.label)}${p.title?'<br><small>'+esc(p.title)+'</small>':''}</span>${extra||''}</div>`;
@@ -67,7 +68,7 @@ function vsLobbyView(){const v=VS,now=Date.now(),max=R.maxPlayers||4;
     <p>同じ山に挑む2〜${max}人で、だれが先に頂上に着くかを競います。全員が同じ形の山を登ります。滑落した人は、この山をクリアしたことになりません。</p>
     <p>問題に答えている仲間がいると、画面の右に知らせが出ます。選択肢を1つ消す・時間をのばす・命綱を渡すのどれかで助けられます。助けるかどうかは、自分で決めます。</p>
     <h3>人を待っている部屋</h3>
-    ${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn">${esc(String(r.label||'登山者').slice(0,30))}${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
+    ${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn">${esc(String(r.label||'登山者').slice(0,30))}${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${R.chooseLevel&&+r.lv?'レベル'+(+r.lv)+'　'+esc(lvName(+r.lv))+'<br>':''}${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
       :'<p class="small">いま、人を待っている部屋はありません。部屋を作ると、同じ山を選んだ人の画面に出ます。</p>'}
     <p class="row" style="margin-top:12px"><button class="main" id="mkr">部屋を作る</button><button id="bk">山を選ぶ画面にもどる</button></p>
     <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
@@ -75,7 +76,8 @@ function vsLobbyView(){const v=VS,now=Date.now(),max=R.maxPlayers||4;
   $('#mkr').onclick=()=>{$('#mkr').disabled=true;vsCreate()};$('#bk').onclick=()=>{vsQuit();showSelect()}}
 async function vsCreate(){const v=VS,id='r'+Math.random().toString(36).slice(2,10).padEnd(8,'0'),me=vsMe(),lv=vsLv(v.mtn),max=R.maxPlayers||4;
   vsStatus('部屋を作っています…');
-  try{await fb('PUT','rooms/'+id,{meta:{host:v.uid,unitId:String(v.mtn.unitId),lv,st:'wait',at:TS},p:{[v.uid]:Object.assign({at:TS},me)}});
+  const seed='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await fb('PUT','rooms/'+id,{meta:{host:v.uid,unitId:String(v.mtn.unitId),lv,seed,st:'wait',at:TS},p:{[v.uid]:Object.assign({at:TS},me)}});
     await fb('PUT','idx/'+id,TS);
     await fb('PUT',lobbyPath(id),{host:v.uid,label:me.label,title:me.title,svg:me.svg,n:1,max,lv,at:TS})}
   catch(e){vsStatus(e.message);const b=$('#mkr');if(b)b.disabled=false;return}
@@ -92,7 +94,7 @@ async function vsCleanOld(){try{const ix=await fb('GET','idx');const now=Date.no
 /* ---- 部屋（出発を待つ） ---- */
 function vsEnterRoom(id,host){const v=VS;if(v.unsub)v.unsub();vsStatus('');Object.assign(v,{room:id,host,stage:'room',data:null,lastN:1});
   v.unsub=fbListen('rooms/'+id,d=>vsOnRoom(d),e=>{if(VS&&VS.stage==='room')vsBack(e.message)})}
-function vsBack(msg){const v=VS;if(!v)return;if(v.unsub)v.unsub();v.unsub=null;v.stage='lobby';v.room=null;v.rooms={};
+function vsBack(msg){const v=VS;if(!v)return;if(v.unsub)v.unsub();v.unsub=null;v.stage='lobby';v.roomDrawn=0;v.starting=0;v.room=null;v.rooms={};
   vsLobbyView();vsStatus(msg);v.unsub=fbListen('lobby/'+vsKey(v.mtn.unitId),d=>{if(!VS||VS.stage!=='lobby')return;VS.rooms=d||{};vsLobbyView()},e=>vsStatus(e.message))}
 function vsOnRoom(d){const v=VS;if(!v)return;v.data=d;
   if(v.stage==='room'){
@@ -104,39 +106,50 @@ function vsOnRoom(d){const v=VS;if(!v)return;v.data=d;
     if(v.host&&ps.length!==v.lastN){v.lastN=ps.length;fb('PATCH',lobbyPath(v.room),{n:ps.length}).catch(()=>{})}
     vsRoomView(ps)}
   else if(v.stage==='climb'||v.stage==='done'||v.stage==='start')vsUpdate(d)}
-function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,keep=$('#vsst')?$('#vsst').textContent:'';
-  ui.innerHTML=`<div class="ov"><div class="card">
-    <h1>みんなで登る：部屋</h1>
-    <p><b>${esc(v.mtn.name)}</b>　レベル${vsLv(v.mtn)}　${ps.length}／${max}人</p>
-    <div class="vsl">${ps.slice(0,max).map(p=>pRow(p,(p.uid===v.data.meta.host?'<span class="tag">部屋を作った人</span>':'')+(p.uid===v.uid?'<span class="tag">あなた</span>':''))).join('')}</div>
-    ${v.host?`<p class="row"><button class="main" id="go" ${ps.length<2?'disabled':''}>出発する</button><span class="small">2人以上そろうと出発できます。出発すると、ほかの人は入れません。</span></p>`
-      :'<p>部屋を作った人が「出発する」を押すと、3秒後に始まります。</p>'}
-    <p class="row"><button id="lv">部屋を出る</button></p>
-    <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
-  const g2=$('#go');if(g2)g2.onclick=()=>{g2.disabled=true;vsStart()};
-  $('#lv').onclick=()=>{const vv=VS;if(vv.host){fb('DELETE',lobbyPath(vv.room)).catch(()=>{});fb('DELETE','rooms/'+vv.room).catch(()=>{});fb('DELETE','idx/'+vv.room).catch(()=>{})}
-    else fb('DELETE','rooms/'+vv.room+'/p/'+vv.uid).catch(()=>{});vsBack('')}}
-async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;vsStatus('問題を受け取っています…');
-  let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb)}catch(e){vsStatus(String(e&&e.message||e));return}
+// 部屋：出発を待つ間に、全員が出発の準備（持ち物選び）をする。準備ができたら「準備ができた」を押して、ほかの人に知らせる
+function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,lv=vsLv(v.mtn);
+  if(!v.roomDrawn){v.roomDrawn=1;v.pack=v.pack||packLoad(lv);v.ready=false;const keep=$('#vsst')?$('#vsst').textContent:'';
+    ui.innerHTML=`<div class="ov"><div class="card wide">
+      <h1>みんなで登る：部屋</h1>
+      <p><b>${esc(v.mtn.name)}</b>　<span id="vslt"></span>　<span id="vsn"></span></p>
+      <div class="vsl" id="vsmem"></div>
+      ${R.chooseLevel?`<h3>山のレベル${v.host?'をえらぶ':''}</h3><div id="vslv"></div>`:''}
+      <p class="small">出発を待つ間に、山の天気と道のようすを見て、リュックに入れる物を選びます。全員が同じ形の山を登ります。</p>
+      <div id="prep"></div>
+      <p class="row" style="margin-top:10px"><button id="prdy">準備ができた</button>${v.host?'<button class="main" id="go">出発する</button><span class="small" id="gon"></span>':'<span class="small">部屋を作った人が「出発する」を押すと、3秒後に始まります。</span>'}<button id="lv">部屋を出る</button></p>
+      <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
+    v.rec=lv;v.curLv=0;
+    $('#prdy').onclick=()=>{const vv=VS;vv.ready=!vv.ready;$('#prdy').textContent=vv.ready?'準備ができた（取り消す）':'準備ができた';$('#prdy').classList.toggle('main',vv.ready);fb('PATCH','rooms/'+vv.room+'/p/'+vv.uid,{ready:vv.ready}).catch(e=>vsStatus(e.message))};
+    const g2=$('#go');if(g2)g2.onclick=()=>{g2.disabled=true;vsStart()};
+    $('#lv').onclick=()=>{const vv=VS;if(vv.host){fb('DELETE',lobbyPath(vv.room)).catch(()=>{});fb('DELETE','rooms/'+vv.room).catch(()=>{});fb('DELETE','idx/'+vv.room).catch(()=>{})}
+      else fb('DELETE','rooms/'+vv.room+'/p/'+vv.uid).catch(()=>{});vsBack('')}}
+  // レベル：部屋を作った人がえらぶ。変わったら、全員の準備の画面（天気と道のようす）を作りなおす
+  const clv=vsRoomLv();if(clv!==v.curLv){v.curLv=clv;const h=$('h1+p b');const s=$('#vslv');if(s){s.innerHTML=levelRow(clv,v.rec,v.host);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;fb('PATCH','rooms/'+v.room+'/meta',{lv:n}).catch(e=>vsStatus(e.message));fb('PATCH',lobbyPath(v.room),{lv:n}).catch(()=>{})})}
+    prepPanel($('#prep'),clv,String(v.data.meta.seed||''),v.pack,p=>{v.pack=p});const lt=$('#vslt');if(lt)lt.textContent=`レベル${clv}　${lvName(clv)}（${LEVELS[clv-1].name}）`}
+  const list=ps.slice(0,max);$('#vsn').textContent=`${list.length}／${max}人　準備ができた人 ${list.filter(p=>p.ready).length}人`;
+  $('#vsmem').innerHTML=list.map(p=>pRow(p,(p.ready?'<span class="vsready">✓ 準備ができた</span>':'<span class="small">準備中</span>')+(p.uid===v.data.meta.host?'<span class="tag">部屋を作った人</span>':'')+(p.uid===v.uid?'<span class="tag">あなた</span>':''))).join('');
+  const g2=$('#go');if(g2&&!v.starting){g2.disabled=list.length<2;$('#gon').textContent=list.length<2?'2人以上そろうと出発できます。':list.every(p=>p.ready)?'全員の準備ができました。':'まだ準備中の人がいます。出発すると、ほかの人は入れません。'}}
+async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;v.starting=1;vsStatus('問題を受け取っています…');
+  let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb,vsRoomLv())}catch(e){v.starting=0;vsStatus(String(e&&e.message||e));return}
   if(!VS||VS.stage!=='room')return;
-  if(qs&&qs.closed){vsStatus(qs.msg||'');return}
-  if(!qs||!qs.length){vsStatus('この山の問題がまだありません。');return}
-  v.marked=true;const seed='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(qs&&qs.closed){v.starting=0;vsStatus(qs.msg||'');return}
+  if(!qs||!qs.length){v.starting=0;vsStatus('この山の問題がまだありません。');return}
+  v.marked=true;const seed=String(v.data.meta.seed||('v'+Date.now().toString(36)));
   const q2=qs.map(q=>({id:String(q.id),text:String(q.text),choices:q.choices.map(String),answer:+q.answer,note:String(q.note||''),level:+q.level||2}));
   try{await fb('PATCH','rooms/'+v.room,{go:{seed,qs:q2,n:ps.length,at:TS},'meta/st':'go'});fb('DELETE',lobbyPath(v.room)).catch(()=>{})}
-  catch(e){vsStatus(e.message);const b=$('#go');if(b)b.disabled=false}}
+  catch(e){v.starting=0;vsStatus(e.message);const b=$('#go');if(b)b.disabled=false}}
 
 /* ---- 出発 ---- */
 // Firebase では、配列が数字の名前のついた入れものとして届くことがあるので、どちらでも読む
 const arr=a=>Array.isArray(a)?a:(a&&typeof a==='object'?Object.keys(a).sort((x,y)=>x-y).map(k=>a[k]):[]);
 function vsQs(a){return arr(a).filter(q=>q&&arr(q.choices).length===4)
   .map(q=>({id:String(q.id||''),text:String(q.text||''),choices:arr(q.choices).map(c=>String(c)),answer:Math.max(0,Math.min(3,+q.answer||0)),note:String(q.note||''),level:+q.level||2}))}
-async function vsGo(d){const v=VS;v.stage='start';const n=Math.max(1,Math.min(4,+d.go.n||4)),ps=vsPlayers(d).slice(0,n);
+async function vsGo(d){const v=VS;v.stage='start';v.mtn=Object.assign({},v.mtn,{level:Math.max(1,Math.min(5,+d.meta.lv||vsLv(v.mtn)))});const n=Math.max(1,Math.min(4,+d.go.n||4)),ps=vsPlayers(d).slice(0,n);
   if(!ps.find(p=>p.uid===v.uid)){vsBack('この部屋は、あなたが入る前に出発しました。');return}
   v.ps=ps;v.n=ps.length;v.qs=vsQs(d.go.qs);v.seed=String(d.go.seed||'').slice(0,40);v.st={};v.seen=new Set();v.helpSig='';
   ps.forEach(p=>{v.st[p.uid]={step:0,rx:0,q:null,fell:false,sum:false,left:false,t:0}});
   ui.innerHTML=`<div class="ov"><div class="card"><p>出発の準備をしています…</p></div></div>`;
-  if(!v.marked){let r;try{r=await call('gameQuestions',v.mtn.unitId,0)}catch(e){r={closed:true,msg:String(e&&e.message||e)}}
+  if(!v.marked){let r;try{r=await call('gameQuestions',v.mtn.unitId,0,v.mtn.level)}catch(e){r={closed:true,msg:String(e&&e.message||e)}}
     if(!VS)return;if(r&&r.closed){vsSend('x',0);const m=r.msg||'';vsQuit();ui.innerHTML=`<div class="ov"><div class="card"><h2>いまは登れません</h2><p>${esc(m)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
     v.marked=true}
   let marks=[];try{marks=await call('gameMarks',v.mtn.unitId)}catch(e){}
@@ -146,7 +159,7 @@ async function vsGo(d){const v=VS;v.stage='start';const n=Math.max(1,Math.min(4,
   for(let c=3;c>0;c--){ui.innerHTML=`<div class="ov"><div class="card" style="text-align:center"><p>${esc(v.mtn.name)}　${v.n}人で登ります</p><h1 style="font-size:64px;margin:8px 0">${c}</h1>
     <div class="vsl">${ps.map(p=>pRow(p,p.uid===v.uid?'<span class="tag">あなた</span>':'')).join('')}</div></div></div>`;await new Promise(r=>setTimeout(r,1000));if(!VS)return}
   v.stage='climb';v.sent=0;v.lastSend=0;
-  if(!beginClimb(v.mtn,v.qs,marks,v.seed,{helped:0,rescued:0,rope:false})){vsSend('x',0);vsQuit();return}
+  if(!beginClimb(v.mtn,v.qs,marks,v.seed,Object.assign(packExtra(v.pack||packLoad(vsLv(v.mtn))),{helped:0,rescued:0,rope:false}))){vsSend('x',0);vsQuit();return}
   vsUpdate(v.data)}
 const vsSend=(k,v,extra,keep)=>{if(!VS||!VS.room)return Promise.resolve();return fb('POST','rooms/'+VS.room+'/ev',Object.assign({u:VS.uid,k,v:v===undefined?0:v,t:TS},extra||{}),keep).catch(e=>console.warn(e))};
 

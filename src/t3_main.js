@@ -54,18 +54,18 @@ function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16p
     g.strokeStyle='rgba(40,40,40,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(bx,by+h/2);g.lineTo(x,Math.max(by+h/2,y-12));g.stroke();
     g.fillStyle='rgba(251,250,246,.97)';g.strokeStyle='#333';g.beginPath();g.roundRect(bx-w/2,by-h/2,w,h,8);g.fill();g.stroke();
     if(r.mark.icon>=0&&ICONIMG[r.mark.icon]&&ICONIMG[r.mark.icon].complete)g.drawImage(ICONIMG[r.mark.icon],bx-w/2+6,by-11,22,22);
-    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left';if(VS)vsDrawBar()}
+    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left';if(VS)vsDrawBar();if(S.practice)drawPractice()}
 /* ---- 1回の登山 ---- */
-async function startClimb(mtn){
+async function startClimb(mtn,seed,pack){
   vsQuit();
   ui.innerHTML=`<div class="ov"><div class="card"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
   let qs,marks;
-  try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
+  try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb,Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)))),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
   catch(e){ui.innerHTML=`<div class="ov"><div class="card"><h2>山に入れませんでした</h2><p>${esc(e&&e.message||e)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
   // closed は「遊べない時間」と「問題を先生が確かめているところ」の両方で返る。文をそのまま出し、もどるときは gameInit から読みなおす（登れる山と遊べるかを新しくする）
   if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
   if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
-  beginClimb(mtn,qs,marks,null,null)}
+  beginClimb(mtn,qs,marks,seed||null,pack?packExtra(pack):null)}
 // 山を作って登りはじめる（一人でも、みんなでも同じ）。seed が同じなら同じ形の山になる
 function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
@@ -79,6 +79,7 @@ function beginClimb(mtn,qs,marks,seed,extra){
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
   // 問題をすべて使ったあとのミス：問題は出ないが、立て直すのに時間とスタミナを使う
+  if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);return}
   s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
 function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
@@ -96,7 +97,7 @@ function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
-function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);
+function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practiceTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
   else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
   else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}

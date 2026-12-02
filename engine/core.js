@@ -19,15 +19,17 @@ const LEVELS=[
  {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3,stamK:1.8,food:2,trip:.35,thinSt:2.4,dizzyT:8,dizzy:.3,huts:2},
  {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1,stamK:2,food:2,trip:.4,thinSt:3,dizzyT:6,dizzy:.35,huts:2}];
 /* ---- 登山の道具 ---- */
+// kg＝重さ。PACK.cap＝リュックに入る重さ（kg）　PACK.k＝いっぱいに入れたとき、スタミナが何割多く減るか　PACK.foodMax＝食料を持てる数
+const PACK={cap:7,k:.35,foodMax:4};
 const ITEMS=[
- {k:'rope',name:'ロープ',slot:'hand',desc:'一枚岩を登るときに使う'},
- {k:'axe',name:'ピッケル',slot:'hand',desc:'雪の上ですべっても止まれる'},
- {k:'pole',name:'ストック',slot:'hand',desc:'坂道でつかれにくく、体がふらつきにくい'},
- {k:'cramp',name:'アイゼン',slot:'feet',desc:'凍った斜面を歩ける（土や岩の道では歩きにくい）'},
- {k:'oxy',name:'酸素ボンベ',slot:'oxy',desc:'空気がうすい所で使う（使うと減る）'},
- {k:'lamp',name:'ヘッドランプ',slot:'lamp',desc:'日がくれても足もとが見える'},
- {k:'rain',name:'雨具',slot:'rain',desc:'雨や雪で体が冷えない'},
- {k:'food',name:'食料',slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
+ {k:'rope',name:'ロープ',kg:2,slot:'hand',desc:'一枚岩を登るときに使う'},
+ {k:'axe',name:'ピッケル',kg:1,slot:'hand',desc:'雪の上ですべっても止まれる'},
+ {k:'pole',name:'ストック',kg:0.5,slot:'hand',desc:'坂道でつかれにくく、体がふらつきにくい'},
+ {k:'cramp',name:'アイゼン',kg:1,slot:'feet',desc:'凍った斜面を歩ける（土や岩の道では歩きにくい）'},
+ {k:'oxy',name:'酸素ボンベ',kg:3,slot:'oxy',desc:'空気がうすい所で使う（使うと減る）'},
+ {k:'lamp',name:'ヘッドランプ',kg:0.2,slot:'lamp',desc:'日がくれても足もとが見える'},
+ {k:'rain',name:'雨具',kg:0.5,slot:'rain',desc:'雨や雪で体が冷えない'},
+ {k:'food',name:'食料',kg:0.5,slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
 let LV=LEVELS[0],C=null,E1=null,E2=null,CH=null,cam={x:0,y:0},T=0;
 const WIND={t:0,v:0},KEY={L:0,R:0,S:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
 const PL={},WL={};const PH=64,PS=PH/120;
@@ -128,7 +130,7 @@ function hutTick(dt){const x=CH.base.position.x,b=CH.base;S.board=null;
     // 入り口の前で止まった（体が0.5秒ほど、ほとんど動かない）
     if(d<26&&T-S.gnd<.12&&!KEY.L&&!KEY.R){if(S.hutX==null||Math.abs(x-S.hutX)>4){S.hutX=x;S.hutWait=0}S.hutWait+=dt;if(S.hutWait>.5){S.hutWait=0;S.hutX=null;h.done=1;if(typeof onHut==='function')onHut(h)}return}}
   S.hutWait=0;S.hutX=null}
-function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1));
+function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1)*(S.packK||1));
   if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。リュック（I）から食料を出すと、歩きながら食べられます。':'スタミナが少なくなりました。食料はもうありません。',3)}
   if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
 function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'+Date.now().toString(36));C=genCourse(lv,seed);
@@ -324,6 +326,7 @@ function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/.25;if(C
 
 /* ---- 道具 ---- */
 function useItem(k){const it=ITEMS.find(i=>i.k===k);if(!it)return;const e=S.eq;
+  if(S.carry&&k!=='food'&&!S.carry[k]){toast(it.name+'は、持ってきていません。',1.8);S.bag=false;return}
   if(S.mode!=='walk'||T-S.gnd>.2){toast('道具は、道に立っているときに出し入れします。',1.8);return}
   if(k==='food'){S.bag=false;if(S.eat)return;
     if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}S.mode='rest';S.rest=TT.st.rest;toast(`食料がないので、座って${TT.st.rest}秒休みます。スタミナが少しもどります。`,2.6);return}

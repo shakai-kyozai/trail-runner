@@ -16,7 +16,7 @@ for(const w of who){const p=await b.newPage({viewport:{width:1280,height:900}});
 const [A,B,Cc]=pages;
 await A.waitForSelector('[data-v]');await A.click('[data-v="0"]');await A.waitForSelector('#mkr');await A.click('#mkr');await A.waitForSelector('#go');
 for(const p of [B,Cc]){await p.waitForSelector('[data-v]');await p.click('[data-v="0"]');await p.waitForSelector('[data-r]');if(p===B)await p.screenshot({path:'/tmp/vs_lobby.png'});await p.click('[data-r]');await p.waitForSelector('#lv')}
-await A.waitForSelector('#go:not([disabled])');const roomTxt=await A.evaluate(()=>document.querySelector('.card').innerText);await A.click('#go');
+await A.waitForSelector('#go:not([disabled])');await A.waitForTimeout(800);await A.screenshot({path:'/tmp/vs_room.png',clip:{x:0,y:100,width:1280,height:720}});const roomTxt=await A.evaluate(()=>document.querySelector('.card').innerText);await A.click('#go');
 await Promise.all(pages.map(p=>p.waitForFunction(()=>window.TR&&TR.S&&TR.S.state==='run',null,{timeout:20000})));
 const lens=await Promise.all(pages.map(p=>p.evaluate(()=>TR.C.legs.length+':'+TR.C.plats.length+':'+TR.C.walls.length)));
 let res=[];for(let k=0;k<1400;k++){await A.waitForTimeout(250);res=await Promise.all(pages.map(p=>p.evaluate(()=>window.__last||null)));if(res.every(Boolean))break;

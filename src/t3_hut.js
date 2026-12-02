@@ -36,7 +36,7 @@ function hutPick(c){const s=S;if(!HQ||HQ.stage!=='q')return;HQ.stage='res';const
 function hutReward(){const s=S;const R2=[
     {k:'food',t:'食料を1つもらう',d:`行動食が1つふえます（いま ${s.food}こ）。`,ok:s.food<HUTC.foodMax,no:`食料は${HUTC.foodMax}こまでしか持てません。`},
     {k:'oxy',t:'酸素ボンベを満タンにする',d:`酸素が100％になります（いま ${Math.round(s.oxy)}％）。`,ok:s.oxy<99,no:'酸素ボンベは満タンです。'},
-    {k:'charm',t:'お守りをもらう',d:'まちがえて滑落しそうなときに、1回だけ身代わりになります。',ok:!s.charm,no:'お守りは、もう持っています。'}].filter(r=>r.k!=='oxy'||C.thinY>-1e9);
+    {k:'charm',t:'お守りをもらう',d:'まちがえて滑落しそうなときに、1回だけ身代わりになります。',ok:!s.charm,no:'お守りは、もう持っています。'}].filter(r=>r.k!=='oxy'||(C.thinY>-1e9&&(!s.carry||s.carry.oxy)));
   ui.innerHTML=`<div class="ov"><div class="card">
     <h2>正解です</h2><div class="note">${esc(HQ.q.note)}</div>
     <p>山小屋の人が、登山に役立つものを1つくれます。どれにしますか。</p>

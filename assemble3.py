@@ -67,11 +67,11 @@ def ln(src,start):
     i=src.index(start);return src[i:src.index('\n',i)]
 NP=open('src/n_play.js').read();ND=open('src/n_draw.js').read();NW=open('src/n_world.js').read()
 for _a,_b in [
-  ("ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startClimb(INIT.mountains[+b.dataset.i]));","ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startClimb(INIT.mountains[+b.dataset.i]));\n  ui.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>vsLobby(INIT.mountains[+b.dataset.v]));")]:
+  ("ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startClimb(INIT.mountains[+b.dataset.i]));","ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const m=INIT.mountains[+b.dataset.i];askPractice(()=>prepSolo(m))});\n  ui.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const m=INIT.mountains[+b.dataset.v];askPractice(()=>vsLobby(m))});\n  {const pb=$('#prac');if(pb)pb.onclick=startPractice}")]:
   sel=R(sel,_a,_b)
 # 試しのページ：#fb=（Firebase のアドレス）と #uid= で、みんなで登るを試す
 keep_mock=R(keep_mock,"me:{uid:'test01',","me:{uid:(location.hash.match(/uid=(\\w+)/)||[])[1]||'test01',")
-keep_mock=R(keep_mock,"firebase:''}","firebase:decodeURIComponent((location.hash.match(/fb=([^&]+)/)||[])[1]||'')}")
+keep_mock=R(keep_mock,"firebase:''}","firebase:decodeURIComponent((location.hash.match(/fb=([^&]+)/)||[])[1]||''),chooseLevel:true,levels:[{level:1,name:'ハイキング',mix:{easy:70,normal:30,hard:0}},{level:2,name:'山歩き',mix:{easy:50,normal:40,hard:10}},{level:3,name:'登山',mix:{easy:30,normal:45,hard:25}},{level:4,name:'険しい山',mix:{easy:15,normal:40,hard:45}},{level:5,name:'吹雪の山',mix:{easy:5,normal:35,hard:60}}]}")
 # みんなで登る：助け（選択肢を消す・時間をのばす・命綱）と、結果の送り方
 _np=open('src/n_play.js').read()
 def _fx(name,pairs):
@@ -87,7 +87,7 @@ _pk=_fx('pick',[("if(!Q||Q.done||S.state!=='quiz')return;","if(!Q||Q.done||S.sta
   ("const saved=!!s.charm;","const saved=!!s.charm||!!s.rope;")])
 _sn=_fx('showNote',[("${saved?'<p><b>お守りが身代わりになりました。</b>このまま登り続けられます。</p>'","${saved?(s.rope?'<p><b>仲間がくれた命綱に助けられました。</b>このまま登り続けられます。</p>':'<p><b>お守りが身代わりになりました。</b>このまま登り続けられます。</p>')"),
   ("if(saved){s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null;resolve(true)}","if(saved){if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}")])
-_su=_fx('summit',[("setTimeout(()=>finish(true,null),1400)","(VS?vsSummit():new Promise(r=>setTimeout(r,1400))).then(()=>finish(true,null))")])
+_su=_fx('summit',[("function summit(){const s=S;","function summit(){const s=S;if(s.practice){toast('登頂しました！',3);practiceDone();return}"),("setTimeout(()=>finish(true,null),1400)","(VS?vsSummit():new Promise(r=>setTimeout(r,1400))).then(()=>finish(true,null))")])
 fin=R(fin,"  const s=S;s.state='done';\n","  const s=S;s.state='done';if(VS)VS.stage='done';\n")
 fin=R(fin,"mode:'solo',players:1,place:sum?1:0,","mode:VS?'versus':'solo',players:VS?VS.n:1,place:sum?(VS?VS.place||1:1):0,")
 fin=R(fin,"helped:0,rescuedBy:0,","helped:s.helped||0,rescuedBy:s.rescued||0,")
@@ -99,6 +99,6 @@ reuse='\n'.join([fn(NP,'phrase'),fn(NP,'toast'),fn(NP,'renderToast'),'let Q=null
   fn(NW,'grayAvatar'),ln(ND,'const BG={'),ln(ND,'const BGL={'),fn(ND,'loadBg')])
 import subprocess;subprocess.run(['python3','build.py'],cwd='engine',check=True,stdout=subprocess.DEVNULL)
 out='\n'.join(["'use strict';",open('src/n_tune.js').read(),keep_mock,sel,reuse,'const BGINFO='+open('bg/info.json').read()+';',
-  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('engine/input.js').read(),loop])
+  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('src/t3_prep.js').read(),open('engine/input.js').read(),loop])
 open('src/main.js','w').write(out)
 print('ok')

@@ -57,3 +57,28 @@ table.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
 #yg .vshb button{font-size:14px;padding:6px 10px;text-align:left}
 #yg .ch button.cut{text-decoration:line-through;opacity:.3}
 .vsq{color:#2f6a3a!important;font-weight:bold}
+/* 出発前の準備 */
+#yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}
+.prep{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.prep{grid-template-columns:1fr}}
+.prep h3{margin:4px 0 6px}
+.fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.fc li{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.45;border-bottom:1px solid var(--line);padding:3px 0}
+.fc li img{width:30px;height:30px;object-fit:contain;flex:none}.fc .dot{width:30px;flex:none}
+.fc li.warn{background:#fde8e1;border-radius:6px}
+.pw{display:flex;align-items:center;gap:10px}.pbar{flex:1;height:14px;border:1.5px solid #666;border-radius:4px;overflow:hidden;background:#fff}.pbar i{display:block;height:100%}
+.gear{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#yg .gear button{display:flex;gap:6px;align-items:center;text-align:left;font-size:14px;padding:5px 8px;line-height:1.35}
+#yg .gear button.on{background:#ffe9a8;border-color:#b07a10}
+.gear img{width:34px;height:34px;object-fit:contain;flex:none}.gear small{color:var(--mute)}.gear em{font-style:normal;color:#8a5a00;font-weight:bold}
+.gear .food{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+#yg .gear .food button{padding:2px 14px;font-size:18px}.gear .fn{font-size:20px;min-width:1.5em;text-align:center}
+.warnp{color:#b3261e;font-weight:bold}
+.vsready{color:#2f7a4b;font-weight:bold}
+/* 山のレベルをえらぶ */
+.lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+@media (max-width:760px){.lvrow{grid-template-columns:1fr 1fr}}
+#yg .lvrow button{text-align:left;font-size:14px;padding:6px 8px;line-height:1.35;position:relative}
+#yg .lvrow button.on{background:#ffe9a8;border-color:#b07a10}
+#yg .lvrow button:disabled.on{opacity:1}
+.lvrow small{color:var(--mute)}.lvrow em{display:block;font-style:normal;color:#8a5a00;font-weight:bold;font-size:12px}
