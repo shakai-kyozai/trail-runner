@@ -258,7 +258,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   G.fillStyle='rgba(247,244,238,.93)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(16,14,470,132,10);G.fill();G.stroke();
   const left=Math.max(0,Math.ceil(S.limit-S.t));G.fillStyle=left<=60?'#b3261e':'#1d232b';G.font='bold 26px "BIZ UDPGothic"';G.fillText(`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`,32,50);
   const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';G.fillStyle='#1d232b';G.font='bold 22px "BIZ UDPGothic"';G.fillText(z,220,50);
-  G.font='16px "BIZ UDPGothic"';G.fillStyle='#444';const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}`,32,78);
+  G.font='16px "BIZ UDPGothic"';G.fillStyle='#444';const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}　食料 ${S.food}こ`,32,78);
   const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${e.oxy?'使用中 ':''}${Math.round(S.oxy)}%${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,102);
   G.fillText('スタミナ',32,128);G.strokeStyle='#666';G.lineWidth=1.5;G.strokeRect(104,115,366,16);const sf=S.stam/TT.st.max;G.fillStyle=sf<.25?'#d0582a':S.dashing?'#e0a21b':'#2d8a4e';G.fillRect(105,116,364*sf,14);
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=154;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(x0,y0,330,64,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();
@@ -267,7 +267,9 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   let msg='';const sw=Math.abs(WIND.v);
   if(S.mode==='climb'&&!S.cl.mv&&sw>.72)msg='強い風です。風が弱まるのを待ってから、手をのばします。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
   else if(S.mode==='climb')msg=S.cl.mv?'手が止まるまで待つ':'光っている手がかりをクリック（タップ）　キー：左手（F）・右手（J）';else if(S.mode==='rope')msg='左手（F）・右手（J）を交互に押して、ロープをたぐる（クリック・タップでも可）';
-  else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
+  else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
+  else if(S.dizzy)msg='めまいがしています。リュック（I）から酸素ボンベを出して使います。';else if(S.eat)msg='行動食を食べています。';
+  else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+36;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(LW/2-w2/2,LH-58,w2,40,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();G.fillStyle='#1d232b';G.fillText(msg,LW/2-w2/2+18,LH-31)}
   const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(247,244,238,.85)';G.fillRect(mx-6,top,12,bot-top);G.fillStyle='#d9542b';G.beginPath();G.arc(mx,bot-(bot-top)*f,8,0,7);G.fill();G.fillStyle='#1d232b';G.font='bold 13px "BIZ UDPGothic"';G.fillText('山頂',mx-14,top-8)}
 const BAG={x:LW-510,y:120,w:440,rh:50};
@@ -314,6 +316,16 @@ function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);con
       const tw=m.snow?Math.max(0,Math.sin(T*3+a.p*5))*.7:.3;G.fillStyle=m.snow?`rgba(255,255,255,${tw})`:`rgba(255,236,170,${.2*a.s})`;G.fillRect(a.x,a.y,m.snow?2:1.6+a.s,m.snow?2:1.6+a.s)}}
   const left=S.limit-S.t,clear=LV.sky<.35&&!LV.blizzard&&left>60;
   G.drawImage(overlayCanvas(m,clear,!!S.dead),0,0,LW,LH)}
+// 息苦しさとめまい：酸素を使わずに空気がうすい所にいると、画面のふちが暗くなる。めまいが起きると、画面が二重になってゆれる
+let DZ=null,DZc=null;
+function drawDizzy(){const D=S.dizzy,h=LV.dizzyT?Math.min(1,(S.hyp||0)/LV.dizzyT):0;if((!D&&h<.05)||S.dead)return;
+  const k=D?Math.max(0,Math.min(1,D.t/.6,(D.dur-D.t)/1)):0;G.setTransform(1,0,0,1,0,0);const W0=cv.width,H0=cv.height;
+  if(k>0){if(!DZ||DZ.width!==W0>>1){DZ=document.createElement('canvas');DZ.width=W0>>1;DZ.height=H0>>1;DZc=DZ.getContext('2d')}
+    DZc.drawImage(cv,0,0,DZ.width,DZ.height);const t=D.t,dx=Math.sin(t*2.1)*16*k,dy=Math.cos(t*1.6)*9*k,r=Math.sin(t*1.3)*.03*k;
+    G.save();G.globalAlpha=.45*k;G.translate(W0/2+dx,H0/2+dy);G.rotate(r);G.drawImage(DZ,-W0/2,-H0/2,W0,H0);G.restore();G.globalAlpha=1;
+    G.fillStyle=`rgba(80,30,110,${.14*k})`;G.fillRect(0,0,W0,H0)}
+  const a=Math.max(h*.5,k*.75)*(.85+.15*Math.sin(T*3));const gr=G.createRadialGradient(W0/2,H0/2,H0*.22,W0/2,H0/2,H0*.78);gr.addColorStop(0,'rgba(12,0,24,0)');gr.addColorStop(1,`rgba(12,0,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,W0,H0);
+  G.setTransform(KS,0,0,KS,0,0)}
 function W(){if(BK.on){const s=BK.s;G.setTransform(s,0,0,s,-BK.on.x0*s,-BK.on.y0*s);return}G.setTransform(Z*KS,0,0,Z*KS,-cam.x*Z*KS,-cam.y*Z*KS)}
 // 突風の線（画面を横切る白い筋）
 function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t/B.dur)*Math.PI),s=Math.sign(B.s);G.setTransform(KS,0,0,KS,0,0);G.lineCap='round';
@@ -321,5 +333,5 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);if(!C||!S){drawIdle();return}
   const shx=S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawBubbles();drawHud();drawBag();
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
   if(S.flash>0){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

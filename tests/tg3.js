@@ -7,6 +7,7 @@ await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentTyp
 await require('./bot.js')(p,+(process.env.ACC||1));
 await p.goto('file://'+ROOT+'t.html');await p.waitForSelector('[data-i]');await p.click(`[data-i="${process.env.MI||0}"]`);
 let res=null,k=0,tr=[];for(;k<(+process.env.MAXK||330)&&!res;k++){await p.waitForTimeout(250);res=await p.evaluate(()=>window.__last||null);
+  if(process.env.DBG&&k%30==29)console.log('DBG',await p.evaluate(()=>{const S=TR.S;if(!S)return'';const C=TR.C,x=TR.CH.base.position.x,li=C.legs.findIndex(l=>l.p===S.plat),L=C.legs[li],n=C.legs[li+1];return JSON.stringify({m:S.mode,st:S.state,h:S.eq.hand,stam:Math.round(S.stam),food:S.food,plat:S.plat,x:Math.round(x),li,L:L&&[Math.round(L.a),Math.round(L.b)],nx:n&&(n.w?'w'+(TR.WL[n.w].rope?'R':''):'p'),gnd:Math.round((S.t-S.gnd)*100),K:[TR.KEY.L,TR.KEY.R],t:Math.round(S.t),blog:(window.__blog||[]).slice(-4)})}));
   if(k%8==0)tr.push(await p.evaluate(()=>{const S=TR.S;if(!S||!S.mode)return'';return S.state+':'+S.mode+':'+S.plat+':'+Math.round(TR.CH.base.position.x)+':st'+Math.round(S.stam)+':q'+S.qi+':t'+Math.round(S.t)}));
   if(process.env.SHOT&&k%process.env.SHOT==3)await p.screenshot({path:`m_${k}.png`,clip:{x:0,y:0,width:1280,height:720}});}
 if(process.env.TR)console.log(tr.join(' | '));

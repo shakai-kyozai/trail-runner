@@ -3,15 +3,18 @@
 let Engine,Bodies,Body,Composite,Constraint,Events;function initMatter(){({Engine,Bodies,Body,Composite,Constraint,Events}=Matter)}
 const LW=1280,LH=720;let Z=1.5;
 const TT={walk:2.1,jx:2,dash:1.7,jump:6.2,maxDrive:48,step:1000/60,
-  st:{max:100,up:.1,upk:.012,down:.04,dash:5,jump:2.5,move:.9,food:20,rest:15,tired:.6}};
+  st:{max:100,up:.1,upk:.012,down:.04,dash:5,jump:2.5,move:.9,food:40,eat:2.5,rest:15,restSt:15,low:25,tired:.6}};
+// food＝行動食1つでもどるスタミナ　eat＝食べ終わるまでの秒数（歩きながら食べる）　rest・restSt＝食料がないときに座って休む秒数と、もどるスタミナ
 /* ---- レベルごとの条件 ---- */
 // gust＝突風の強さ（0〜1）。強いほど、ときどき体が風に流されて、思いどおりに歩けなくなる
+// stamK＝スタミナの減り方（1が標準）　food＝最初に持っている行動食の数　trip＝スタミナが0のとき、1秒あたりにつまずいて転ぶ割合
+// thinSt＝空気がうすい所で酸素を使わないとき、1秒あたりに減るスタミナ　dizzyT・dizzy＝酸素を使わずに何秒いると、めまいが起きはじめるかと、そのあと1秒あたりに起きる割合
 const LEVELS=[
- {n:1,name:'晴れ',gust:0,dy:22,extra:1,loose:.08,wind:.25,wet:0,snow:0,hang:.2,reach:0,cold:0,guide:'on',sky:0,posts:1},
- {n:2,name:'くもり・風',gust:0.25,dy:24,extra:.8,loose:.14,wind:.45,wet:0,snow:0,hang:.25,reach:4,cold:0,guide:'on',sky:.18,posts:1},
- {n:3,name:'雨',gust:0.35,dy:26,extra:.5,loose:.2,wind:.55,wet:.25,snow:0,hang:.3,reach:6,cold:.1,guide:'late',sky:.42,rain:1},
- {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3},
- {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1}];
+ {n:1,name:'晴れ',gust:0,dy:22,extra:1,loose:.08,wind:.25,wet:0,snow:0,hang:.2,reach:0,cold:0,guide:'on',sky:0,posts:1,stamK:1,food:2,trip:.15,thinSt:0,dizzyT:0,dizzy:0},
+ {n:2,name:'くもり・風',gust:0.25,dy:24,extra:.8,loose:.14,wind:.45,wet:0,snow:0,hang:.25,reach:4,cold:0,guide:'on',sky:.18,posts:1,stamK:1.3,food:2,trip:.2,thinSt:0,dizzyT:0,dizzy:0},
+ {n:3,name:'雨',gust:0.35,dy:26,extra:.5,loose:.2,wind:.55,wet:.25,snow:0,hang:.3,reach:6,cold:.1,guide:'late',sky:.42,rain:1,stamK:1.6,food:2,trip:.3,thinSt:0,dizzyT:0,dizzy:0},
+ {n:4,name:'強風',gust:1,dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:.1,guide:'off',sky:.3,rain:.3,stamK:1.8,food:2,trip:.35,thinSt:2.4,dizzyT:8,dizzy:.3},
+ {n:5,name:'吹雪',gust:0.8,dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.18,guide:'off',sky:.55,blizzard:1,stamK:2,food:2,trip:.4,thinSt:3,dizzyT:6,dizzy:.35}];
 /* ---- 登山の道具 ---- */
 const ITEMS=[
  {k:'rope',name:'ロープ',slot:'hand',desc:'一枚岩を登るときに使う'},
@@ -21,7 +24,7 @@ const ITEMS=[
  {k:'oxy',name:'酸素ボンベ',slot:'oxy',desc:'空気がうすい所で使う（使うと減る）'},
  {k:'lamp',name:'ヘッドランプ',slot:'lamp',desc:'日がくれても足もとが見える'},
  {k:'rain',name:'雨具',slot:'rain',desc:'雨や雪で体が冷えない'},
- {k:'food',name:'食料',slot:'food',desc:'座って15秒休む（1回だけ）'}];
+ {k:'food',name:'食料',slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
 let LV=LEVELS[0],C=null,E1=null,E2=null,CH=null,cam={x:0,y:0},T=0;
 const WIND={t:0,v:0},KEY={L:0,R:0,S:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
 const PL={},WL={};const PH=64,PS=PH/120;
@@ -101,12 +104,14 @@ const handPt=l=>tp(l==='LH'?CH.armL:CH.armR,0,8);
 const feetY=()=>CH.base.position.y+5;
 
 /* ---- 状態 ---- */
-function useSt(v){S.stam=Math.max(0,S.stam-v);if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。動きがおそくなり、すべりやすくなります。')}}
+function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1));
+  if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。リュック（I）から食料を出すと、歩きながら食べられます。':'スタミナが少なくなりました。食料はもうありません。',3)}
+  if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
 function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'+Date.now().toString(36));C=genCourse(lv,seed);
   for(const k in PL)delete PL[k];for(const k in WL)delete WL[k];C.plats.forEach(p=>PL[p.id]=p);C.walls.forEach(w=>{WL[w.id]=w;makeHolds(w)});
   let acc=0;for(const l of C.legs){l.len=l.p?Math.abs(l.b-l.a):(WL[l.w].by-WL[l.w].top);l.s=acc;acc+=l.len}ROUTE_LEN=acc;
   buildWorld();CH=makeChar(40,surf(C.plats[0],40));
-  S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:1,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
+  S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
      eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});
   buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=1.5}
 /* ---- 風 ---- */
@@ -114,7 +119,7 @@ function windNow(){if(!LV.wind)return 0;const t=WIND.t,dirn=Math.sin(t*.045+1)>-
   const gust=Math.max(0,Math.sin(t*.55)+Math.sin(t*1.37+1)*.6+Math.sin(t*.23+2)*.5-.35)/1.6;return dirn*Math.min(1.25,LV.wind*(.3+gust*1.1))}
 /* ---- ミス（本番では、ここで問題が出る） ---- */
 const DIEMSG={gap:'穴の底へ落ちる',edge:'縁から手がはなれて落ちる',crevasse:'クレバスに落ちる',blow:'風に飛ばされる',fallover:'転んで斜面を転げ落ちる',loose:'岩壁から落ちる',windhand:'岩壁から落ちる',threepoint:'岩壁から落ちる',tired:'岩壁から落ちる',swing:'ロープから落ちる',
-  iceslip:'凍った斜面をすべり落ちる',snowslip:'雪の斜面をすべり落ちる',rainslip:'ぬれた道ですべり落ちる',hypoxia:'息が苦しくなって倒れる',collapse:'落石に当たる',flood:'鉄砲水に流される',avalanche:'雪崩にのまれる',lightning:'雷に打たれる'};
+  iceslip:'凍った斜面をすべり落ちる',snowslip:'雪の斜面をすべり落ちる',rainslip:'ぬれた道ですべり落ちる',hypoxia:'息が苦しくなって倒れる',trip:'つまずいて転び、斜面を転げ落ちる',dizzy:'めまいでたおれ、斜面を転げ落ちる',collapse:'落石に当たる',flood:'鉄砲水に流される',avalanche:'雪崩にのまれる',lightning:'雷に打たれる'};
 function miss(type,msg,big){S.mis++;(window.__mlog=window.__mlog||[]).push(type+'@'+Math.round(CH.base.position.x));onMiss(type,msg,big)}
 function backToSafe(){const p=PL[S.safe.plat];releaseAll();S.ign=null;S.mode='walk';S.cl=null;S.rp=null;S.plat=p.id;setChar(S.safe.x,surf(p,S.safe.x));useSt(6)}
 
@@ -133,11 +138,12 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(KEY.R?1:0)-(KEY.L?1:0);geoGround()
   if(gnd&&dir&&b.velocity.x*dir>-.3&&!S.ign){for(const q of C.plats){if(q===p)continue;for(const e of [q.pts[0],q.pts[q.pts.length-1]]){if(Math.abs(e[0]-x)<18&&Math.abs(e[1]-feetY())<16){
       const nx=e[0]+dir*20;if(nx<X0(q)||nx>X1(q)||nx<X0(p)||nx>X1(p))continue;if(x>=X0(q)-1&&x<=X1(q)+1&&surf(q,nx)<surf(p,nx)-3){S.ign=p;S.ignX=e[0];S.plat=q.id;Body.setPosition(b,{x:b.position.x,y:Math.min(b.position.y,surf(q,x)-5.5)})}}}}}
   // 岩壁・一枚岩の下まで来た
-  if(dir>0&&p.wall&&x>X1(p)-8&&gnd){const w=WL[p.wall];if(w.rope){if(S.eq.hand==='rope'){startRope(w);return}if(!S.toldRope){S.toldRope=1;toast('手がかりのない一枚岩です。リュック（I）を開いてロープを出します。',3)}}else{startWall(w);return}}
-  const dash=KEY.S&&dir&&S.stam>0;S.dashing=dash;if(dash)useSt(TT.st.dash*dt);
+  if(dir>0&&p.wall&&x>X1(p)-8&&gnd&&(S.stam<=0||S.eat)){if(S.t>(S.toldNoSt||0)){S.toldNoSt=S.t+4;toast(S.eat?'食べ終わってから登ります。':S.food>0?'力が残っていないので、登りはじめられません。リュック（I）から食料を出して食べます。':'力が残っていないので、登りはじめられません。食料がないので、リュック（I）の食料を押して、座って休みます。',3)}Body.setVelocity(b,{x:Math.min(0,b.velocity.x),y:b.velocity.y})}
+  else if(dir>0&&p.wall&&x>X1(p)-8&&gnd){const w=WL[p.wall];if(w.rope){if(S.eq.hand==='rope'){startRope(w);return}if(!S.toldRope){S.toldRope=1;toast('手がかりのない一枚岩です。リュック（I）を開いてロープを出します。',3)}}else{startWall(w);return}}
+  const dash=KEY.S&&dir&&S.stam>0&&!S.eat&&!S.dizzy;S.dashing=dash;if(dash)useSt(TT.st.dash*dt);
   let sp=TT.walk*(dash?TT.dash:1)*(S.stam<=0?TT.st.tired:1);
   const onIce=inR(p.ice,x);if(S.eq.feet==='cramp'&&!onIce&&!(p.zk==='snow'||p.zk==='ridge'))sp*=.8;
-  const thin=b.position.y<C.thinY&&!S.eq.oxy;if(thin)sp*=.72;
+  const thin=b.position.y<C.thinY&&!S.eq.oxy;if(thin)sp*=.72;if(S.eat)sp*=.7;if(S.dizzy)sp*=.5;
   const wv=WIND.v,gs=LV.gust||0;if(dir)sp*=dir*wv>0?1+(.1+.3*gs)*Math.abs(wv):Math.max(.35,1-(.25+.3*gs)*Math.abs(wv));
   if(inR(p.scree,x)&&!dash)sp*=.7;
   const slopeOK=S.gndN>Math.cos(TT.maxDrive*Math.PI/180);
@@ -168,7 +174,10 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(KEY.R?1:0)-(KEY.L?1:0);geoGround()
   // スタミナ
   if(gnd&&Math.abs(b.velocity.x)>.2){const up=-b.velocity.y*Math.sign(b.velocity.x||1)>0;const ang=Math.acos(Math.min(1,S.gndN))*180/Math.PI;const pk=S.eq.hand==='pole'?.6:1;
     if(up)useSt((TT.st.up+ang*TT.st.upk)*pk*(dash?1.4:1)*dt);else useSt(TT.st.down*pk*dt)}
-  if(thin){useSt(1.2*dt);S.thinT+=dt;if(S.thinT>14&&Math.random()<.02){S.thinT=0;miss('hypoxia','息が苦しくなって、しばらく動けませんでした。酸素ボンベを使います。')}}
+  if(thin)useSt((LV.thinSt||1.2)*dt);
+  if(S.dizzy)Body.setAngularVelocity(c.torso,c.torso.angularVelocity+Math.sin(S.t*2.6)*.0045);
+  // つかれて足がもつれる：スタミナが0のまま歩くと、ときどきつまずいて転ぶ
+  if(S.stam<=0&&gnd&&dir&&Math.abs(b.velocity.x)>.4&&!S.slip&&!S.burst&&S.t>(S.tripCool||0)&&Math.random()<(LV.trip||0)*dt){startTrip();return}
   // 安全な場所の記録
   if(gnd&&slopeOK&&!S.slip&&x-X0(p)>40&&X1(p)-x>40&&!onIce)S.safe={x,plat:p.id};
   // 足をすべらせる（雪・雨・氷）
@@ -292,7 +301,9 @@ function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/.25;if(C
 /* ---- 道具 ---- */
 function useItem(k){const it=ITEMS.find(i=>i.k===k);if(!it)return;const e=S.eq;
   if(S.mode!=='walk'||T-S.gnd>.2){toast('道具は、道に立っているときに出し入れします。',1.8);return}
-  if(k==='food'){if(S.food<=0){toast('食料はもうありません。');return}S.food--;S.mode='rest';S.rest=TT.st.rest;S.bag=false;toast('座って食料を食べ、15秒休みます。');return}
+  if(k==='food'){S.bag=false;if(S.eat)return;
+    if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}S.mode='rest';S.rest=TT.st.rest;toast(`食料がないので、座って${TT.st.rest}秒休みます。スタミナが少しもどります。`,2.6);return}
+    S.food--;S.eat={t:0};toast('歩きながら行動食を食べます。',1.8);return}
   if(it.slot==='hand'){e.hand=e.hand===k?null:k;toast(e.hand?it.name+'を手に持ちました。':it.name+'をリュックにしまいました。',1.8)}
   else if(k==='cramp'){e.feet=e.feet==='cramp'?'boots':'cramp';toast(e.feet==='cramp'?'アイゼンをつけました。凍った斜面を歩けます。土や岩の道では歩きにくくなります。':'アイゼンをはずしました。',2.4);updIce()}
   else if(k==='oxy'){if(S.oxy<=0){toast('酸素ボンベは空です。');return}e.oxy=!e.oxy;toast(e.oxy?'酸素ボンベを使いはじめました。':'酸素ボンベを止めました。',1.8)}
@@ -323,7 +334,7 @@ function die(type){if(S.dead)return;if(type==='collapse')return dieRock();const 
   else if(ty==='lightning'){k=[down*1.5,-2];S.flash=1;S.dead.stiff=.5}
   else if(LG){k=[-LG.side*.5,.6];spin=-LG.side*.12;S.dead.down=-LG.side*.3}
   else if(wasWall){k=[down*1.5,-1.5];spin=.25}
-  else if(['iceslip','snowslip','rainslip','fallover','hypoxia'].includes(ty)){k=[down*5,-3];spin=.45}
+  else if(['iceslip','snowslip','rainslip','fallover','hypoxia','trip','dizzy'].includes(ty)){k=[down*5,-3];spin=.45}
   for(const b of [c.base,c.torso,c.armL,c.armR])Body.setVelocity(b,{x:k[0]+(Math.random()-.5)*2,y:k[1]+(Math.random()-.5)*2});
   Body.setAngularVelocity(c.torso,spin*down*(.8+Math.random()*.4));
   for(const b of [c.armL,c.armR])Body.setAngularVelocity(b,(Math.random()-.5)*.8);
@@ -371,12 +382,31 @@ function engineStep(dt){T+=dt;if(!S)return;
     if(S.mode!=='walk'){S.burst=null;S.slip=null}
     if(S.mode==='walk'){walkCtl(dt);if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
     else if(S.mode==='climb')climbCtl(dt);else if(S.mode==='rope')ropeCtl(dt);else if(S.mode==='mant')mantCtl(dt);else if(S.mode==='ledge')ledgeCtl(dt);
-    else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(TT.st.max,S.stam+TT.st.food);S.toldEmpty=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
+    else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(TT.st.max,S.stam+TT.st.restSt);S.toldEmpty=0;S.toldLow=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
+    else if(S.mode==='trip')tripCtl(dt);
+    if(S.eat){S.eat.t+=dt;if(S.eat.t>=TT.st.eat){S.eat=null;S.stam=Math.min(TT.st.max,S.stam+TT.st.food);S.toldEmpty=0;S.toldLow=0;toast(`行動食を食べ終えました。スタミナが${TT.st.food}もどりました。`,2)}}
+    hypTick(dt);
     if(S.halt)return;
     if(S.mode==='walk'||S.mode==='rest')armCtl();
-    uprightCtl(dt,S.mode==='rest'?.12:S.mode==='walk'?(S.eq.hand==='pole'?.1:.07):.03);windForce()}
+    if(S.mode!=='trip')uprightCtl(dt,S.mode==='rest'?.12:S.mode==='walk'?(S.eq.hand==='pole'?.1:.07):.03);windForce()}
   else{deadTick(dt);if(S.dead.t>3.6&&!S.dead.shown){S.dead.shown=1;onDeadDone(S.dead.type)}}
   physStep(dt)}
+// つまずいて転ぶ：たおれる → （問題） → 起き上がる
+function startTrip(){S.mode='trip';S.trip={t:0,ph:'down',d:S.face||1};S.dashing=false;S.burst=null;S.slip=null;S.bag=false;S.eat=null}
+function tripCtl(dt){const tr=S.trip,t=CH.torso,b=CH.base;tr.t+=dt;Body.setVelocity(b,{x:b.velocity.x*.86,y:b.velocity.y});
+  let a=t.angle;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;Body.setAngle(t,a);
+  if(tr.ph==='down'){Body.setAngularVelocity(t,t.angularVelocity*.8+(tr.d*1.5-a)*.07);
+    if(tr.t>.75){tr.ph='lie';tr.t=0;puff(t.position.x+tr.d*10,b.position.y,5);miss('trip','つかれて足がもつれ、転びました。食料を食べてスタミナをもどします。')}}
+  else if(tr.ph==='lie'){Body.setAngularVelocity(t,t.angularVelocity*.7+(tr.d*1.5-a)*.05);if(tr.t>.6){tr.ph='up';tr.t=0}}
+  else{Body.setAngularVelocity(t,t.angularVelocity*.7+(-a)*.12);
+    if(tr.t>.8&&Math.abs(a)<.25||tr.t>2){if(tr.t>2)setChar(b.position.x,b.position.y+5);S.mode='walk';S.trip=null;S.tilt=0;S.tripCool=S.t+5+Math.random()*4}}}
+// 高山病：空気がうすい所で酸素を使わずにいると、息苦しさがたまり、めまいが起きる（画面がゆがむ）
+function hypTick(dt){if(C.thinY<=-1e9||!LV.dizzy){S.hyp=0;return}const inThin=CH.base.position.y<C.thinY;
+  S.hyp=inThin&&!S.eq.oxy?(S.hyp||0)+dt:Math.max(0,(S.hyp||0)-dt*2);
+  if(!S.dizzy&&S.mode==='walk'&&S.hyp>LV.dizzyT&&S.t>(S.dizCool||0)&&Math.random()<LV.dizzy*dt){S.dizzy={t:0,dur:5,asked:0}}
+  const D=S.dizzy;if(!D)return;D.t+=dt;if(S.eq.oxy&&D.dur>D.t+1.5)D.dur=D.t+1.5;
+  if(!D.asked&&D.t>1.3&&S.mode==='walk'){D.asked=1;miss('dizzy','空気がうすい所で酸素を使わずにいたので、めまいがしました。リュック（I）から酸素ボンベを出して使います。')}
+  if(D.t>=D.dur){S.dizzy=null;S.dizCool=S.t+5;S.hyp=LV.dizzyT*.5}}
 // 物理を1こま進める（問題に答えている間は、体を止めて落石などだけ動かす）
 function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!fxOnly&&S.mode!=='mant'&&!(S.mode==='ledge'&&S.ledge.ph==='lunge'))Engine.update(E1,TT.step);Engine.update(E2,TT.step);
   for(const f of S.fx)if(f.drop){f.vy+=.3;f.x+=f.vx;f.y+=f.vy;f.life-=dt}else if(f.puff){f.x+=f.vx;f.y+=f.vy;f.vy*=.96;f.r+=dt*14;f.life-=dt}S.fx=S.fx.filter(f=>!(f.drop||f.puff)||f.life>0);if(S.shake>0)S.shake=Math.max(0,S.shake-dt);

@@ -46,6 +46,7 @@ python3 build.py       # game.js と、確かめ用の page.html・t.html を作
 ```
 LV=3 SEED=s0 node tests/tg2.js   # 物理の試しコースを、レベル3で自動で登らせる
 MI=0 node tests/tg3.js           # 本番の画面の試しの山を、自動で登らせる
+N=4 sh tests/tstat.sh            # レベルごとに、道具を使う・使わない自動プレイを走らせ、スタミナ・酸素・登頂の結果を1行ずつ出す
 node tests/tvs.js                # みんなで登る：Firebase のまね（tests/fbmock.js）を立て、3人で同じ部屋に入って登らせる
 ```
 
