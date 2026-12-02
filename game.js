@@ -206,9 +206,9 @@ function showSelect(){
     ${INIT.me.teacher?'<p class="small"><b>先生のためしです。</b>記録とポイントは残りません。</p>':''}
     <p>授業で終えた単元が山になっています。つづら折りの道を歩き、岩壁をよじ登って頂上をめざします。体は物理エンジンで動くので、ぐらぐらします。危ない目にあうと、その単元の問題が出ます。正しく答えると助かり、まちがえると滑落します。</p>
     ${o.ok?'':`<div class="note"><b>${esc(o.msg)}</b></div>`}
-    <div class="mt">${INIT.mountains.map((m,i)=>`<div class="m"><div class="n"><b>${esc(m.name)}</b><br><small>${esc(m.field)}・${esc(m.nen)}年　レベル${esc(m.level||3)}（${esc((TUNE.level[m.level||3]||TUNE.level[3]).name)}）　${m.best&&m.best.summit?'登頂ずみ（'+esc(m.best.at)+'）':'まだ登頂していません'}${m.best&&m.best.plays?'　挑んだ回数 '+m.best.plays+'回':''}</small></div>
+    ${INIT.mountains.length?'':`<div class="note"><b>いま登れる山はありません。</b><br>山になるのは、単元の最後の授業が始まった単元と、自分が登頂した単元です。その単元の問題を先生が確かめ終わると、ここに山が出ます。</div>`}<div class="mt">${INIT.mountains.map((m,i)=>`<div class="m"><div class="n"><b>${esc(m.name)}</b><br><small>${esc(m.field)}・${esc(m.nen)}年　レベル${esc(m.level||3)}（${esc((TUNE.level[m.level||3]||TUNE.level[3]).name)}）　${m.best&&m.best.summit?'登頂ずみ（'+esc(m.best.at)+'）':'まだ登頂していません'}${m.best&&m.best.plays?'　挑んだ回数 '+m.best.plays+'回':''}</small></div>
       <button class="main" data-i="${i}" ${o.ok?'':'disabled'}>一人で登る</button></div>`).join('')}</div>
-    <div class="row"><button disabled>部屋を作る</button><button disabled>部屋に入る</button><span class="small">対戦は、次の試作で作ります。</span></div>
+    <div class="row"><span class="small">2〜4人の対戦（部屋を作る・部屋に入る）は、まだ準備中です。</span></div>
     <h3>操作</h3>
     <p class="small">← →：歩く　スペース：ジャンプ　Shift（押しながら歩く）：ダッシュ（スタミナが減る）　リュック（I）：道具を出す・しまう（1〜8）　1〜4：答えを選ぶ<br>
     岩壁：光っている手がかりをクリック（タッチ画面ならタップ）すると、手がそこへのびて体を引き上げます。左右の手を交互に。キーは左手（F）・右手（J）。ひびの入った石は浮き石です。<br>
