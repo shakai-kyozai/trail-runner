@@ -185,8 +185,8 @@ function showSelect(){
     <p>授業で終えた単元が山になっています。危険に出会ったら、その単元の問題に答えて乗りこえます。まちがえると滑落します。</p>
     ${o.ok?'':`<div class="note"><b>${esc(o.msg)}</b></div>`}
     ${INIT.mountains.length?'':`<div class="note"><b>いま登れる山はありません。</b><br>山になるのは、単元の最後の授業が始まった単元と、自分が登頂した単元です。その単元の問題を先生が確かめ終わると、ここに山が出ます。</div>`}<div class="mt">${INIT.mountains.map((m,i)=>`<div class="m"><div class="n"><b>${esc(m.name)}</b><br><small>${esc(m.field)}・${esc(m.nen)}年　${m.best&&m.best.summit?'登頂ずみ（'+esc(m.best.at)+'）':'まだ登頂していません'}${m.best&&m.best.plays?'　挑んだ回数 '+m.best.plays+'回':''}</small></div>
-      <button class="main" data-i="${i}" ${o.ok?'':'disabled'}>一人で登る</button></div>`).join('')}</div>
-    <div class="row"><span class="small">2〜4人の対戦（部屋を作る・部屋に入る）は、まだ準備中です。</span></div>
+      <button class="main" data-i="${i}" ${o.ok?'':'disabled'}>一人で登る</button><button data-v="${i}" ${o.ok&&R.firebase?'':'disabled'}>みんなで登る</button></div>`).join('')}</div>
+    ${R.firebase?'':'<div class="row"><span class="small">「みんなで登る」（2〜4人の対戦）は、ソーシャルトレイルの設定に Firebase のアドレスが入ると使えます。</span></div>'}
     <h3>操作</h3>
     <p class="small">← →：移動　スペース または ↑：ジャンプ　↑を押し続ける：鎖や岩の段につかまって登る　1〜4：答えを選ぶ<br>
     登頂までの時間は、問題に答えている間も減ります。トレイルから落ちると、草地・雑木林・岩場を通るので遅くなります。<br>

@@ -24,7 +24,7 @@
 - `assets/` … 地面の模様・プロップ・道具のアイコン・効果の画像と、その一覧 `list.json`
 - `bg/` … 遠景の写真（空・遠い山・中くらいの山・近い山・火山）と、その情報 `info.json`
 - `engine/` … 物理エンジンでキャラクターを動かす部分（コースの自動生成 `gen.js`、体と操作 `core.js`、描画 `draw.js`、入力 `input.js`）と、物理の試しコース
-- `src/` … 本番の画面（問題・滑落・標識・結果など）
+- `src/` … 本番の画面（問題・滑落・標識・結果など）。`src/t3_vs.js` は「みんなで登る」（2〜4人の対戦。ソーシャルトレイルの Realtime Database の `/trail` の下だけを使う）
 - `data/rig.json` … 登山者の姿の見本（実在しない見本の3人）
 - `proto/index.html` … 最初の試作。背景と天気の描き方をここから取り出して使う
 - `lib/` … 試験のときに使う Matter.js と simplex-noise（本番は jsDelivr から読む）
@@ -39,13 +39,14 @@ python3 build.py       # game.js と、確かめ用の page.html・t.html を作
 ```
 
 - `engine/index.html` … 物理の試しコース（1つのファイルで開ける）
-- `t.html` … 本番の画面の確かめ用（ソーシャルトレイルにつながっていないときは、試しの山で動く）
+- `t.html` … 本番の画面の確かめ用（ソーシャルトレイルにつながっていないときは、試しの山で動く）。`t.html#fb=<Firebaseのアドレス>&uid=<試しの番号>` で開くと、「みんなで登る」も試せる
 
 試験（Node.js と Playwright が必要）：
 
 ```
 LV=3 SEED=s0 node tests/tg2.js   # 物理の試しコースを、レベル3で自動で登らせる
 MI=0 node tests/tg3.js           # 本番の画面の試しの山を、自動で登らせる
+node tests/tvs.js                # みんなで登る：Firebase のまね（tests/fbmock.js）を立て、3人で同じ部屋に入って登らせる
 ```
 
 ## 先生が数値を変えるところ

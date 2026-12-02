@@ -42,7 +42,7 @@ function onWalk(){const x=CH.base.position.x;for(const r of S.rem){if(r.taken||r
   if(S.charm){if(!r.warned){r.warned=1;toast('お守りはもう持っています（持てるのは1つまで）。')}continue}
   r.taken=true;S.charm=r.mark;const ph=phrase(r.mark.phraseId);
   toast(r.mark.id?`お守りを受け取りました。<br>「${esc(ph||'')}」${r.mark.hazard?'<br><span class="small">（'+esc(r.mark.hazard)+'で滑落した登山者）</span>':''}`:'名前のわからない登山者の亡きがらから、お守りを受け取りました。',3.2)}}
-function drawRemains(){W();for(const r of S.rem){if(!r.img)continue;const y=surf(PL[r.plat],r.x);
+function drawRemains(){if(VS)vsDrawGhosts();W();for(const r of S.rem){if(!r.img)continue;const y=surf(PL[r.plat],r.x);
   g.save();g.translate(r.x,y-3);g.rotate(-Math.PI/2*.92);g.globalAlpha=r.taken?.55:1;g.drawImage(r.img,-60*PS,-50*PS,100*PS,120*PS);g.restore()}}
 function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16px "BIZ UDPGothic",sans-serif';g.textAlign='center';
   for(const r of S.rem){if(!r.mark.phraseId)continue;const t=phrase(r.mark.phraseId);if(!t)continue;const wy=surf(PL[r.plat],r.x);
@@ -52,9 +52,10 @@ function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16p
     g.strokeStyle='rgba(40,40,40,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(bx,by+h/2);g.lineTo(x,Math.max(by+h/2,y-12));g.stroke();
     g.fillStyle='rgba(251,250,246,.97)';g.strokeStyle='#333';g.beginPath();g.roundRect(bx-w/2,by-h/2,w,h,8);g.fill();g.stroke();
     if(r.mark.icon>=0&&ICONIMG[r.mark.icon]&&ICONIMG[r.mark.icon].complete)g.drawImage(ICONIMG[r.mark.icon],bx-w/2+6,by-11,22,22);
-    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left'}
+    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left';if(VS)vsDrawBar()}
 /* ---- 1回の登山 ---- */
 async function startClimb(mtn){
+  vsQuit();
   ui.innerHTML=`<div class="ov"><div class="card"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
   let qs,marks;
   try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
@@ -62,18 +63,21 @@ async function startClimb(mtn){
   // closed は「遊べない時間」と「問題を先生が確かめているところ」の両方で返る。文をそのまま出し、もどるときは gameInit から読みなおす（登れる山と遊べるかを新しくする）
   if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
   if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
-  if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  beginClimb(mtn,qs,marks,null,null)}
+// 山を作って登りはじめる（一人でも、みんなでも同じ）。seed が同じなら同じ形の山になる
+function beginClimb(mtn,qs,marks,seed,extra){
+  if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
-  startCourse(lv,null,{mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null});
+  startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
   S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
-  toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">山の形は、登るたびに変わります。リュック（I）に道具が入っています。</span>`,4)}
+  toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}リュック（I）に道具が入っています。</span>`,4);return true}
 /* ---- ミスと問題 ---- */
 // ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
   toast(big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg,2.8)}
-function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;
+function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
@@ -81,14 +85,14 @@ function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
-  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);hidePads();if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
+  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
   if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
-function step(dt){const s=S;if(!s)return;
+function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
   else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
   else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}}
