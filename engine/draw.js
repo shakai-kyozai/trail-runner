@@ -320,12 +320,19 @@ function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);con
   const left=S.limit-S.t,clear=LV.sky<.35&&!LV.blizzard&&left>60;
   G.drawImage(overlayCanvas(m,clear,!!S.dead),0,0,LW,LH)}
 // 山小屋（木の壁・赤いトタン屋根・灯りのついた窓）と、手前の看板
+const DIM={};
+function dimImg(im){if(!im)return null;if(DIM[im.src])return DIM[im.src];const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.filter='brightness(.62) saturate(.8)';x.drawImage(im,0,0);return DIM[im.src]=c}
 function drawHuts(){if(!C.huts||!C.huts.length&&!(C.boards||[]).length)return;W();
-  for(const bd of C.boards||[]){const p=PL[bd.p];if(!p)continue;const y=surf(p,bd.x);G.fillStyle='#5a3d24';G.fillRect(bd.x-2,y-30,4,30);
+  for(const [i,bd] of (C.boards||[]).entries()){const p=PL[bd.p];if(!p)continue;const y=surf(p,bd.x);
+    const bim=aimg('prop_board',hashStr(C.seed+'b'+i));if(bim){prop(bim,bd.x,y,50,false,3);if(S.board===bd){G.fillStyle='#ffd25a';G.beginPath();G.moveTo(bd.x-6,y-60);G.lineTo(bd.x+6,y-60);G.lineTo(bd.x,y-52);G.closePath();G.fill()}continue}G.fillStyle='#5a3d24';G.fillRect(bd.x-2,y-30,4,30);
     G.fillStyle='#c9a46a';G.strokeStyle='#5a3d24';G.lineWidth=1.5;G.beginPath();G.roundRect(bd.x-20,y-44,40,22,2);G.fill();G.stroke();
     G.strokeStyle='rgba(60,40,20,.55)';G.lineWidth=1;for(let i=0;i<3;i++){G.beginPath();G.moveTo(bd.x-14,y-38+i*5);G.lineTo(bd.x+(i===2?4:14),y-38+i*5);G.stroke()}
     if(S.board===bd){G.strokeStyle='#ffd25a';G.lineWidth=2;G.beginPath();G.roundRect(bd.x-22,y-46,44,26,3);G.stroke()}}
   for(const h of C.huts){const p=PL[h.p];if(!p)continue;const x=h.x,y=surf(p,x),yl=Math.max(surf(p,x-50),surf(p,x+50),y),d=h.d,top=y-58;
+    const snowy=C.snow&&(p.zk==='snow'||p.zk==='ridge'),him=aimg(snowy&&ASSET_LIST.prop_hut_snow?'prop_hut_snow':'prop_hut',h.i);
+    if(him){const w=136,hh=w*him.height/him.width,ys=Math.max(surf(p,x-w*.42),surf(p,x+w*.42));
+      G.fillStyle='#5e5a52';G.beginPath();G.moveTo(x-w*.46,surf(p,x-w*.46));G.lineTo(x+w*.46,surf(p,x+w*.46));G.lineTo(x+w*.46,ys+4);G.lineTo(x-w*.46,ys+4);G.closePath();G.fill();
+      G.save();G.translate(x,ys+4);if(d<0)G.scale(-1,1);G.drawImage(h.done?dimImg(him):him,-w/2,-hh,w,hh);G.restore();continue}
     G.fillStyle='#6d6a64';G.beginPath();G.moveTo(x-50,surf(p,x-50));G.lineTo(x+50,surf(p,x+50));G.lineTo(x+50,yl+6);G.lineTo(x-50,yl+6);G.closePath();G.fill();
     G.fillStyle='#7a5434';G.fillRect(x-44,top,88,y-top+2);G.strokeStyle='rgba(40,25,12,.45)';G.lineWidth=1;for(let i=1;i<6;i++){G.beginPath();G.moveTo(x-44,top+i*10);G.lineTo(x+44,top+i*10);G.stroke()}
     G.fillStyle='#9a2e22';G.beginPath();G.moveTo(x-56,top+2);G.lineTo(x,top-30);G.lineTo(x+56,top+2);G.lineTo(x+52,top+7);G.lineTo(x,top-23);G.lineTo(x-52,top+7);G.closePath();G.fill();
@@ -349,7 +356,7 @@ function W(){if(BK.on){const s=BK.s;G.setTransform(s,0,0,s,-BK.on.x0*s,-BK.on.y0
 function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t/B.dur)*Math.PI),s=Math.sign(B.s);G.setTransform(KS,0,0,KS,0,0);G.lineCap='round';
   for(let i=0;i<22;i++){const ph=(T*1.6+i*.37)%1,y=((i*97.3)%1)*LH*.9+LH*.05,x=s>0?ph*(LW+300)-150:LW+150-ph*(LW+300),len=60+((i*53)%90);
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
-function draw(){G=g;G.setTransform(1,0,0,1,0,0);if(!C||!S){drawIdle();return}
+function draw(){G=g;G.setTransform(1,0,0,1,0,0);sndTick();if(!C||!S){drawIdle();return}
   const shx=S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
   drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawRemains();drawHolds(0);drawRope();drawChar();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawHud();drawBag();
   if(S.flash>0){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

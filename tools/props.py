@@ -65,5 +65,10 @@ for f in fs:
         im.thumbnail(size if isinstance(size,tuple) else (size,size),Image.LANCZOS)
         im.save(os.path.join(dst,nm+'.webp'),quality=82)
     out.setdefault(name,[]).append(nm)
+# 3Dから作った絵（山小屋・看板）は tools/render3d/render.js で作るので、今ある list.json から引きつぐ
+_old=os.path.join(dst,'list.json')
+if os.path.exists(_old):
+    for k,v in json.load(open(_old)).items():
+        if k not in out and all(os.path.exists(os.path.join(dst,n+'.webp')) for n in v):out[k]=v
 json.dump(out,open(os.path.join(dst,'list.json'),'w'),ensure_ascii=False,indent=0)
 print(json.dumps({k:len(v) for k,v in out.items()},ensure_ascii=False))

@@ -23,11 +23,12 @@ sel=R(sel,"""    <p>授業で終えた単元が山になっています。危険
 sel=R(sel,"""    <p class="small">← →：移動　スペース または ↑：ジャンプ　↑を押し続ける：鎖や岩の段につかまって登る　1〜4：答えを選ぶ<br>
     登頂までの時間は、問題に答えている間も減ります。トレイルから落ちると、草地・雑木林・岩場を通るので遅くなります。<br>
     トレイルの下には、先に滑落した登山者の亡きがらが残っています。そこまで下りるとお守りを受け取れます。お守りは、まちがい1回の身代わりになります（持てるのは1つまで）。</p>""",
-"""    <p class="small">← →：歩く　スペース：ジャンプ　Shift（押しながら歩く）：ダッシュ（スタミナが減る）　リュック（I）：道具を出す・しまう（1〜8）　1〜4：答えを選ぶ<br>
+"""    <p class="small">← →：歩く　スペース：ジャンプ　Shift（押しながら歩く）：ダッシュ（スタミナが減る）　リュック（I）：道具を出す・しまう（1〜8）　1〜4：答えを選ぶ　M：音を出す・消す<br>
     岩壁：光っている手がかりをクリック（タッチ画面ならタップ）すると、手がそこへのびて体を引き上げます。左右の手を交互に。キーは左手（F）・右手（J）。ひびの入った石は浮き石です。<br>
     一枚岩：ロープを手に持って近づくと、ロープを張ります。左手（F）・右手（J）を交互に押して、たぐって登ります。ロープがゆれている間は待ちます。<br>
     道具：アイゼン＝凍った斜面　酸素ボンベ＝空気がうすい所　ピッケル＝雪ですべっても止まれる　ストック＝坂でつかれにくい　ヘッドランプ＝日ぐれ　雨具＝雨や雪で体が冷えない　食料＝歩きながら食べてスタミナをもどす（数に限りがある）<br>
     道をふみはずしたり、転んだり、浮き石をつかんだり、強い風の中で手をのばしたりすると、問題が出ます。正しく答えると命拾いします。落石・雪崩・落雷では、かならず問題が出ます。山の形は、登るたびに変わります。<br>
+    山小屋：入り口の前で止まると入れます。正しく答えると、食料・お守りなどを1つもらえます。手前の看板に近づくと、山の知識が書いてあります。<br>
     道ばたには、先に滑落した登山者の亡きがらが残っています。そばを通るとお守りを受け取れます。お守りは、まちがい1回の身代わりになります（持てるのは1つまで）。</p>""")
 sel=R(sel,"""${esc(m.field)}・${esc(m.nen)}年　""","""${esc(m.field)}・${esc(m.nen)}年　レベル${esc(m.level||3)}（${esc((TUNE.level[m.level||3]||TUNE.level[3]).name)}）　""")
 #walk=R(walk,"const mv=Math.abs(s.vxNow||0)/TUNE.speed,air=s.on==='air'||!!s.hang;","const mv=Math.abs(s.vxNow||0)/TUNE.speed,air=s.on==='air'||!!s.chainUp;")
@@ -98,6 +99,6 @@ reuse='\n'.join([fn(NP,'phrase'),fn(NP,'toast'),fn(NP,'renderToast'),'let Q=null
   fn(NW,'grayAvatar'),ln(ND,'const BG={'),ln(ND,'const BGL={'),fn(ND,'loadBg')])
 import subprocess;subprocess.run(['python3','build.py'],cwd='engine',check=True,stdout=subprocess.DEVNULL)
 out='\n'.join(["'use strict';",open('src/n_tune.js').read(),keep_mock,sel,reuse,'const BGINFO='+open('bg/info.json').read()+';',
-  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('engine/input.js').read(),loop])
+  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('engine/input.js').read(),loop])
 open('src/main.js','w').write(out)
 print('ok')

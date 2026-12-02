@@ -138,5 +138,16 @@
 "prop_snowrock_6",
 "prop_snowrock_7",
 "prop_snowrock_8"
+],
+"prop_hut": [
+"prop_hut_1"
+],
+"prop_hut_snow": [
+"prop_hut_snow_1"
+],
+"prop_board": [
+"prop_board_1",
+"prop_board_2",
+"prop_board_3"
 ]
 }

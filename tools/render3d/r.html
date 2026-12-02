@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(1024,1024);R.setClearColor(0x000000,0);R.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(R.domElement);
+const cache={};
+window.render=async(file,az,el,opt={})=>{const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,opt.hemi??1.5));const d=new THREE.DirectionalLight(0xffffff,opt.sun??1.8);sc.add(d);
+ const g=cache[file]||(cache[file]=await new GLTFLoader().loadAsync(file));const m=g.scene;sc.add(m);const box=new THREE.Box3().setFromObject(m),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
+ const r=Math.max(s.x,s.y,s.z)*.6;const cam=new THREE.OrthographicCamera(-r,r,r,-r,.01,100*r);const a=az*Math.PI/180,e=el*Math.PI/180;
+ cam.position.set(c.x+Math.sin(a)*Math.cos(e)*10*r,c.y+Math.sin(e)*10*r,c.z+Math.cos(a)*Math.cos(e)*10*r);cam.lookAt(c);
+ const la=a+(opt.lightAz??-.7);d.position.set(c.x+Math.sin(la)*8*r,c.y+7*r,c.z+Math.cos(la)*8*r);
+ R.render(sc,cam);sc.remove(m);return {size:[s.x,s.y,s.z].map(v=>+v.toFixed(2)),url:R.domElement.toDataURL('image/png')}};
+window.ready=1;
+</script></body></html>

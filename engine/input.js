@@ -1,5 +1,8 @@
 /* ===== 入力・はじめと終わり ===== */
 const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S'};
+// 音：最初に押したときに鳴らせるようにする。M で、音のあり・なし
+addEventListener('pointerdown',()=>sndInit(),true);
+addEventListener('keydown',e=>{sndInit();if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){sndToggle();e.preventDefault()}},true);
 addEventListener('keydown',e=>{if(!canControl())return;
   if(KM[e.code]){KEY[KM[e.code]]=1;e.preventDefault()}
   if(e.code==='Space'){e.preventDefault();if(!e.repeat&&S.mode==='walk')jumpQ=1}
