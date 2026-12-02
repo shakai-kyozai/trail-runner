@@ -31,7 +31,7 @@ const ITEMS=[
  {k:'rain',name:'雨具',kg:0.5,slot:'rain',desc:'雨や雪で体が冷えない'},
  {k:'food',name:'食料',kg:0.5,slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
 let LV=LEVELS[0],C=null,E1=null,E2=null,CH=null,cam={x:0,y:0},T=0;
-const WIND={t:0,v:0},KEY={L:0,R:0,S:0,U:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
+const WIND={t:0,v:0},KEY={L:0,R:0,S:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
 const PL={},WL={};const PH=64,PS=PH/120;
 /* ---- アバター（見本Aの部品） ---- */
 const RIG={front:null,back:null,pivot:null};let RIGD=null,RC={arm:'#e2b934',leg:'#3b4650',boot:'#5a3b25'};
@@ -240,6 +240,16 @@ function windForce(){const f=WIND.v*.00011;for(const b of [CH.torso,CH.armL,CH.a
 
 /* ---- 岩壁（手がかりを、手でつかむ） ---- */
 const LIMBS=['LH','RH'],KEYL={LH:'F',RH:'J'},NAME={LH:'左手',RH:'右手'},SPAN={y:40,x:46};
+// 岩壁・ロープのテンポ：early＝手の動きがここまで進む前に反対の手を押すと、手をはなしてしまう（三点支持のミス）。それより後に押すと、終わってすぐ次の手を出す（先に押しておける）
+// win＝手の動きが終わってから、この秒数のうちに反対の手を押すと「リズム」が続く　k・max＝リズム1つで手の動きが何割速くなるかと、その上限
+const CLIMB={early:.2,win:.45,k:.09,max:5,sway:1.25};   // sway＝ロープがこれより速くゆれているときにたぐると、手がはずれる
+// F・J（左手・右手）を押した
+function handPress(l){if(!S)return;
+  if(S.mode==='climb'){const cl=S.cl;usedKeys=1;if(cl.mv){if(cl.mv.t>=CLIMB.early||cl.next){if(!cl.next)cl.next=l;return}cmd(l,null);return}climbGo(l)}
+  else if(S.mode==='rope'){const r=S.rp;if(r.mv){if(!r.next)r.next=l;return}ropeGo(l)}}
+function tempo(o,l){const alt=o.lastL&&o.lastL!==l,gap=S.t-(o.endT==null?-9:o.endT);o.combo=alt&&gap<CLIMB.win?Math.min(CLIMB.max,(o.combo||0)+1):0;o.lastL=l;if(o.combo>=2)S.rhythm={n:o.combo,t:S.t}}
+function climbGo(l){const cl=S.cl;tempo(cl,l);cmd(l,keyTarget(l))}
+function ropeGo(l){const r=S.rp;if(l!==r.last)tempo(r,l);else r.combo=0;ropePull(l)}
 function okPair(a,b){if(!a||!b)return true;const dy=Math.abs(a.y-b.y),dx=b.x-a.x;return dy<=SPAN.y&&dx>=-14&&dx<=SPAN.x}
 function occupied(h){return S.cl&&LIMBS.some(l=>S.cl.H[l]===h)}
 function canMove(l,h){const cl=S.cl;if(!cl||h.gone||occupied(h)||(h.snow&&!h.seen))return false;const o=cl.H[l==='LH'?'RH':'LH'];
@@ -266,10 +276,8 @@ function cmd(l,h){const cl=S.cl;if(!cl||S.mode!=='climb')return;
   if(!h){toast(NAME[l]+'（'+KEYL[l]+'）の届く手がかりがありません。もう片方の手を先に上げます。',2);return}
   if(!canMove(l,h)){toast('そこには届きません。もう片方の手を先に上げます。',2);return}
   const wv=Math.abs(WIND.v);const hp=handPt(l);if(CH.grab[l]){Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=null}
-  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('climb')}
+  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1)*(1-CLIMB.k*(cl.combo||0)),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('climb')}
 function climbCtl(dt){const cl=S.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.reach*dt);cl.idle+=dt;
-  // ↑ を押し続けると、いちばん登りやすい手がかりへ、手を順番にのばす（強い風のときに押していると、手がはずれやすい）
-  if(KEY.U&&!cl.mv&&cl.idle>.08){const m=bestMove();if(m){usedKeys=1;cmd(m.l,m.h)}}
   for(const h of w.holds)if(h.snow&&!h.seen&&Math.hypot(h.x-CH.torso.position.x,h.y-CH.torso.position.y)<72)h.seen=true;
   if(S.stam<=0){cl.slipT+=dt;if(cl.slipT>1&&Math.random()<.12*dt){cl.slipT=0;miss('tired','力がつきて、手がすべりました。');dropWall();return}}
   if(cl.mv){const m=cl.mv;m.t+=dt/m.dur;
@@ -279,13 +287,14 @@ function climbCtl(dt){const cl=S.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.r
       // 手がかりをつかみ、体を引き上げる
       CH.grab[m.l]=grabC(m.l,m.to,m.d0*.6)}
     if(m.reach&&CH.grab[m.l])CH.grab[m.l].length=Math.max(0,CH.grab[m.l].length-dt*90);
-    if(m.t>=1){cl.mv=null;
+    if(m.t>=1){cl.mv=null;cl.endT=S.t;
       if(m.to.loose){m.to.gone=true;crumble(m.to);Composite.remove(E1.world,CH.grab[m.l]);CH.grab[m.l]=null;useSt(4);
         miss('loose','つかんだ石がくずれました（浮き石）。<br>ひびの入った石は、つかまないようにします。');
         setTimeout(()=>{if(S&&S.cl===cl&&!CH.grab[m.l])CH.grab[m.l]=grabC(m.l,cl.H[m.l],10)},700)}
       else cl.H[m.l]=m.to;
       setFoot((cl.H.LH.x+cl.H.RH.x)/2,(cl.H.LH.y+cl.H.RH.y)/2+64);
-      if(cl.H.LH.y<=w.top+30&&cl.H.RH.y<=w.top+30)mantle(w)}}}
+      if(cl.H.LH.y<=w.top+30&&cl.H.RH.y<=w.top+30){mantle(w);return}
+      if(cl.next){const n=cl.next;cl.next=null;climbGo(n)}}}}
 function dropWall(){releaseAll();const w=S.cl?S.cl.w:S.rp.w;S.cl=null;if(S.rp){Composite.remove(E1.world,S.rp.comp);S.rp=null}S.mode='walk';const p=C.plats.find(q=>q.wall===w.id);S.plat=p.id;setChar(X1(p)-30,surf(p,X1(p)-30))}
 function mantle(w){releaseAll();S.mode='mant';S.mant={t:0,w,from:{x:CH.base.position.x,y:feetY()}}}
 /* ---- 縁につかまる（穴に落ちかけたとき・道のはしから足をふみはずしたとき）
@@ -318,14 +327,12 @@ function startRope(w){const ax=w.bx+14,ay=w.top-2,n=Math.ceil((w.by-w.top)/9);co
   if(!S.toldRope2){S.toldRope2=1;toast('ロープを岩に固定しました。左手（F）と右手（J）を交互に押して、ロープをたぐって登ります。<br>クリック（タップ）でも登れます。ロープが大きくゆれている間は待ちます。',4.2)}}
 function ropePull(l){const r=S.rp;if(!r||r.mv)return;
   if(l===r.last){r.last=null;for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+2);regrab(k)}useSt(2);toast('同じ手を続けて動かすと、すべり落ちます。左右の手を交互に動かします。',1.8);return}
-  const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv>.9){for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+3);regrab(k)}r.last=null;
+  const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv>CLIMB.sway+.15*(r.combo||0)){for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+3);regrab(k)}r.last=null;
     miss('swing','ロープが大きくゆれている間に手をはなしました。ゆれがおさまってから、たぐります。');return}
-  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2);r.mv={l,t:0};regrab(l,5);useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('rope');
+  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2-((r.combo||0)>=3?1:0));r.mv={l,t:0};regrab(l,5);useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('rope');
   if(Math.max(r.on.LH,r.on.RH)<=1)mantle(r.w)}
 function regrab(l,len){const r=S.rp;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=Constraint.create({bodyA:r.segs[r.on[l]],bodyB:l==='LH'?CH.armL:CH.armR,pointB:{x:0,y:8},length:len||2,stiffness:.6});Composite.add(E1.world,CH.grab[l])}
-function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);
-  // ↑ を押し続けると、左右の手で交互にたぐる（ロープのゆれがおさまるのを待ってから）
-  r.uT=(r.uT||0)+dt;if(KEY.U&&!r.mv&&r.uT>.38){const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv<.6){r.uT=0;ropePull(r.last==='LH'?'RH':'LH')}}if(r.mv){r.mv.t+=dt/.25;if(CH.grab[r.mv.l])CH.grab[r.mv.l].length=Math.max(2,CH.grab[r.mv.l].length-dt*20);if(r.mv.t>=1)r.mv=null}
+function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/(.25*(1-CLIMB.k*(r.combo||0)));if(CH.grab[r.mv.l])CH.grab[r.mv.l].length=Math.max(2,CH.grab[r.mv.l].length-dt*20);if(r.mv.t>=1){r.mv=null;r.endT=S.t;if(r.next){const n=r.next;r.next=null;ropeGo(n)}}}
   if(S.stam<=0&&Math.random()<.1*dt){miss('tired','力がつきて、ロープから手がすべりました。');dropWall()}}
 
 /* ---- 道具 ---- */

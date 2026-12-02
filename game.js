@@ -1,7 +1,7 @@
 /* トレイルランナー（ソーシャルトレイルの山登りゲーム。「?page=game」で読みこむ。#game の中に画面を作る） */
 (function(){
 'use strict';
-var CSS="#yg{--bg:#1d2733;--fg:#1b1f24;--panel:#fbfaf6;--line:#c9c3b4;--accent:#c8541e;--ok:#2f7a4b;--ng:#b3261e;--mute:#5d6672;color-scheme:light}\n#yg,#yg *{box-sizing:border-box}\n#yg [hidden]{display:none!important}\n#yg{color:var(--fg);font-family:\"BIZ UDPGothic\",\"BIZ UDPゴシック\",sans-serif;width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#wrap{position:relative;width:min(100%,177.7vh);max-width:1280px;aspect-ratio:16/9;overflow:hidden;background:#9cc3de}\n#yg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:2%}\n.card{background:var(--panel);border:2px solid #333;border-radius:10px;padding:18px 22px;max-width:760px;width:100%;max-height:96%;overflow:auto;box-shadow:0 6px 24px #0006}\n#yg h1,#yg h2,#yg h3{margin:0 0 10px;text-wrap:balance}\n#yg h1{font-size:26px}#yg h2{font-size:21px}#yg h3{font-size:16px;margin-top:12px}\n#yg p{margin:6px 0;line-height:1.6}\n#yg button{font-family:inherit;font-size:16px;padding:9px 16px;border-radius:8px;border:2px solid #333;background:#fff;cursor:pointer;color:#1b1f24}\n#yg button:hover:not(:disabled){background:#f1e6d8}\n#yg button:disabled{opacity:.45;cursor:default}\n#yg button.main{background:var(--accent);color:#fff;border-color:#7a3110}\n.mt{display:flex;flex-direction:column;gap:8px;margin:10px 0}\n.mt .m{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}\n.mt .m .n{flex:1;min-width:0}.mt .m small{color:var(--mute)}\n.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}\n.q{font-size:20px;line-height:1.55;margin:4px 0 12px}\n.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.ch button{font-size:18px;text-align:left;padding:12px 14px;min-height:56px}\n.ch button.gone{visibility:hidden}\n.ch button.ok{background:#dcefe2;border-color:var(--ok)}\n.ch button.ng{background:#f6dcda;border-color:var(--ng)}\n.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:8px 0}\n.bar i{display:block;height:100%;background:var(--accent)}\n.note{border-left:6px solid #333;background:#f3efe6;padding:10px 12px;margin:10px 0;line-height:1.6}\n.ic{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}\n.ic button{padding:6px;display:flex;justify-content:center}\n.ic button.on,.ph button.on{outline:3px solid var(--accent);background:#fff2e6}\n.ph{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n.ph button{font-size:14px;text-align:left;padding:7px 10px}\n.tag{display:inline-block;font-size:12px;border:1px solid #333;border-radius:4px;padding:1px 6px;margin-right:6px}\n.toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:#fbfaf6ee;border:2px solid #333;border-radius:10px;padding:10px 16px;font-size:17px;max-width:80%;text-align:center;pointer-events:none}\n.pad{position:absolute;bottom:3%;display:flex;gap:10px}\n.pad button{width:72px;height:72px;border-radius:50%;font-size:15px;padding:0;line-height:1.2;opacity:.82;touch-action:none;user-select:none;-webkit-user-select:none}\n#padL{left:3%}#padR{right:3%}#padA{left:50%;transform:translateX(-50%);bottom:3%}#padA button{width:60px;height:60px;font-size:14px}\n.small{font-size:13px;color:var(--mute)}\n#yg table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}\ntable.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}\n@media (max-width:700px){.ch{grid-template-columns:1fr}.ch button{font-size:16px;min-height:44px}.q{font-size:17px}.card{padding:12px}h1{font-size:20px}.ph{grid-template-columns:1fr}}\n.ov.top{align-items:flex-start;padding-top:1.2%}\n.qcard{max-width:820px;padding:12px 18px}\n.qcard .q{font-size:19px;margin:2px 0 8px}\n.qcard .ch button{min-height:46px;padding:8px 12px;font-size:17px}\n/* みんなで登る */\n.vsl{display:flex;flex-direction:column;gap:6px;margin:8px 0}\n.vsr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}\n.vsr img{width:40px;height:48px;flex:none}\n.vsr .vsn{flex:1;min-width:0;line-height:1.35}.vsr small{color:var(--mute)}\n.vsb{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:bold;font-size:14px;flex:none}\n.vsh{position:absolute;right:7%;top:37%;width:min(34%,330px);display:flex;flex-direction:column;gap:8px}\n.vshc{background:#fbfaf6f2;border:2px solid #333;border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px #0005}\n.vshc p{margin:4px 0!important;font-size:14px}\n.vshb{display:flex;flex-direction:column;gap:5px}\n#yg .vshb button{font-size:14px;padding:6px 10px;text-align:left}\n#yg .ch button.cut{text-decoration:line-through;opacity:.3}\n.vsq{color:#2f6a3a!important;font-weight:bold}\n/* 出発前の準備 */\n#yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}\n.prep{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}\n@media (max-width:760px){.prep{grid-template-columns:1fr}}\n.prep h3{margin:4px 0 6px}\n.fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\n.fc li{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.45;border-bottom:1px solid var(--line);padding:3px 0}\n.fc li img{width:30px;height:30px;object-fit:contain;flex:none}.fc .dot{width:30px;flex:none}\n.fc li.warn{background:#fde8e1;border-radius:6px}\n.pw{display:flex;align-items:center;gap:10px}.pbar{flex:1;height:14px;border:1.5px solid #666;border-radius:4px;overflow:hidden;background:#fff}.pbar i{display:block;height:100%}\n.gear{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n#yg .gear button{display:flex;gap:6px;align-items:center;text-align:left;font-size:14px;padding:5px 8px;line-height:1.35}\n#yg .gear button.on{background:#ffe9a8;border-color:#b07a10}\n.gear img{width:34px;height:34px;object-fit:contain;flex:none}.gear small{color:var(--mute)}.gear em{font-style:normal;color:#8a5a00;font-weight:bold}\n.gear .food{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px}\n#yg .gear .food button{padding:2px 14px;font-size:18px}.gear .fn{font-size:20px;min-width:1.5em;text-align:center}\n.warnp{color:#b3261e;font-weight:bold}\n.vsready{color:#2f7a4b;font-weight:bold}\n/* 山のレベルをえらぶ */\n.lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}\n@media (max-width:760px){.lvrow{grid-template-columns:1fr 1fr}}\n#yg .lvrow button{text-align:left;font-size:14px;padding:6px 8px;line-height:1.35;position:relative}\n#yg .lvrow button.on{background:#ffe9a8;border-color:#b07a10}\n#yg .lvrow button:disabled.on{opacity:1}\n.lvrow small{color:var(--mute)}.lvrow em{display:block;font-style:normal;color:#8a5a00;font-weight:bold;font-size:12px}\n", MARKUP="<div id=\"wrap\">\n  <canvas id=\"cv\" width=\"960\" height=\"540\"></canvas>\n  <div id=\"ui\"></div>\n<div class=\"pad\" id=\"padL\" hidden><button data-k=\"L\">◀</button><button data-k=\"R\">▶</button></div>\n  <div class=\"pad\" id=\"padA\" hidden></div>\n  <div class=\"pad\" id=\"padR\" hidden><button data-k=\"U\" style=\"font-size:14px\">▲ 登る</button><button data-k=\"S\" style=\"font-size:14px\">ダッシュ</button><button data-a=\"JUMP\" style=\"width:88px;height:88px;font-size:15px\">ジャンプ</button><button data-a=\"BAG\" style=\"font-size:13px\">リュック</button></div>\n</div>";
+var CSS="#yg{--bg:#1d2733;--fg:#1b1f24;--panel:#fbfaf6;--line:#c9c3b4;--accent:#c8541e;--ok:#2f7a4b;--ng:#b3261e;--mute:#5d6672;color-scheme:light}\n#yg,#yg *{box-sizing:border-box}\n#yg [hidden]{display:none!important}\n#yg{color:var(--fg);font-family:\"BIZ UDPGothic\",\"BIZ UDPゴシック\",sans-serif;width:100%;height:100%;display:flex;align-items:center;justify-content:center}\n#wrap{position:relative;width:min(100%,177.7vh);max-width:1280px;aspect-ratio:16/9;overflow:hidden;background:#9cc3de}\n#yg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:2%}\n.card{background:var(--panel);border:2px solid #333;border-radius:10px;padding:18px 22px;max-width:760px;width:100%;max-height:96%;overflow:auto;box-shadow:0 6px 24px #0006}\n#yg h1,#yg h2,#yg h3{margin:0 0 10px;text-wrap:balance}\n#yg h1{font-size:26px}#yg h2{font-size:21px}#yg h3{font-size:16px;margin-top:12px}\n#yg p{margin:6px 0;line-height:1.6}\n#yg button{font-family:inherit;font-size:16px;padding:9px 16px;border-radius:8px;border:2px solid #333;background:#fff;cursor:pointer;color:#1b1f24}\n#yg button:hover:not(:disabled){background:#f1e6d8}\n#yg button:disabled{opacity:.45;cursor:default}\n#yg button.main{background:var(--accent);color:#fff;border-color:#7a3110}\n.mt{display:flex;flex-direction:column;gap:8px;margin:10px 0}\n.mt .m{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}\n.mt .m .n{flex:1;min-width:0}.mt .m small{color:var(--mute)}\n.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}\n.q{font-size:20px;line-height:1.55;margin:4px 0 12px}\n.ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.ch button{font-size:18px;text-align:left;padding:12px 14px;min-height:56px}\n.ch button.gone{visibility:hidden}\n.ch button.ok{background:#dcefe2;border-color:var(--ok)}\n.ch button.ng{background:#f6dcda;border-color:var(--ng)}\n.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:8px 0}\n.bar i{display:block;height:100%;background:var(--accent)}\n.note{border-left:6px solid #333;background:#f3efe6;padding:10px 12px;margin:10px 0;line-height:1.6}\n.ic{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}\n.ic button{padding:6px;display:flex;justify-content:center}\n.ic button.on,.ph button.on{outline:3px solid var(--accent);background:#fff2e6}\n.ph{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n.ph button{font-size:14px;text-align:left;padding:7px 10px}\n.tag{display:inline-block;font-size:12px;border:1px solid #333;border-radius:4px;padding:1px 6px;margin-right:6px}\n.toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:#fbfaf6ee;border:2px solid #333;border-radius:10px;padding:10px 16px;font-size:17px;max-width:80%;text-align:center;pointer-events:none}\n.pad{position:absolute;bottom:3%;display:flex;gap:10px}\n.pad button{width:72px;height:72px;border-radius:50%;font-size:15px;padding:0;line-height:1.2;opacity:.82;touch-action:none;user-select:none;-webkit-user-select:none}\n#padL{left:3%}#padR{right:3%}#padA{left:50%;transform:translateX(-50%);bottom:3%}#padA button{width:60px;height:60px;font-size:14px}\n.small{font-size:13px;color:var(--mute)}\n#yg table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}\ntable.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}\n@media (max-width:700px){.ch{grid-template-columns:1fr}.ch button{font-size:16px;min-height:44px}.q{font-size:17px}.card{padding:12px}h1{font-size:20px}.ph{grid-template-columns:1fr}}\n.ov.top{align-items:flex-start;padding-top:1.2%}\n.qcard{max-width:820px;padding:12px 18px}\n.qcard .q{font-size:19px;margin:2px 0 8px}\n.qcard .ch button{min-height:46px;padding:8px 12px;font-size:17px}\n/* みんなで登る */\n.vsl{display:flex;flex-direction:column;gap:6px;margin:8px 0}\n.vsr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}\n.vsr img{width:40px;height:48px;flex:none}\n.vsr .vsn{flex:1;min-width:0;line-height:1.35}.vsr small{color:var(--mute)}\n.vsb{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:bold;font-size:14px;flex:none}\n.vsh{position:absolute;right:7%;top:37%;width:min(34%,330px);display:flex;flex-direction:column;gap:8px}\n.vshc{background:#fbfaf6f2;border:2px solid #333;border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px #0005}\n.vshc p{margin:4px 0!important;font-size:14px}\n.vshb{display:flex;flex-direction:column;gap:5px}\n#yg .vshb button{font-size:14px;padding:6px 10px;text-align:left}\n#yg .ch button.cut{text-decoration:line-through;opacity:.3}\n.vsq{color:#2f6a3a!important;font-weight:bold}\n/* 出発前の準備 */\n#yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}\n.prep{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}\n@media (max-width:760px){.prep{grid-template-columns:1fr}}\n.prep h3{margin:4px 0 6px}\n.fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\n.fc li{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.45;border-bottom:1px solid var(--line);padding:3px 0}\n.fc li img{width:30px;height:30px;object-fit:contain;flex:none}.fc .dot{width:30px;flex:none}\n.fc li.warn{background:#fde8e1;border-radius:6px}\n.pw{display:flex;align-items:center;gap:10px}.pbar{flex:1;height:14px;border:1.5px solid #666;border-radius:4px;overflow:hidden;background:#fff}.pbar i{display:block;height:100%}\n.gear{display:grid;grid-template-columns:1fr 1fr;gap:6px}\n#yg .gear button{display:flex;gap:6px;align-items:center;text-align:left;font-size:14px;padding:5px 8px;line-height:1.35}\n#yg .gear button.on{background:#ffe9a8;border-color:#b07a10}\n.gear img{width:34px;height:34px;object-fit:contain;flex:none}.gear small{color:var(--mute)}.gear em{font-style:normal;color:#8a5a00;font-weight:bold}\n.gear .food{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:5px 8px}\n#yg .gear .food button{padding:2px 14px;font-size:18px}.gear .fn{font-size:20px;min-width:1.5em;text-align:center}\n.warnp{color:#b3261e;font-weight:bold}\n.vsready{color:#2f7a4b;font-weight:bold}\n/* 山のレベルをえらぶ */\n.lvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}\n@media (max-width:760px){.lvrow{grid-template-columns:1fr 1fr}}\n#yg .lvrow button{text-align:left;font-size:14px;padding:6px 8px;line-height:1.35;position:relative}\n#yg .lvrow button.on{background:#ffe9a8;border-color:#b07a10}\n#yg .lvrow button:disabled.on{opacity:1}\n.lvrow small{color:var(--mute)}.lvrow em{display:block;font-style:normal;color:#8a5a00;font-weight:bold;font-size:12px}\n", MARKUP="<div id=\"wrap\">\n  <canvas id=\"cv\" width=\"960\" height=\"540\"></canvas>\n  <div id=\"ui\"></div>\n<div class=\"pad\" id=\"padL\" hidden><button data-k=\"L\">◀</button><button data-k=\"R\">▶</button></div>\n  <div class=\"pad\" id=\"padA\" hidden></div>\n  <div class=\"pad\" id=\"padR\" hidden><button data-t=\"LH\" style=\"font-size:14px\">左手<br>F</button><button data-t=\"RH\" style=\"font-size:14px\">右手<br>J</button><button data-k=\"S\" style=\"font-size:14px\">ダッシュ</button><button data-a=\"JUMP\" style=\"width:88px;height:88px;font-size:15px\">ジャンプ</button><button data-a=\"BAG\" style=\"font-size:13px\">リュック</button></div>\n</div>";
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 if(!document.querySelector('link[href*="BIZ+UDPGothic"]')){var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap';document.head.appendChild(lk)}
 var host=document.getElementById('game')||document.body;var root=document.createElement('div');root.id='yg';root.innerHTML=MARKUP;host.appendChild(root);
@@ -211,8 +211,8 @@ function showSelect(){
     <div class="row"><button id="prac">練習の山（操作をためす・2分ほど）</button><span class="small">${(()=>{try{return localStorage.getItem('trailPracticed')}catch(e){return 1}})()?'問題は出ません。記録も残りません。':'はじめての人は、ここから始めます。問題は出ません。'}</span></div>${R.firebase?'':'<div class="row"><span class="small">「みんなで登る」（2〜4人の対戦）は、ソーシャルトレイルの設定に Firebase のアドレスが入ると使えます。</span></div>'}
     <h3>操作</h3>
     <p class="small">← →：歩く　スペース：ジャンプ　Shift（押しながら歩く）：ダッシュ（スタミナが減る）　リュック（I）：道具を出す・しまう（1〜8）　1〜4：答えを選ぶ　M：音を出す・消す<br>
-    岩壁：↑ を押し続けると、手と足を順番にのばして登ります（タッチ画面は「▲ 登る」）。強い風のときに手をのばすと手がはずれやすいので、↑ をはなして待ちます。<br>
-    一枚岩：ロープを手に持って近づくと、ロープを張ります。↑ を押し続けると、ロープをたぐって登ります。<br>
+    岩壁：F（左手）と J（右手）を交互に押すと、手がかりへ手をのばして登ります。リズムよく交互に押すほど速く登れます。手が動き終わる前に押しすぎると、手をはなしてしまいます（三点支持）。強い風のときは、手をのばさずに待ちます。<br>
+    一枚岩：ロープを手に持って近づくと、ロープを張ります。F・J を交互にリズムよく押して、たぐって登ります。ロープが大きくゆれている間は待ちます。<br>
     道具：アイゼン＝凍った斜面　酸素ボンベ＝空気がうすい所　ピッケル＝雪ですべっても止まれる　ストック＝坂でつかれにくい　ヘッドランプ＝日ぐれ　雨具＝雨や雪で体が冷えない　食料＝歩きながら食べてスタミナをもどす（数に限りがある）<br>
     道をふみはずしたり、転んだり、浮き石をつかんだり、強い風の中で手をのばしたりすると、問題が出ます。正しく答えると命拾いします。落石・雪崩・落雷では、かならず問題が出ます。山の形は、登るたびに変わります。<br>
     山小屋：入り口の前で止まると入れます。正しく答えると、食料・お守りなどを1つもらえます。手前の看板に近づくと、山の知識が書いてあります。<br>
@@ -505,7 +505,7 @@ const ITEMS=[
  {k:'rain',name:'雨具',kg:0.5,slot:'rain',desc:'雨や雪で体が冷えない'},
  {k:'food',name:'食料',kg:0.5,slot:'food',desc:'歩きながら食べる行動食。スタミナが40もどる'}];
 let LV=LEVELS[0],C=null,E1=null,E2=null,CH=null,cam={x:0,y:0},T=0;
-const WIND={t:0,v:0},KEY={L:0,R:0,S:0,U:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
+const WIND={t:0,v:0},KEY={L:0,R:0,S:0};let jumpQ=0,foodQ=0,usedKeys=0,hover=null,shownHint={},toastT=0;
 const PL={},WL={};const PH=64,PS=PH/120;
 /* ---- アバター（見本Aの部品） ---- */
 const RIG={front:null,back:null,pivot:null};let RIGD=null,RC={arm:'#e2b934',leg:'#3b4650',boot:'#5a3b25'};
@@ -714,6 +714,16 @@ function windForce(){const f=WIND.v*.00011;for(const b of [CH.torso,CH.armL,CH.a
 
 /* ---- 岩壁（手がかりを、手でつかむ） ---- */
 const LIMBS=['LH','RH'],KEYL={LH:'F',RH:'J'},NAME={LH:'左手',RH:'右手'},SPAN={y:40,x:46};
+// 岩壁・ロープのテンポ：early＝手の動きがここまで進む前に反対の手を押すと、手をはなしてしまう（三点支持のミス）。それより後に押すと、終わってすぐ次の手を出す（先に押しておける）
+// win＝手の動きが終わってから、この秒数のうちに反対の手を押すと「リズム」が続く　k・max＝リズム1つで手の動きが何割速くなるかと、その上限
+const CLIMB={early:.2,win:.45,k:.09,max:5,sway:1.25};   // sway＝ロープがこれより速くゆれているときにたぐると、手がはずれる
+// F・J（左手・右手）を押した
+function handPress(l){if(!S)return;
+  if(S.mode==='climb'){const cl=S.cl;usedKeys=1;if(cl.mv){if(cl.mv.t>=CLIMB.early||cl.next){if(!cl.next)cl.next=l;return}cmd(l,null);return}climbGo(l)}
+  else if(S.mode==='rope'){const r=S.rp;if(r.mv){if(!r.next)r.next=l;return}ropeGo(l)}}
+function tempo(o,l){const alt=o.lastL&&o.lastL!==l,gap=S.t-(o.endT==null?-9:o.endT);o.combo=alt&&gap<CLIMB.win?Math.min(CLIMB.max,(o.combo||0)+1):0;o.lastL=l;if(o.combo>=2)S.rhythm={n:o.combo,t:S.t}}
+function climbGo(l){const cl=S.cl;tempo(cl,l);cmd(l,keyTarget(l))}
+function ropeGo(l){const r=S.rp;if(l!==r.last)tempo(r,l);else r.combo=0;ropePull(l)}
 function okPair(a,b){if(!a||!b)return true;const dy=Math.abs(a.y-b.y),dx=b.x-a.x;return dy<=SPAN.y&&dx>=-14&&dx<=SPAN.x}
 function occupied(h){return S.cl&&LIMBS.some(l=>S.cl.H[l]===h)}
 function canMove(l,h){const cl=S.cl;if(!cl||h.gone||occupied(h)||(h.snow&&!h.seen))return false;const o=cl.H[l==='LH'?'RH':'LH'];
@@ -740,10 +750,8 @@ function cmd(l,h){const cl=S.cl;if(!cl||S.mode!=='climb')return;
   if(!h){toast(NAME[l]+'（'+KEYL[l]+'）の届く手がかりがありません。もう片方の手を先に上げます。',2);return}
   if(!canMove(l,h)){toast('そこには届きません。もう片方の手を先に上げます。',2);return}
   const wv=Math.abs(WIND.v);const hp=handPt(l);if(CH.grab[l]){Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=null}
-  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('climb')}
+  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1)*(1-CLIMB.k*(cl.combo||0)),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('climb')}
 function climbCtl(dt){const cl=S.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.reach*dt);cl.idle+=dt;
-  // ↑ を押し続けると、いちばん登りやすい手がかりへ、手を順番にのばす（強い風のときに押していると、手がはずれやすい）
-  if(KEY.U&&!cl.mv&&cl.idle>.08){const m=bestMove();if(m){usedKeys=1;cmd(m.l,m.h)}}
   for(const h of w.holds)if(h.snow&&!h.seen&&Math.hypot(h.x-CH.torso.position.x,h.y-CH.torso.position.y)<72)h.seen=true;
   if(S.stam<=0){cl.slipT+=dt;if(cl.slipT>1&&Math.random()<.12*dt){cl.slipT=0;miss('tired','力がつきて、手がすべりました。');dropWall();return}}
   if(cl.mv){const m=cl.mv;m.t+=dt/m.dur;
@@ -753,13 +761,14 @@ function climbCtl(dt){const cl=S.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.r
       // 手がかりをつかみ、体を引き上げる
       CH.grab[m.l]=grabC(m.l,m.to,m.d0*.6)}
     if(m.reach&&CH.grab[m.l])CH.grab[m.l].length=Math.max(0,CH.grab[m.l].length-dt*90);
-    if(m.t>=1){cl.mv=null;
+    if(m.t>=1){cl.mv=null;cl.endT=S.t;
       if(m.to.loose){m.to.gone=true;crumble(m.to);Composite.remove(E1.world,CH.grab[m.l]);CH.grab[m.l]=null;useSt(4);
         miss('loose','つかんだ石がくずれました（浮き石）。<br>ひびの入った石は、つかまないようにします。');
         setTimeout(()=>{if(S&&S.cl===cl&&!CH.grab[m.l])CH.grab[m.l]=grabC(m.l,cl.H[m.l],10)},700)}
       else cl.H[m.l]=m.to;
       setFoot((cl.H.LH.x+cl.H.RH.x)/2,(cl.H.LH.y+cl.H.RH.y)/2+64);
-      if(cl.H.LH.y<=w.top+30&&cl.H.RH.y<=w.top+30)mantle(w)}}}
+      if(cl.H.LH.y<=w.top+30&&cl.H.RH.y<=w.top+30){mantle(w);return}
+      if(cl.next){const n=cl.next;cl.next=null;climbGo(n)}}}}
 function dropWall(){releaseAll();const w=S.cl?S.cl.w:S.rp.w;S.cl=null;if(S.rp){Composite.remove(E1.world,S.rp.comp);S.rp=null}S.mode='walk';const p=C.plats.find(q=>q.wall===w.id);S.plat=p.id;setChar(X1(p)-30,surf(p,X1(p)-30))}
 function mantle(w){releaseAll();S.mode='mant';S.mant={t:0,w,from:{x:CH.base.position.x,y:feetY()}}}
 /* ---- 縁につかまる（穴に落ちかけたとき・道のはしから足をふみはずしたとき）
@@ -792,14 +801,12 @@ function startRope(w){const ax=w.bx+14,ay=w.top-2,n=Math.ceil((w.by-w.top)/9);co
   if(!S.toldRope2){S.toldRope2=1;toast('ロープを岩に固定しました。左手（F）と右手（J）を交互に押して、ロープをたぐって登ります。<br>クリック（タップ）でも登れます。ロープが大きくゆれている間は待ちます。',4.2)}}
 function ropePull(l){const r=S.rp;if(!r||r.mv)return;
   if(l===r.last){r.last=null;for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+2);regrab(k)}useSt(2);toast('同じ手を続けて動かすと、すべり落ちます。左右の手を交互に動かします。',1.8);return}
-  const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv>.9){for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+3);regrab(k)}r.last=null;
+  const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv>CLIMB.sway+.15*(r.combo||0)){for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+3);regrab(k)}r.last=null;
     miss('swing','ロープが大きくゆれている間に手をはなしました。ゆれがおさまってから、たぐります。');return}
-  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2);r.mv={l,t:0};regrab(l,5);useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('rope');
+  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2-((r.combo||0)>=3?1:0));r.mv={l,t:0};regrab(l,5);useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('rope');
   if(Math.max(r.on.LH,r.on.RH)<=1)mantle(r.w)}
 function regrab(l,len){const r=S.rp;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=Constraint.create({bodyA:r.segs[r.on[l]],bodyB:l==='LH'?CH.armL:CH.armR,pointB:{x:0,y:8},length:len||2,stiffness:.6});Composite.add(E1.world,CH.grab[l])}
-function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);
-  // ↑ を押し続けると、左右の手で交互にたぐる（ロープのゆれがおさまるのを待ってから）
-  r.uT=(r.uT||0)+dt;if(KEY.U&&!r.mv&&r.uT>.38){const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv<.6){r.uT=0;ropePull(r.last==='LH'?'RH':'LH')}}if(r.mv){r.mv.t+=dt/.25;if(CH.grab[r.mv.l])CH.grab[r.mv.l].length=Math.max(2,CH.grab[r.mv.l].length-dt*20);if(r.mv.t>=1)r.mv=null}
+function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/(.25*(1-CLIMB.k*(r.combo||0)));if(CH.grab[r.mv.l])CH.grab[r.mv.l].length=Math.max(2,CH.grab[r.mv.l].length-dt*20);if(r.mv.t>=1){r.mv=null;r.endT=S.t;if(r.next){const n=r.next;r.next=null;ropeGo(n)}}}
   if(S.stam<=0&&Math.random()<.1*dt){miss('tired','力がつきて、ロープから手がすべりました。');dropWall()}}
 
 /* ---- 道具 ---- */
@@ -1253,12 +1260,17 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
     G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
-  if(S.mode==='climb'&&sw>.72)msg='強い風です。↑ をはなして、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
-  else if(S.mode==='climb')msg='↑ を押し続けると登ります（強い風のときは、はなして待つ）';else if(S.mode==='rope')msg='↑ を押し続けると、ロープをたぐって登ります';
+  if(S.mode==='climb'&&sw>.72)msg='強い風です。手をのばさずに、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
+  else if(S.mode==='climb')msg='F（左手）と J（右手）を交互に、リズムよく押して登ります';else if(S.mode==='rope')msg='F（左手）と J（右手）を交互に、リズムよく押してたぐります';
   else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
   else if(S.dizzy)msg='めまいがしています。リュック（I）から酸素ボンベを出して使います。';else if(S.eat)msg='行動食を食べています。';
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+36;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(LW/2-w2/2,LH-58,w2,40,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();G.fillStyle='#1d232b';G.fillText(msg,LW/2-w2/2+18,LH-31)}
+  // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
+  if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-118;
+    for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;G.fillStyle=on?'#ffd25a':'rgba(247,244,238,.9)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(x,cy,52,44,8);G.fill();G.stroke();
+      G.fillStyle='#1d232b';G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
+    const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.fillStyle='#c8541e';G.font='bold 20px "BIZ UDPGothic"';G.fillText(`リズム ×${o.combo}`,LW/2,cy-10);G.globalAlpha=1}G.textAlign='left'}
   const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(247,244,238,.85)';G.fillRect(mx-6,top,12,bot-top);G.fillStyle='#d9542b';G.beginPath();G.arc(mx,bot-(bot-top)*f,8,0,7);G.fill();G.fillStyle='#1d232b';G.font='bold 13px "BIZ UDPGothic"';G.fillText('山頂',mx-14,top-8)}
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(!S.bag)return;G.setTransform(KS,0,0,KS,0,0);const B=BAG;G.fillStyle='rgba(247,244,238,.97)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(B.x,B.y,B.w,48+ITEMS.length*B.rh,12);G.fill();G.stroke();
@@ -1717,7 +1729,7 @@ function setupHuts(){const s=S,hs=C.huts||[];const n=Math.min(hs.length,Math.max
 function boardText(b){const s=S;if(!s)return'';
   if(b.k==='hut'){const h=(C.huts||[])[b.hut];return h&&h.q?h.q.note:''}
   const q=s.qs[s.qi];return q?q.note:'この先も、足もとと天気に気をつけて進みます。'}
-function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=KEY.U=0;s.bag=false;
+function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=0;s.bag=false;
   HQ={h,q:h.q,stage:'ask',left:R.timeLimit,done:false};
   ui.innerHTML=`<div class="ov"><div class="card">
     <h2>山小屋</h2>
@@ -1837,7 +1849,7 @@ function askPractice(go){if(lsGet(PRACKEY)){go();return}
   $('#gopr').onclick=startPractice;$('#nopr').onclick=()=>{lsSet(PRACKEY,'skip');go()}}
 /* ---- 練習の山 ---- */
 const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','I でリュックを開き、ストックを手に持つ'],
-  ['wall','岩壁を、↑ を押し続けて登る'],['rope','リュックからロープを出して、一枚岩を ↑ で登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
+  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','リュックからロープを出して、一枚岩を F・J でたぐって登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
 async function startPractice(){vsQuit();await (window.__yamaLibs||Promise.resolve());
   const mtn={name:'練習の山',unitId:'',level:PRACTICE.lv};
   if(!beginClimb(mtn,[],[],PRACTICE.seed,{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
@@ -1869,7 +1881,7 @@ function practiceQuit(){if(!S||!S.practice)return;stopLoop();hidePads();S=null;s
 addEventListener('keydown',e=>{if(e.code==='Escape'&&S&&S.practice&&S.state!=='done'){e.preventDefault();practiceQuit()}});
 
 /* ===== 入力・はじめと終わり ===== */
-const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S',ArrowUp:'U'};
+const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S'};
 // 音：最初に押したときに鳴らせるようにする。M で、音のあり・なし
 addEventListener('pointerdown',()=>sndInit(),true);
 addEventListener('keydown',e=>{sndInit();if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){sndToggle();e.preventDefault()}},true);
@@ -1878,17 +1890,17 @@ addEventListener('keydown',e=>{if(!canControl())return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat&&S.mode==='walk')jumpQ=1}
   if(e.code==='KeyI'){if(S.mode==='walk')S.bag=!S.bag;else toast('リュックは、道に立っているときに開けます。',1.8)}
   const d=/^(Digit|Numpad)([1-8])$/.exec(e.code);if(d&&S.bag){useItem(ITEMS[+d[2]-1].k);e.preventDefault()}
-  const lm={KeyF:'LH',KeyJ:'RH'}[e.code];if(lm&&!e.repeat){if(S.mode==='climb'){usedKeys=1;e.preventDefault();cmd(lm,S.cl.mv?null:keyTarget(lm))}else if(S.mode==='rope'){e.preventDefault();ropePull(lm)}}});
-addEventListener('keyup',e=>{if(KM[e.code])KEY[KM[e.code]]=0});addEventListener('blur',()=>{KEY.L=KEY.R=KEY.S=KEY.U=0});
+  const lm={KeyF:'LH',KeyJ:'RH'}[e.code];if(lm&&!e.repeat&&(S.mode==='climb'||S.mode==='rope')){e.preventDefault();handPress(lm)}});
+addEventListener('keyup',e=>{if(KM[e.code])KEY[KM[e.code]]=0});addEventListener('blur',()=>{KEY.L=KEY.R=KEY.S=0});
 document.querySelectorAll('#pad [data-k],.pad [data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();KEY[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{KEY[k]=0;b.classList.remove('on')};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 document.querySelectorAll('[data-t],[data-a]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(!canControl())return;const t=b.dataset.t||{JUMP:'J',BAG:'BAG'}[b.dataset.a];
-  if(t==='J'&&S.mode==='walk')jumpQ=1;if(t==='BAG'){if(S.mode==='walk')S.bag=!S.bag;else toast('リュックは、道に立っているときに開けます。',1.8)}}));
+  if(t==='LH'||t==='RH'){handPress(t);return}if(t==='J'&&S.mode==='walk')jumpQ=1;if(t==='BAG'){if(S.mode==='walk')S.bag=!S.bag;else toast('リュックは、道に立っているときに開けます。',1.8)}}));
 function toWorld(e){const r=cv.getBoundingClientRect();return{sx:(e.clientX-r.left)*LW/r.width,sy:(e.clientY-r.top)*LH/r.height,x:(e.clientX-r.left)*LW/r.width/Z+cam.x,y:(e.clientY-r.top)*LH/r.height/Z+cam.y}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!S){hover=null;return}hover=toWorld(e)});cv.addEventListener('pointerleave',()=>hover=null);
 cv.addEventListener('pointerdown',e=>{if(!canControl())return;const p=toWorld(e);
   if(S.bag){const B=BAG,i=Math.floor((p.sy-B.y-44)/B.rh);if(p.sx>B.x&&p.sx<B.x+B.w&&i>=0&&i<ITEMS.length){useItem(ITEMS[i].k);e.preventDefault();return}S.bag=false;return}
-  if(S.mode==='rope'){e.preventDefault();ropePull(S.rp.last==='LH'?'RH':'LH');return}
+  if(S.mode==='rope'){e.preventDefault();handPress(S.rp.last==='LH'?'RH':'LH');return}
   const rad=e.pointerType==='touch'?22:15;let w=S.cl?S.cl.w:null;
   if(!w&&S.mode==='walk'){const pl=PL[S.plat];if(pl.wall&&X1(pl)-CH.base.position.x<70&&!WL[pl.wall].rope)w=WL[pl.wall]}if(!w)return;
   let best=null,bd=rad;for(const h of w.holds){if(h.gone)continue;const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<bd){bd=d;best=h}}if(!best)return;e.preventDefault();

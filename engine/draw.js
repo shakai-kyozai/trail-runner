@@ -268,12 +268,17 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
     G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
-  if(S.mode==='climb'&&sw>.72)msg='強い風です。↑ をはなして、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
-  else if(S.mode==='climb')msg='↑ を押し続けると登ります（強い風のときは、はなして待つ）';else if(S.mode==='rope')msg='↑ を押し続けると、ロープをたぐって登ります';
+  if(S.mode==='climb'&&sw>.72)msg='強い風です。手をのばさずに、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
+  else if(S.mode==='climb')msg='F（左手）と J（右手）を交互に、リズムよく押して登ります';else if(S.mode==='rope')msg='F（左手）と J（右手）を交互に、リズムよく押してたぐります';
   else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
   else if(S.dizzy)msg='めまいがしています。リュック（I）から酸素ボンベを出して使います。';else if(S.eat)msg='行動食を食べています。';
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+36;G.fillStyle='rgba(247,244,238,.93)';G.beginPath();G.roundRect(LW/2-w2/2,LH-58,w2,40,10);G.fill();G.strokeStyle='#3a3f46';G.lineWidth=2;G.stroke();G.fillStyle='#1d232b';G.fillText(msg,LW/2-w2/2+18,LH-31)}
+  // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
+  if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-118;
+    for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;G.fillStyle=on?'#ffd25a':'rgba(247,244,238,.9)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(x,cy,52,44,8);G.fill();G.stroke();
+      G.fillStyle='#1d232b';G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
+    const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.fillStyle='#c8541e';G.font='bold 20px "BIZ UDPGothic"';G.fillText(`リズム ×${o.combo}`,LW/2,cy-10);G.globalAlpha=1}G.textAlign='left'}
   const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(247,244,238,.85)';G.fillRect(mx-6,top,12,bot-top);G.fillStyle='#d9542b';G.beginPath();G.arc(mx,bot-(bot-top)*f,8,0,7);G.fill();G.fillStyle='#1d232b';G.font='bold 13px "BIZ UDPGothic"';G.fillText('山頂',mx-14,top-8)}
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(!S.bag)return;G.setTransform(KS,0,0,KS,0,0);const B=BAG;G.fillStyle='rgba(247,244,238,.97)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(B.x,B.y,B.w,48+ITEMS.length*B.rh,12);G.fill();G.stroke();

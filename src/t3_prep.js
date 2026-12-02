@@ -67,7 +67,7 @@ function askPractice(go){if(lsGet(PRACKEY)){go();return}
   $('#gopr').onclick=startPractice;$('#nopr').onclick=()=>{lsSet(PRACKEY,'skip');go()}}
 /* ---- 練習の山 ---- */
 const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','I でリュックを開き、ストックを手に持つ'],
-  ['wall','岩壁を、↑ を押し続けて登る'],['rope','リュックからロープを出して、一枚岩を ↑ で登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
+  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','リュックからロープを出して、一枚岩を F・J でたぐって登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
 async function startPractice(){vsQuit();await (window.__yamaLibs||Promise.resolve());
   const mtn={name:'練習の山',unitId:'',level:PRACTICE.lv};
   if(!beginClimb(mtn,[],[],PRACTICE.seed,{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
