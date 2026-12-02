@@ -1,0 +1,96 @@
+/* ===== トレイルランナー：物理で登る山を、ソーシャルトレイルの山（単元）・問題・標識・お守り・結果とつなぐ ===== */
+const KS=VW/1280;
+for(const L of LEVELS){if(!TUNE.level[L.n])TUNE.level[L.n]={};TUNE.level[L.n].name=L.name}
+// このゲームで使う危険（TUNE.ev にないものを足し、ことばを合わせる）
+Object.assign(TUNE.ev,{
+  gap:{name:'岩のすき間',pre:.5,death:'drop',lead:'足をふみはずしました！',ok:'岩のふちにしがみついて、はい上がりました。',head:'正しく答えると、岩のふちにしがみつけます。'},
+  threepoint:{name:'岩壁',pre:.45,death:'drop',lead:'両手が岩からはなれました！',ok:'足でふんばり、手がかりをつかみ直しました。',head:'正しく答えると、手がかりをつかみ直せます。'},
+  windhand:{name:'岩壁の突風',pre:.45,death:'blown',lead:'突風にあおられて、手がはずれました！',ok:'もう一度、手がかりをつかみました。',head:'正しく答えると、手がかりをつかみ直せます。'},
+  tired:{name:'力つき',pre:.45,death:'drop',lead:'力がつきて、手がすべりました！',ok:'最後の力で、手がかりをつかみ直しました。',head:'正しく答えると、手がかりをつかみ直せます。'},
+  rainslip:{name:'ぬれた道',pre:.5,death:'slide',lead:'ぬれた岩で足をすべらせました！',ok:'ふみとどまりました。',head:'正しく答えると、ふみとどまれます。'},
+  snowslip:{name:'雪の斜面',pre:.5,death:'slide',lead:'雪で足をすべらせました！',ok:'ピッケルがなくても、なんとか止まれました。',head:'正しく答えると、止まれます。'},
+  iceslip:{name:'凍った斜面',pre:.5,death:'slide',lead:'凍った斜面ですべりました！',ok:'岩にしがみついて止まりました。',head:'正しく答えると、止まれます。'},
+  edge:{name:'踏みはずし',pre:.5,death:'drop',lead:'道のはしから足をふみはずし、縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると手がはなれます。'},
+  fallover:{name:'転倒',pre:.5,death:'slide',lead:'バランスをくずして、たおれました！',ok:'すぐに起き上がりました。',head:'正しく答えると、起き上がれます。'}});
+TUNE.ev.blow.ok='姿勢を低くして、風にたえました。';TUNE.ev.lightning.ok='姿勢を低くして、雷をやりすごしました。';TUNE.ev.slip.ok='ピッケルを雪に突きさして止まりました。';
+TUNE.ev.gap=Object.assign({},TUNE.ev.gap,{lead:'穴に落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると穴の底へ落ちます。'});
+TUNE.ev.crevasse=Object.assign({},TUNE.ev.crevasse,{lead:'クレバスに落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえるとクレバスの底へ落ちます。'});TUNE.ev.loose.ok='となりの手がかりにつかまりました。';
+if(!TUNE.ev.hypoxia)TUNE.ev.hypoxia={name:'空気がうすい',pre:.5,death:'slide',lead:'息が苦しくなって、たおれそうです！',ok:'深く息をして、持ちなおしました。',head:'正しく答えると、持ちなおせます。'};
+let BACK=null;
+async function makeRig(rig){await loadRig(rig)}
+function canControl(){return !!S&&S.state==='run'&&!S.dead}
+function drawIdle(){drawBackdrop()}
+function drawBackdrop(){g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#7fb0d6');gr.addColorStop(1,'#d9e8f0');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
+  g.fillStyle='#b5c9d6';g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=40)g.lineTo(x,330-90*Math.sin(x/170)-40*Math.sin(x/53));g.lineTo(VW,VH);g.fill()}
+// 写真の背景（あれば使う）。登るほど、遠くの山なみが下に沈んで見える
+function drawBg(){loadBg();g.setTransform(1,0,0,1,0,0);
+  if(BG.imgs.sky&&BG.imgs.far&&BG.imgs.mid){g.drawImage(BG.imgs.sky,0,0,VW,VH);const alt=Math.max(0,-(cam.y+200));
+    ['far','mid','near'].forEach((n,i)=>{const c=BG.imgs[n];if(!c)return;const L=BGL[n],info=(BGINFO[n]||{sky:150});
+      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.26][i]*KS,ox=-(((cam.x*KS*L.pf*2)%c.width)+c.width)%c.width;for(let x=ox;x<VW;x+=c.width)g.drawImage(c,x,y)});return}
+  g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
+/* ---- 道のり（標識の位置は、ふもとから山頂までを 0〜10000 で記録する） ---- */
+function posAt(rx){rx=Math.max(0,Math.min(ROUTE_LEN-1,rx));const L=C.legs;for(let i=0;i<L.length;i++){const l=L[i];if(rx<=l.s+l.len){
+  if(l.p)return{plat:l.p,x:l.a+Math.sign(l.b-l.a)*(rx-l.s)};const pv=L[i-1];return{plat:pv.p,x:pv.b-Math.sign(pv.b-pv.a)*30}}}return{plat:C.plats[0].id,x:100}}
+// 先に滑落した登山者の亡きがら（標識の位置に置く）。足りない分は、名前のわからない亡きがらを置く
+function placeRem(marks){const list=[];
+  marks.forEach(m=>{const p=posAt((Number(m.x)||0)/10000*ROUTE_LEN);let x=p.x;list.filter(r=>r.plat===p.plat).forEach(r=>{if(Math.abs(r.x-x)<30)x+=34});
+    x=Math.max(X0(PL[p.plat])+20,Math.min(X1(PL[p.plat])-20,x));const r={plat:p.plat,x,mark:m,taken:false,img:null};list.push(r);grayAvatar(m.avatarSvg||avatarFromNums(m.avatar||{}),c=>r.img=c)});
+  const need=Math.max(0,(R.charms||0)-list.length);
+  for(let i=0;i<need;i++){const p=posAt(ROUTE_LEN*(.28+.22*i));const r={plat:p.plat,x:p.x,mark:{id:null,icon:-1,phraseId:null,hazard:''},taken:false,img:null};list.push(r);grayAvatar(avatarFromNums({wear:i,pack:i,hat:i}),c=>r.img=c)}
+  return list}
+function onWalk(){const x=CH.base.position.x;for(const r of S.rem){if(r.taken||r.plat!==S.plat||Math.abs(x-r.x)>16)continue;
+  if(S.charm){if(!r.warned){r.warned=1;toast('お守りはもう持っています（持てるのは1つまで）。')}continue}
+  r.taken=true;S.charm=r.mark;const ph=phrase(r.mark.phraseId);
+  toast(r.mark.id?`お守りを受け取りました。<br>「${esc(ph||'')}」${r.mark.hazard?'<br><span class="small">（'+esc(r.mark.hazard)+'で滑落した登山者）</span>':''}`:'名前のわからない登山者の亡きがらから、お守りを受け取りました。',3.2)}}
+function drawRemains(){W();for(const r of S.rem){if(!r.img)continue;const y=surf(PL[r.plat],r.x);
+  g.save();g.translate(r.x,y-3);g.rotate(-Math.PI/2*.92);g.globalAlpha=r.taken?.55:1;g.drawImage(r.img,-60*PS,-50*PS,100*PS,120*PS);g.restore()}}
+function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16px "BIZ UDPGothic",sans-serif';g.textAlign='center';
+  for(const r of S.rem){if(!r.mark.phraseId)continue;const t=phrase(r.mark.phraseId);if(!t)continue;const wy=surf(PL[r.plat],r.x);
+    const x=(r.x-cam.x)*Z,y=(wy-cam.y)*Z;if(x<-100||x>LW+100||y<-60||y>LH+80)continue;
+    const w=g.measureText(t).width+48,h=30;let bx=Math.max(w/2+8,Math.min(LW-w/2-60,x)),by=Math.max(250,Math.min(LH-90,y-70));
+    for(const p of placed){if(Math.abs(p.x-bx)<(p.w+w)/2+4&&Math.abs(p.y-by)<h+4)by=p.y-h-6}placed.push({x:bx,y:by,w});
+    g.strokeStyle='rgba(40,40,40,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(bx,by+h/2);g.lineTo(x,Math.max(by+h/2,y-12));g.stroke();
+    g.fillStyle='rgba(251,250,246,.97)';g.strokeStyle='#333';g.beginPath();g.roundRect(bx-w/2,by-h/2,w,h,8);g.fill();g.stroke();
+    if(r.mark.icon>=0&&ICONIMG[r.mark.icon]&&ICONIMG[r.mark.icon].complete)g.drawImage(ICONIMG[r.mark.icon],bx-w/2+6,by-11,22,22);
+    g.fillStyle='#222';g.fillText(t,bx+12,by+6)}g.textAlign='left'}
+/* ---- 1回の登山 ---- */
+async function startClimb(mtn){
+  ui.innerHTML=`<div class="ov"><div class="card"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
+  let qs,marks;
+  try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
+  catch(e){ui.innerHTML=`<div class="ov"><div class="card"><h2>山に入れませんでした</h2><p>${esc(e&&e.message||e)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  if(qs&&qs.closed){INIT.open={ok:false,msg:qs.msg};showSelect();return}
+  if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
+  startCourse(lv,null,{mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null});
+  S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
+  try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
+  toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">山の形は、登るたびに変わります。リュック（I）に道具が入っています。</span>`,4)}
+/* ---- ミスと問題 ---- */
+// ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
+function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
+  if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
+  toast(big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg,2.8)}
+function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;
+  s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
+function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
+  if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
+  else if(e.phase==='res'&&e.t>=.6){s.ev=null;s.state='run';s.halt=false;toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
+function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
+/* ---- 滑落 ---- */
+function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
+  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);hidePads();if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
+  if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
+function fallTick(dt){engineStep(dt)}
+function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
+function onTimeUp(){fall('time')}
+function onSummit(){summit()}
+/* ---- 1こま ---- */
+function step(dt){const s=S;if(!s)return;
+  if(s.state==='run'){s.halt=false;engineStep(dt)}
+  else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
+  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}}
+addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});
+function showPads(){const t=matchMedia('(any-pointer:coarse)').matches||/pad/.test(location.hash);$('#padL').hidden=$('#padR').hidden=!t}
+function hidePads(){$('#padL').hidden=$('#padR').hidden=true}

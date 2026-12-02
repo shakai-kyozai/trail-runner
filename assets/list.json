@@ -1,0 +1,142 @@
+{
+"fx_lightning": [
+"fx_lightning_1",
+"fx_lightning_2"
+],
+"fx_snow": [
+"fx_snow_1"
+],
+"prop_ice": [
+"prop_ice_1",
+"prop_ice_2",
+"prop_ice_3",
+"prop_ice_4",
+"prop_ice_5",
+"prop_ice_6"
+],
+"icon_rope": [
+"icon_rope_1"
+],
+"icon_rain": [
+"icon_rain_1"
+],
+"icon_lamp": [
+"icon_lamp_1"
+],
+"icon_axe": [
+"icon_axe_1"
+],
+"icon_cramp": [
+"icon_cramp_1"
+],
+"icon_pole": [
+"icon_pole_1"
+],
+"icon_oxy": [
+"icon_oxy_1"
+],
+"icon_food": [
+"icon_food_1"
+],
+"prop_haimatsu": [
+"prop_haimatsu_1",
+"prop_haimatsu_2",
+"prop_haimatsu_3",
+"prop_haimatsu_4"
+],
+"tex_slab": [
+"tex_slab_1"
+],
+"tex_forest": [
+"tex_forest_1"
+],
+"tex_scree": [
+"tex_scree_1"
+],
+"tex_cliff": [
+"tex_cliff_1"
+],
+"tex_rock": [
+"tex_rock_1"
+],
+"tex_snow": [
+"tex_snow_1"
+],
+"prop_step": [
+"prop_step_1",
+"prop_step_2",
+"prop_step_3",
+"prop_step_4"
+],
+"prop_log": [
+"prop_log_1",
+"prop_log_2",
+"prop_log_3",
+"prop_log_4",
+"prop_log_5"
+],
+"prop_boulder": [
+"prop_boulder_1",
+"prop_boulder_2",
+"prop_boulder_3",
+"prop_boulder_4"
+],
+"prop_pine": [
+"prop_pine_1",
+"prop_pine_2",
+"prop_pine_3",
+"prop_pine_4"
+],
+"prop_cairn": [
+"prop_cairn_1",
+"prop_cairn_2",
+"prop_cairn_3",
+"prop_cairn_4",
+"prop_cairn_5",
+"prop_cairn_6",
+"prop_cairn_7",
+"prop_cairn_8"
+],
+"fx_dust": [
+"fx_dust_1",
+"fx_dust_2",
+"fx_dust_3"
+],
+"prop_summit": [
+"prop_summit_1",
+"prop_summit_2",
+"prop_summit_3",
+"prop_summit_4",
+"prop_summit_5"
+],
+"prop_sign": [
+"prop_sign_1",
+"prop_sign_2"
+],
+"fx_clouds": [
+"fx_clouds_1"
+],
+"prop_flora": [
+"prop_flora_1",
+"prop_flora_2",
+"prop_flora_3",
+"prop_flora_4",
+"prop_flora_5",
+"prop_flora_6"
+],
+"prop_pole": [
+"prop_pole_1",
+"prop_pole_2",
+"prop_pole_3"
+],
+"prop_snowrock": [
+"prop_snowrock_1",
+"prop_snowrock_2",
+"prop_snowrock_3",
+"prop_snowrock_4",
+"prop_snowrock_5",
+"prop_snowrock_6",
+"prop_snowrock_7",
+"prop_snowrock_8"
+]
+}

@@ -1,0 +1,356 @@
+<title>トレイルランナー 縦の試しコース</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{--bg:#1c2530;--fg:#f2efe8;--panel:#f7f4ee;--ink:#1d232b;--line:#c9c2b4;--accent:#d9542b;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:'BIZ UDPGothic','BIZ UDゴシック',sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+#wrap{position:relative;max-width:1280px;margin:0 auto;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;background:#7fb0e0}
+#toast{position:absolute;left:50%;top:3%;transform:translateX(-50%);max-width:70%;background:var(--panel);color:var(--ink);border:2px solid #3a3f46;border-radius:10px;padding:.5em 1em;font-size:clamp(12px,1.6vw,18px);line-height:1.55;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+#toast small{color:#8a3a1c;font-weight:700}
+#pad{display:flex;justify-content:space-between;gap:10px;margin:10px auto 0;max-width:1280px;flex-wrap:wrap}
+.grp{display:flex;gap:10px;flex-wrap:wrap}
+.b{font:700 clamp(14px,1.8vw,18px) 'BIZ UDPGothic',sans-serif;min-width:88px;min-height:56px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);touch-action:none;cursor:pointer}
+.b.on{background:#ffd27a;border-color:#c98a1c}
+#help{max-width:1280px;margin:12px auto 0;font-size:15px;line-height:1.8;color:#d8d3c8}
+#help b{color:#fff}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,20,28,.55);border-radius:8px}
+#over .card{background:var(--panel);color:var(--ink);border-radius:14px;padding:24px 32px;max-width:560px;text-align:center;line-height:1.8}
+#over h2{margin:0 0 8px;font-size:26px}
+.lv{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.lv .b{min-width:0;font-size:15px}
+</style>
+
+<div id="wrap">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="toast"></div>
+  <div id="over"><div class="card"><h2>トレイルランナー　縦の試しコース</h2>
+    <p>操作感を確かめるための短いコースです。<br>つづら折りの道、急な段、岩壁、ガレ場、クレバス、雪の稜線を登ります。</p>
+    <p>レベルを選びます。レベルが上がると、手がかりと「次」の目印が減り、浮き石や天候がきびしくなります。</p>
+    <p class="lv"></p></div></div>
+</div>
+<div id="pad">
+  <div class="grp"><button class="b" data-k="L">◀ 左</button><button class="b" data-k="R">右 ▶</button></div>
+  <div class="grp"><button class="b" data-k="S">ダッシュ</button><button class="b" data-t="J">ジャンプ</button><button class="b" data-t="F">食料で休む</button></div>
+</div>
+<div id="help">
+  <b>歩く：</b>←・→（画面のボタンでも可）　<b>ジャンプ：</b>スペース　<b>ダッシュ：</b>Shiftを押しながら歩く（スタミナを使う）<br>
+  <b>岩壁：</b>光っている手がかりをクリック（タッチ画面ならタップ）すると、手がそこへのびます。左右の手を交互に上げます。足は自動でついてきます。手は片方ずつ動かします（三点支持）。黄色い「次」の目印が、次に押すとよい手がかりです。<br>
+  キーでも登れます：左手（F）・右手（J）。押すと、その手が届くいちばん高い手がかりへのびます（行き先に文字が出ます）。ひびの入った石は浮き石です。<br>
+  <b>食料：</b>4キーまたは「食料で休む」。座って15秒休み、スタミナが少しもどります（1回だけ）。
+</div>
+
+<script>
+(()=>{
+const cv=document.getElementById('cv'),g=cv.getContext('2d');const VW=1280,VH=720;let Z=1.5,usedKeys=0;
+const TUNE={walk:95,dash:1.7,grav:900,jumpV:300,maxAng:48,arm:28,leg:32,moveT:.28,
+  st:{max:100,up:.15,upk:.02,down:.06,dash:5,jump:2.5,move:.9,hang:.22,food:20,rest:15,tired:.6}};
+/* ---- コースのデータ（座標は上がマイナス） ---- */
+const COURSE={
+ plats:[
+  {id:'p1',zone:'樹林帯',col:'#9c7b52',pts:[[-260,8],[0,0],[200,-10],[320,-40],[420,-50],[520,-100],[600,-110],[700,-170],[760,-175],[815,-190]],logs:[360,650]},
+  {id:'p2',zone:'樹林帯',col:'#9c7b52',pts:[[862,-192],[1000,-220],[1060,-235],[1085,-268],[1180,-290],[1300,-330]]},
+  {id:'p3',zone:'つづら折り',col:'#a58c6c',pts:[[1020,-430],[1090,-425],[1150,-395],[1230,-380],[1300,-330]]},
+  {id:'p4',zone:'つづら折り',col:'#a58c6c',pts:[[1020,-430],[1080,-450],[1140,-470],[1165,-505],[1250,-520],[1330,-575],[1380,-585]],wall:'w1'},
+  {id:'p5',zone:'ガレ場',col:'#9d978c',pts:[[1400,-860],[1480,-875],[1560,-910],[1640,-925],[1720,-975],[1790,-990]],scree:[[1640,1720]]},
+  {id:'p6',zone:'雪の斜面',col:'#e9eef4',pts:[[1880,-992],[1960,-1010],[2040,-1050],[2070,-1055]],wall:'w2'},
+  {id:'p7',zone:'雪の稜線',col:'#eef2f7',pts:[[2160,-1250],[2210,-1290],[2260,-1300],[2320,-1350],[2350,-1356],[2410,-1410],[2450,-1420],[2600,-1426]]}],
+ walls:[
+  {id:'w1',zone:'岩壁',bx:1380,by:-585,top:-860,ex:1400,dy:22,loose:[3,8],seed:7},
+  {id:'w2',zone:'岩壁（右へ横切る）',bx:2070,by:-1055,top:-1250,ex:2160,dy:22,loose:[4],seed:11}],
+ gaps:[{a:815,b:862,kind:'rock'},{a:1790,b:1880,kind:'crev'}],
+ summit:2480,
+ hints:[{x:330,p:'p1',t:'倒れた木はジャンプ（スペース）でこえます。'},{x:790,p:'p1',t:'岩のすき間です。手前でジャンプします。'},
+  {x:1030,p:'p2',t:'急な段は歩いて登れません。ジャンプで上がります。'},{x:1270,p:'p2',t:'つづら折りです。曲がり角で向きを変え（←）、上の道へ進みます。'},
+  {x:1340,p:'p4',t:'岩壁です。光っている手がかりをクリック（タップ）して登ります。'},{x:1620,p:'p5',t:'ガレ場です。止まると足もとがくずれて、ずり落ちます。'},
+  {x:1700,p:'p5',t:'クレバスは幅が広いので、ダッシュ（Shift）しながらジャンプします。'},{x:2180,p:'p7',t:'雪の稜線です。急なので、ゆっくりしか登れません。'}]};
+const RIGDATA={"front": {"head": "<g><circle cx=\"50\" cy=\"38\" r=\"23\" fill=\"#f6d2b3\"/><circle cx=\"37\" cy=\"47\" r=\"3.5\" fill=\"#f19c8b\" opacity=\".55\"/><circle cx=\"63\" cy=\"47\" r=\"3.5\" fill=\"#f19c8b\" opacity=\".55\"/><path d=\"M27 31 Q27 40 30 45 L33 32z M73 31 Q73 40 70 45 L67 32z\" fill=\"#3a2a20\"/><path d=\"M24 36 Q24 6 50 6 Q76 6 76 36z\" fill=\"#e2b934\" stroke=\"#1c252c\" stroke-width=\"1.4\"/><path d=\"M25 32 Q50 27 75 32 L76 36 L24 36z\" fill=\"rgba(0,0,0,.28)\"/><rect x=\"47\" y=\"10\" width=\"6\" height=\"11\" rx=\"3\" fill=\"rgba(0,0,0,.45)\"/><rect x=\"36\" y=\"14\" width=\"5\" height=\"9\" rx=\"2.5\" fill=\"rgba(0,0,0,.4)\" transform=\"rotate(-20 38.5 18.5)\"/><rect x=\"59\" y=\"14\" width=\"5\" height=\"9\" rx=\"2.5\" fill=\"rgba(0,0,0,.4)\" transform=\"rotate(20 61.5 18.5)\"/><path d=\"M28 34 h4 M68 34 h4\" stroke=\"#ffd34a\" stroke-width=\"2.5\"/><circle cx=\"42\" cy=\"40\" r=\"4.5\" fill=\"#fff\"/><circle cx=\"43\" cy=\"41\" r=\"1.98\" fill=\"#1c252c\"/><circle cx=\"58\" cy=\"40\" r=\"4.5\" fill=\"#fff\"/><circle cx=\"57\" cy=\"41\" r=\"1.98\" fill=\"#1c252c\"/><path d=\"M36 33 l10 3 M64 33 l-10 3\" stroke=\"#1c252c\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M45 51 h10\" stroke=\"#1c252c\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/g>", "body": "<g><ellipse cx=\"50\" cy=\"117\" rx=\"30\" ry=\"3.5\" fill=\"rgba(0,0,0,.14)\"/><rect x=\"22\" y=\"58\" width=\"56\" height=\"34\" rx=\"8\" fill=\"#7a5230\"/><path d=\"M30 62 Q50 56 70 62 L72 99 Q50 103 28 99z\" fill=\"#e2b934\"/><path d=\"M50 61 v38\" stroke=\"rgba(0,0,0,.22)\" stroke-width=\"1.5\"/><\/g>", "armL": "<g><path d=\"M69 69 L75 84\" stroke=\"#e2b934\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"75\" cy=\"84\" r=\"6.5\" fill=\"#e2b934\"/><\/g>", "armR": "<g><path d=\"M31 69 L25 84\" stroke=\"#e2b934\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"25\" cy=\"84\" r=\"6.5\" fill=\"#e2b934\"/><\/g>", "legL": "<g><clipPath id=\"stc1_sampleA\"><path d=\"M50 -100 H300 V250 H50z\"/><\/clipPath><g clip-path=\"url(#stc1_sampleA)\"><path d=\"M37 97 h11 v14 h-11z M52 97 h11 v14 h-11z\" fill=\"#3b4650\"/><rect x=\"33\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><rect x=\"50\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><\/g><\/g>", "legR": "<g><clipPath id=\"stc2_sampleA\"><path d=\"M-200 -100 H50 V250 H-200z\"/><\/clipPath><g clip-path=\"url(#stc2_sampleA)\"><path d=\"M37 97 h11 v14 h-11z M52 97 h11 v14 h-11z\" fill=\"#3b4650\"/><rect x=\"33\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><rect x=\"50\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><\/g><\/g>"}, "back": {"head": "<g><circle cx=\"50\" cy=\"38\" r=\"23\" fill=\"#f6d2b3\"/><path d=\"M27 38 Q27 14 50 14 Q73 14 73 38 Q73 50 65 55 Q57 52 50 56 Q43 52 35 55 Q27 50 27 38z\" fill=\"#3a2a20\"/><g transform=\"matrix(-1 0 0 1 100 0)\"><path d=\"M24 36 Q24 6 50 6 Q76 6 76 36z\" fill=\"#e2b934\" stroke=\"#1c252c\" stroke-width=\"1.4\"/><path d=\"M25 32 Q50 27 75 32 L76 36 L24 36z\" fill=\"rgba(0,0,0,.28)\"/><rect x=\"47\" y=\"10\" width=\"6\" height=\"11\" rx=\"3\" fill=\"rgba(0,0,0,.45)\"/><rect x=\"36\" y=\"14\" width=\"5\" height=\"9\" rx=\"2.5\" fill=\"rgba(0,0,0,.4)\" transform=\"rotate(-20 38.5 18.5)\"/><rect x=\"59\" y=\"14\" width=\"5\" height=\"9\" rx=\"2.5\" fill=\"rgba(0,0,0,.4)\" transform=\"rotate(20 61.5 18.5)\"/><path d=\"M28 34 h4 M68 34 h4\" stroke=\"#ffd34a\" stroke-width=\"2.5\"/><\/g><\/g>", "body": "<g><ellipse cx=\"50\" cy=\"117\" rx=\"30\" ry=\"3.5\" fill=\"rgba(0,0,0,.14)\"/><g transform=\"matrix(-1 0 0 1 100 0)\"><path d=\"M30 62 Q50 56 70 62 L72 99 Q50 103 28 99z\" fill=\"#e2b934\"/><\/g><path d=\"M36 61 Q33 56 29 60 M64 61 Q67 56 71 60\" stroke=\"#4f351f\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"30\" y=\"61\" width=\"40\" height=\"36\" rx=\"9\" fill=\"#7a5230\"/><rect x=\"26\" y=\"74\" width=\"7\" height=\"18\" rx=\"3\" fill=\"#4f351f\"/><rect x=\"67\" y=\"74\" width=\"7\" height=\"18\" rx=\"3\" fill=\"#4f351f\"/><path d=\"M31 64 Q50 56 69 64 L69 78 Q50 84 31 78z\" fill=\"#4f351f\"/><rect x=\"39\" y=\"70\" width=\"4\" height=\"22\" fill=\"#4a2f1c\"/><rect x=\"57\" y=\"70\" width=\"4\" height=\"22\" fill=\"#4a2f1c\"/><rect x=\"38\" y=\"82\" width=\"6\" height=\"4\" fill=\"none\" stroke=\"#c9a227\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"82\" width=\"6\" height=\"4\" fill=\"none\" stroke=\"#c9a227\" stroke-width=\"1.2\"/><\/g>", "armL": "<g><path d=\"M31 69 L25 84\" stroke=\"#e2b934\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"25\" cy=\"84\" r=\"6.5\" fill=\"#e2b934\"/><\/g>", "armR": "<g><path d=\"M69 69 L75 84\" stroke=\"#e2b934\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"75\" cy=\"84\" r=\"6.5\" fill=\"#e2b934\"/><\/g>", "legL": "<g><clipPath id=\"stc3_sampleA\"><path d=\"M-200 -100 H50 V250 H-200z\"/><\/clipPath><g clip-path=\"url(#stc3_sampleA)\"><g transform=\"matrix(-1 0 0 1 100 0)\"><path d=\"M37 97 h11 v14 h-11z M52 97 h11 v14 h-11z\" fill=\"#3b4650\"/><rect x=\"33\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><rect x=\"50\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><\/g><\/g><\/g>", "legR": "<g><clipPath id=\"stc4_sampleA\"><path d=\"M50 -100 H300 V250 H50z\"/><\/clipPath><g clip-path=\"url(#stc4_sampleA)\"><g transform=\"matrix(-1 0 0 1 100 0)\"><path d=\"M37 97 h11 v14 h-11z M52 97 h11 v14 h-11z\" fill=\"#3b4650\"/><rect x=\"33\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><rect x=\"50\" y=\"110\" width=\"17\" height=\"7\" rx=\"3\" fill=\"#5a3b25\"/><\/g><\/g><\/g>"}, "pivot": {"head": [50, 58], "armL": [69, 69], "armR": [31, 69], "legL": [57.5, 98], "legR": [42.5, 98]}, "pivotBack": {"head": [50, 58], "armL": [31, 69], "armR": [69, 69], "legL": [42.5, 98], "legR": [57.5, 98]}};
+const RIG={};const col=(s,re,d)=>{const m=s.match(re);return m?m[1]:d};
+const RC={arm:col(RIGDATA.back.armL,/stroke="(#[0-9a-fA-F]{3,6})"/,'#d9542b'),leg:col(RIGDATA.back.legL,/fill="(#[0-9a-fA-F]{3,6})"/,'#2c3a52'),boot:col(RIGDATA.back.legL,/rect[^>]*fill="(#[0-9a-fA-F]{3,6})"/,'#3a2a1e')};
+function svgImg(gs){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=200;c.height=240;c.getContext('2d').drawImage(im,0,0,200,240);ok(c)};im.onerror=()=>ok(null);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="200" height="240">'+gs+'</svg>')})}
+(async()=>{for(const v of ['front','back']){RIG[v]={};for(const k of ['head','body','armL','armR','legL','legR'])RIG[v][k]=await svgImg(RIGDATA[v][k])}})();
+const PH=64,PS=PH/120;
+const PL={};COURSE.plats.forEach(p=>PL[p.id]=p);const WL={};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* 手がかりをつくる */
+/* ---- レベルごとの条件（数字を変えるだけで調整できる） ----
+  dy：手がかりの段の間かく（広いほど少ない）　extra：わき道の手がかりの割合　loose：浮き石のある段の割合
+  wind：風の強さ（0〜1）　wet：ぬれた手がかりの割合　snow：雪にうもれた手がかりの割合
+  hang：岩壁にいる間のスタミナの減り（毎秒）　reach：片手でぶら下がっている間の減り（毎秒）　cold：寒さによる減り（毎秒）
+  guide：「次」の目印（on＝いつも、late＝5秒動かないと出る、off＝出さない） */
+const LEVELS=[
+ {n:1,name:'晴れ',dy:22,extra:1,loose:.08,wind:.25,wet:0,snow:0,hang:.2,reach:0,cold:0,guide:'on',sky:0},
+ {n:2,name:'くもり・弱い風',dy:24,extra:.8,loose:.14,wind:.45,wet:0,snow:0,hang:.25,reach:4,cold:0,guide:'on',sky:.18},
+ {n:3,name:'雨',dy:26,extra:.5,loose:.2,wind:.55,wet:.25,snow:0,hang:.3,reach:6,cold:0,guide:'late',sky:.42,rain:1},
+ {n:4,name:'強風',dy:28,extra:.2,loose:.26,wind:.95,wet:.1,snow:0,hang:.35,reach:7,cold:0,guide:'off',sky:.3,rain:.3},
+ {n:5,name:'吹雪',dy:30,extra:0,loose:.3,wind:1,wet:0,snow:.45,hang:.4,reach:8,cold:.08,guide:'off',sky:.55,blizzard:1}];
+let LV=LEVELS[0];const WIND={t:0,v:0};
+COURSE.walls.forEach(w=>WL[w.id]=w);
+function makeHolds(){COURSE.walls.forEach(w=>{const r=rng(w.seed*31+LV.n),H=[];const dy=LV.dy,n=Math.ceil((w.by-w.top-6)/dy);let id=0;
+  for(let i=1;i<=n;i++){const f=i/n,y=Math.max(w.top+6,w.by-i*dy),cx=w.bx+14+(w.ex-w.bx-14)*f;
+    const a={id:w.id+'_'+(id++),x:cx-11+(r()-.5)*8,y:y+(r()-.5)*5},b={id:w.id+'_'+(id++),x:cx+11+(r()-.5)*8,y:y+(r()-.5)*5};
+    if(i>1&&i<n-1&&r()<LV.loose){const L=r()<.5?a:b;L.loose=true;H.push({id:w.id+'_'+(id++),x:L.x+(L===a?-9:9),y:L.y+9})}
+    H.push(a,b);if(i%3===0&&r()<LV.extra)H.push({id:w.id+'_'+(id++),x:cx+(i%2?-30:30)+(r()-.5)*6,y:y-6+(r()-.5)*6})}
+  for(const h of H){if(r()<LV.wet)h.wet=true;if(r()<LV.snow)h.snow=true}
+  w.holds=H})}
+makeHolds();
+/* ---- 地形の計算 ---- */
+const X0=p=>p.pts[0][0],X1=p=>p.pts[p.pts.length-1][0];
+function surf(p,x){const a=p.pts;if(x<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(x<=a[i][0]){const f=(x-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[i-1][1]+(a[i][1]-a[i-1][1])*f}return a[a.length-1][1]}
+function segAt(p,x,dir){const a=p.pts;for(let i=1;i<a.length;i++){if(dir>0?x<a[i][0]:x<=a[i][0])return i}return a.length-1}
+function angOf(p,i,dir){const a=p.pts,dx=a[i][0]-a[i-1][0],dy=a[i][1]-a[i-1][1];return Math.atan2(-dy*dir,dx)*180/Math.PI} // 正＝登り
+function inScree(p,x){return(p.scree||[]).some(s=>x>=s[0]&&x<=s[1])}
+/* ---- 状態 ---- */
+let P,cam={x:0,y:0},T=0,run=false,doneT=0;const key={L:0,R:0,S:0};let jumpQ=0,foodQ=0,parts=[],shownHint={},toastT=0;
+function reset(lv){if(lv)LV=LEVELS[lv-1];makeHolds();P={x:40,y:0,vx:0,vy:0,face:1,mode:'walk',plat:'p1',stam:100,food:1,t:0,ph:0,safe:{x:40,plat:'p1'},cl:null,rest:0,mis:0,fallT:0,blockT:0,mant:null};
+  WIND.t=0;cam.x=P.x-120;cam.y=P.y-200;shownHint={};doneT=0}
+reset();
+const toastEl=document.getElementById('toast');
+function toast(h,s=2.6){toastEl.innerHTML=h;toastEl.classList.add('on');toastT=s}
+function mistake(msg){P.mis++;toast(msg+'<br><small>本番では、ここで問題が出ます。</small>',3.2)}
+function useSt(v){P.stam=Math.max(0,P.stam-v);if(P.stam<=0&&!P.toldEmpty){P.toldEmpty=1;toast('スタミナがなくなりました。動きがおそくなり、すべりやすくなります。')}}
+/* ---- 歩く ---- */
+function joined(p,end){const x=end?X1(p):X0(p),y=surf(p,x);return COURSE.plats.filter(q=>q!==p&&[[X0(q),surf(q,X0(q))],[X1(q),surf(q,X1(q))]].some(e=>Math.abs(e[0]-x)<4&&Math.abs(e[1]-y)<4))}
+/* ---- 風 ---- */
+function windNow(){if(!LV.wind)return 0;const t=WIND.t,dirn=Math.sin(t*.045+1)>-.35?-1:1;
+  const gust=Math.max(0,Math.sin(t*.55)+Math.sin(t*1.37+1)*.6+Math.sin(t*.23+2)*.5-.35)/1.6;return dirn*Math.min(1.25,LV.wind*(.3+gust*1.1))}
+const EXPOSED={p5:1,p6:1,p7:1};
+function walk(dt){
+  const dir=(key.R?1:0)-(key.L?1:0),p=PL[P.plat];if(dir)P.face=dir;
+  const dash=key.S&&dir&&P.stam>0;P.dashing=dash;
+  if(foodQ){foodQ=0;if(P.food>0){P.food--;P.mode='rest';P.rest=TUNE.st.rest;toast('座って食料を食べ、15秒休みます。');return}else toast('食料はもうありません。')}
+  if(jumpQ){jumpQ=0;P.mode='air';P.coy=0;P.vy=-TUNE.jumpV;P.vx=dir*TUNE.walk*(dash?TUNE.dash:1)*(P.stam<=0?.75:1);useSt(TUNE.st.jump);return}
+  if(dash)useSt(TUNE.st.dash*dt);
+  let sp=TUNE.walk*(dash?TUNE.dash:1)*(P.stam<=0?TUNE.st.tired:1);
+  if(inScree(p,P.x)&&!dir){P.x=Math.max(X0(p),P.x-22*dt);P.y=surf(p,P.x);P.slide=1}else P.slide=0;
+  if(!dir){P.vxNow=0;P.wob=Math.max(0,(P.wob||0)-dt);return}
+  // 曲がり角（つづら折り）：つながっている道のうち、高い方へ
+  const atEnd=Math.abs(P.x-X1(p))<2?1:Math.abs(P.x-X0(p))<2?0:-1;
+  if(atEnd>=0){const nx=P.x+dir*2;let best=p,by=(nx>=X0(p)&&nx<=X1(p))?surf(p,nx):1e9;
+    for(const q of joined(p,atEnd===1))if(nx>=X0(q)&&nx<=X1(q)&&surf(q,nx)<by){best=q;by=surf(q,nx)}
+    if(best!==p){P.plat=best.id;return walk(dt)}
+    if(by===1e9){ // 道の終わり
+      if(dir>0&&atEnd===1&&p.wall){startClimb(WL[p.wall]);return}
+      if(joined(p,atEnd===1).length){P.vxNow=0;return}
+      P.mode='air';P.vx=dir*sp;P.vy=0;P.coy=.14;return}}
+  const i=segAt(p,P.x,dir),ang=angOf(p,i,dir);
+  let nx=P.x+dir*sp*dt;
+  const ni=segAt(p,Math.min(X1(p),Math.max(X0(p),nx)),dir),nang=angOf(p,ni,dir);
+  if(nang>TUNE.maxAng){P.x=dir>0?p.pts[ni-1][0]-.5:p.pts[ni][0]+.5;P.y=surf(p,P.x);P.vxNow=0;P.blockT+=dt;
+    if(P.blockT>.4&&!P.toldSteep){P.toldSteep=1;toast('急すぎて歩いては登れません。ジャンプ（スペース）で上がります。')}return}
+  P.blockT=0;
+  const a=Math.max(0,ang);let f=a>0?Math.max(.35,1-a/55):1;if(inScree(p,P.x)&&!dash)f*=.7;
+  const wv=WIND.v;f*=dir*wv>0?1+.15*Math.abs(wv):1-.4*Math.abs(wv);
+  if(EXPOSED[P.plat]&&Math.abs(wv)>.8){P.wob=(P.wob||0)+dt*(Math.abs(wv)-.75)*4;if(P.wob>1){P.wob=0;P.x=Math.max(X0(p),Math.min(X1(p),P.x+Math.sign(wv)*30));P.y=surf(p,P.x);P.vxNow=0;mistake('強い風の中を歩いて、あおられてよろけました。<br>風が強いときは止まってたえ、弱まってから進みます。');return}}
+  if(LV.rain&&dash&&a>24){P.wet=(P.wet||0)+dt;if(P.wet>.6){P.wet=0;P.x=Math.max(X0(p),P.x-dir*30);P.y=surf(p,P.x);mistake('ぬれた急な道でダッシュして、足をすべらせました。');return}}
+  nx=P.x+dir*sp*f*dt;
+  for(const L of p.logs||[])if((P.x<L-9&&nx>=L-9)||(P.x>L+9&&nx<=L+9)){nx=dir>0?L-9.5:L+9.5;if(!P.toldLog){P.toldLog=1;toast('倒れた木があります。ジャンプ（スペース）でこえます。')}}
+  nx=Math.min(X1(p),Math.max(X0(p),nx));
+  P.ph+=Math.abs(nx-P.x)/9;P.vxNow=(nx-P.x)/dt;P.x=nx;P.y=surf(p,P.x);
+  if(ang>0)useSt((TUNE.st.up+ang*TUNE.st.upk)*f*(dash?1.4:1)*dt);else useSt(TUNE.st.down*dt);
+  if(P.x-X0(p)>40&&X1(p)-P.x>40)P.safe={x:P.x,plat:P.plat};
+}
+function air(dt){
+  const dir=(key.R?1:0)-(key.L?1:0);if(P.coy>0){P.coy-=dt;if(jumpQ){jumpQ=0;P.coy=0;P.vy=-TUNE.jumpV;useSt(TUNE.st.jump)}}P.vx+=dir*60*dt;const py=P.y;
+  P.vy+=TUNE.grav*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
+  if(P.vy>0)for(const p of COURSE.plats){if(P.x<X0(p)-6||P.x>X1(p)+6)continue;const s=surf(p,P.x);
+    if(py<=s+2&&P.y>=s){P.plat=p.id;const i=segAt(p,P.x,1),ang=Math.abs(angOf(p,i,1));
+      if(ang>TUNE.maxAng){const lo=p.pts[i-1][1]>p.pts[i][1]?p.pts[i-1]:p.pts[i];P.x=lo[0]+(lo===p.pts[i]?.5:-.5);}
+      P.x=Math.min(X1(p),Math.max(X0(p),P.x));P.y=surf(p,P.x);P.mode='walk';P.vy=0;P.vx=0;return}}
+  const sp=PL[P.safe.plat];if(P.y>surf(sp,P.safe.x)+260){fallReset('足をふみはずして、すき間に落ちかけました。');}
+}
+function fallReset(msg){P.mode='walk';P.plat=P.safe.plat;P.x=P.safe.x;P.y=surf(PL[P.plat],P.x);P.vx=P.vy=0;useSt(6);mistake(msg)}
+/* ---- 岩壁 ---- */
+/* 岩壁は「手だけ」を動かす。足は体の下に自動でついてくる */
+const LIMBS=['LH','RH'],OFF={LH:[-10,-6],RH:[10,-6]},HIP={L:[-4,10],R:[4,10]},KEYL={LH:'F',RH:'J'},NAME={LH:'左手',RH:'右手'};
+const SPAN={y:40,x:46};
+function solve(H){const cx=(H.LH.x+H.RH.x)/2,cy=(H.LH.y+H.RH.y)/2+24;const dy=Math.abs(H.LH.y-H.RH.y),dx=H.RH.x-H.LH.x;return{x:cx,y:cy,ok:dy<=SPAN.y&&dx>=-14&&dx<=SPAN.x}}
+function occupied(h){return LIMBS.some(l=>P.cl.H[l]===h)}
+function canMove(l,h){if(h.gone||occupied(h)||(h.snow&&!h.seen))return false;return solve({...P.cl.H,[l]:h}).ok}
+function startClimb(w){let best=null,bs=1e9;const low=w.holds.slice().sort((a,b)=>b.y-a.y).slice(0,10);
+  for(const a of low)for(const b of low){if(a===b||a.x>=b.x||a.loose||b.loose)continue;const s=solve({LH:a,RH:b});if(!s.ok)continue;const sc=Math.abs((a.y+b.y)/2-(w.by-44))+Math.abs(a.y-b.y)*.3;if(sc<bs){bs=sc;best=[a,b]}}
+  if(!best){toast('手がかりに届きません。');return}
+  const H={LH:best[0],RH:best[1]};P.cl={w,H,c:{x:P.x+4,y:P.y-20},mv:null,slipT:0,F:{L:{x:P.x,y:P.y},R:{x:P.x+8,y:P.y}},fs:null};P.mode='climb';
+  if(!P.toldClimb){P.toldClimb=1;toast('岩壁です。光っている手がかりをクリック（タップ）すると、手がそこへのびます。<br>左右の手を交互に上げていきます。足は自動でついてきます。',4)}}
+function pickLimb(h){let best=null,bs=-1e9;const c=P.cl.c;
+  for(const l of LIMBS){if(!canMove(l,h))continue;const gain=P.cl.H[l].y-h.y;const side=(h.x<c.x)===(l==='LH');const sc=(gain>2?100:0)+gain*.5+(side?6:0);if(sc>bs){bs=sc;best=l}}return best}
+function keyTarget(l){let best=null;for(const h of P.cl.w.holds){if(h.gone||occupied(h))continue;if(h.y>=P.cl.H[l].y-2)continue;if(!canMove(l,h))continue;
+  if(!best||h.y<best.y-1||(Math.abs(h.y-best.y)<=1&&(l==='LH'?h.x<best.x:h.x>best.x)))best=h}return best}
+function cmd(l,h){const cl=P.cl;if(!cl||P.mode!=='climb')return;
+  if(cl.mv){const m=cl.mv;cl.mv=null;useSt(6);cl.shake=.3;mistake('手が止まる前に、もう片方の手をはなしてしまいました。<br>両足と片手で体を支え、手は片方ずつ動かします（三点支持）。');return}
+  if(!h){toast(NAME[l]+'（'+KEYL[l]+'）の届く手がかりがありません。もう片方の手を先に上げます。',2);return}
+  if(!canMove(l,h)){toast('そこには届きません。もう片方の手を先に上げます。',2);return}
+  const wv=Math.abs(WIND.v);cl.idle=0;
+  cl.mv={l,from:{x:cl.H[l].x,y:cl.H[l].y},to:h,t:0,dur:(P.stam<=0?.5:TUNE.moveT)*(LV.rain?1.3:1),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TUNE.st.move)}
+function climb(dt){const cl=P.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.reach*dt);cl.idle=(cl.idle||0)+dt;
+  for(const h of w.holds)if(h.snow&&!h.seen&&Math.hypot(h.x-cl.c.x,h.y-cl.c.y)<72)h.seen=true;if(cl.shake)cl.shake=Math.max(0,cl.shake-dt);
+  if(P.stam<=0){cl.slipT+=dt;if(cl.slipT>1&&Math.random()<.1*dt){P.mode='fall';P.fallT=.7;mistake('力がつきて、手がすべりました。');return}}
+  if(cl.mv){const m=cl.mv;m.t+=dt/m.dur;if(m.t>=1){cl.mv=null;
+    if(m.to.loose){m.to.gone=true;for(let i=0;i<7;i++)parts.push({x:m.to.x,y:m.to.y,vx:(Math.random()-.5)*60,vy:-Math.random()*40,t:1.4,r:2+Math.random()*3});useSt(4);cl.shake=.35;
+      mistake('つかんだ石がくずれました（浮き石）。<br>ひびの入った石は、つかまないようにします。');}
+    else if(m.miss){cl.shake=.35;useSt(3);mistake('風にあおられて、手が手がかりからはずれました。<br>風が弱まるのを待ってから、手をのばします。')}
+    else if(m.to.wet&&Math.random()<.35){useSt(2);cl.shake=.2;toast('ぬれた岩で、手がすべりました。',1.6)}
+    else cl.H[m.l]=m.to;
+    if(cl.H.LH.y<=w.top+30&&cl.H.RH.y<=w.top+30){P.mode='mant';P.mant={t:0,from:{x:cl.c.x,y:cl.c.y+20}};return}}}
+  const s=solve(cl.H),k=1-Math.exp(-dt*7);s.x+=WIND.v*5*(1+.4*Math.sin(T*2.3));cl.c.x+=(s.x-cl.c.x)*k;cl.c.y+=(s.y-cl.c.y)*k;P.x=cl.c.x;P.y=cl.c.y+20
+  // 足：体の下の決まった位置から離れたら、片足ずつ踏みかえる
+  if(cl.fs){cl.fs.t+=dt/.16;const f=cl.F[cl.fs.s];const u=Math.min(1,cl.fs.t);f.x=cl.fs.a.x+(cl.fs.b.x-cl.fs.a.x)*u;f.y=cl.fs.a.y+(cl.fs.b.y-cl.fs.a.y)*u-Math.sin(u*Math.PI)*3;if(cl.fs.t>=1)cl.fs=null}
+  else for(const s of ['L','R']){const nx=cl.c.x+(s==='L'?-6:6),ny=cl.c.y+20,f=cl.F[s];if(Math.hypot(f.x-nx,f.y-ny)>7){cl.fs={s,t:0,a:{x:f.x,y:f.y},b:{x:nx,y:ny-2}};break}}}
+function mant(dt){const m=P.mant,w=P.cl.w;m.t+=dt/.7;const f=Math.min(1,m.t);P.x=m.from.x+(w.ex+6-m.from.x)*f;P.y=m.from.y+(w.top-m.from.y)*Math.sin(f*Math.PI/2)-Math.sin(f*Math.PI)*8;
+  if(m.t>=1){P.mode='walk';P.plat=COURSE.plats.find(p=>Math.abs(X0(p)-w.ex)<25&&Math.abs(surf(p,X0(p))-w.top)<6).id;P.x=X0(PL[P.plat])+6;P.y=surf(PL[P.plat],P.x);P.cl=null;P.face=1}}
+/* ---- メインループ ---- */
+function update(dt){T+=dt;if(toastT>0&&(toastT-=dt)<=0)toastEl.classList.remove('on');
+  parts=parts.filter(p=>(p.t-=dt)>0);parts.forEach(p=>{p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt});
+  if(!run)return;P.t+=dt;WIND.t+=dt;WIND.v=windNow();if(LV.cold)useSt(LV.cold*dt);
+  if(P.mode==='walk')walk(dt);else if(P.mode==='air')air(dt);else if(P.mode==='climb')climb(dt);else if(P.mode==='mant')mant(dt);
+  else if(P.mode==='rest'){P.rest-=dt;jumpQ=0;if(P.rest<=0){P.mode='walk';P.stam=Math.min(TUNE.st.max,P.stam+TUNE.st.food);P.toldEmpty=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
+  else if(P.mode==='fall'){P.fallT-=dt;P.y+=200*dt;if(P.fallT<=0){const w=P.cl.w;P.cl=null;P.mode='walk';P.plat=COURSE.plats.find(p=>p.wall===w.id).id;P.x=X1(PL[P.plat])-30;P.y=surf(PL[P.plat],P.x)}}
+  if(P.mode!=='walk')jumpQ=0;
+  for(const h of COURSE.hints)if(!shownHint[h.x]&&P.plat===h.p&&Math.abs(P.x-h.x)<20&&P.mode==='walk'){shownHint[h.x]=1;toast(h.t,3)}
+  if(P.x>=COURSE.summit&&P.mode==='walk'&&!doneT){doneT=1;run=false;finish()}
+  // カメラ：歩くときは進む向きの先、岩壁では上を見る
+  let tx,ty;if(P.mode==='climb'||P.mode==='mant'){tx=P.x-VW/Z*.5;ty=P.y-VH/Z*.62}else{tx=P.x-VW/Z*(.5-.16*P.face);ty=P.y-VH/Z*.6}
+  const k=1-Math.exp(-dt*4);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+  // 岩壁では近づいて大きく映す（画面の中心を保ったまま拡大）
+  const zt=(P.mode==='climb'||P.mode==='mant')?2.4:1.5,nz=Z+(zt-Z)*(1-Math.exp(-dt*3));const mx=cam.x+VW/Z/2,my=cam.y+VH/Z/2;Z=nz;cam.x=mx-VW/Z/2;cam.y=my-VH/Z/2;window.__cam=cam;window.__Z=Z}
+/* ---- 描画 ---- */
+const lerpC=(a,b,f)=>'rgb('+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*f)).join(',')+')';
+const ENV=[];for(let x=-400;x<=2800;x+=6){let y=Infinity;for(const p of COURSE.plats)if(x>=X0(p)&&x<=X1(p))y=Math.min(y,surf(p,x));
+  for(const w of COURSE.walls){const a=Math.min(w.bx,w.ex)-10,b=Math.max(w.bx,w.ex)+40;if(x>=a&&x<=b)y=Math.min(y,w.top)}
+  if(y===Infinity)y=x<0?10:x<2600?null:-1426+(x-2600)*1.6;ENV.push([x,y])}
+for(let i=0;i<ENV.length;i++)if(ENV[i][1]===null){let j=i;while(ENV[j][1]===null)j++;const a=ENV[i-1],b=ENV[j];for(let k=i;k<j;k++)ENV[k][1]=a[1]+(b[1]-a[1])*(k-i+1)/(j-i+1);}
+for(let pass=0;pass<2;pass++){for(let i=ENV.length-2;i>=0;i--)ENV[i][1]=Math.min(ENV[i][1],ENV[i+1][1]+6*.9);for(let i=1;i<ENV.length;i++)ENV[i][1]=Math.min(ENV[i][1],ENV[i-1][1]+6*1.6)}
+const R0=rng(5),SPECK=[];for(let i=0;i<700;i++){const e=ENV[Math.floor(R0()*ENV.length)];SPECK.push({x:e[0],y:e[1]+12+R0()*500,w:6+R0()*18,a:R0()})}
+const TREES=[];for(let i=0;i<90;i++){const e=ENV[Math.floor(R0()*ENV.length*.42)];if(e[1]>-330)TREES.push({x:e[0],y:e[1]+18+R0()*260,s:.7+R0()*.6})}
+function ridge(x,seed,amp){return Math.sin(x*.004+seed)*amp+Math.sin(x*.011+seed*2)*amp*.45+Math.sin(x*.027+seed*3)*amp*.18}
+function drawBg(){const alt=Math.min(1,Math.max(0,-(cam.y+200)/1300));
+  const sky=g.createLinearGradient(0,0,0,VH);sky.addColorStop(0,lerpC([58,120,201],[22,58,130],alt));sky.addColorStop(1,lerpC([172,205,234],[120,166,214],alt));g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+  const layers=[{k:.08,ky:.18,b:330,amp:60,c:[150,170,196],snow:1},{k:.16,ky:.3,b:420,amp:80,c:[96,112,136],snow:.6},{k:.28,ky:.45,b:520,amp:90,c:[70,84,96]}];
+  for(const L of layers){const by=L.b+(-cam.y-200)*L.ky;g.beginPath();g.moveTo(0,VH);for(let sx=0;sx<=VW;sx+=8){g.lineTo(sx,by-ridge(sx+cam.x*L.k*Z,L.b,L.amp))}g.lineTo(VW,VH);g.closePath();g.fillStyle=lerpC(L.c,[L.c[0]+30,L.c[1]+30,L.c[2]+40],alt*.5);g.fill();
+    if(L.snow){g.save();g.clip();g.fillStyle='rgba(240,245,250,.75)';g.beginPath();for(let sx=0;sx<=VW;sx+=8){g.lineTo(sx,by-ridge(sx+cam.x*L.k*Z,L.b,L.amp)+L.amp*.35*L.snow)}g.lineTo(VW,0);g.lineTo(0,0);g.fill();g.restore()}}
+  // 雲海：登るほど下に見える
+  const cy=(-700-cam.y)*Z*.7+VH*.3;g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<14;i++){const x=((i*170-cam.x*Z*.5)%(VW+340)+VW+340)%(VW+340)-170;g.beginPath();g.ellipse(x,cy+Math.sin(i*1.7)*16,120,26,0,0,7);g.fill()}}
+function W(){g.setTransform(Z,0,0,Z,-cam.x*Z,-cam.y*Z)}
+function drawMass(){W();const gr=g.createLinearGradient(0,40,0,-1450);gr.addColorStop(0,'#55603f');gr.addColorStop(.25,'#5d5a4a');gr.addColorStop(.5,'#6f6b64');gr.addColorStop(.78,'#8c8984');gr.addColorStop(.86,'#cfd5dc');gr.addColorStop(1,'#eef2f6');
+  g.beginPath();g.moveTo(ENV[0][0],900);for(const e of ENV)g.lineTo(e[0],e[1]);g.lineTo(ENV[ENV.length-1][0],900);g.closePath();g.fillStyle=gr;g.fill();
+  g.save();g.clip();for(const s of SPECK){g.strokeStyle=`rgba(${s.y<-900?'255,255,255':'30,28,24'},${.08+s.a*.1})`;g.lineWidth=1.2;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x+s.w,s.y+s.w*.25);g.stroke()}
+  for(const t of TREES){g.fillStyle='#2f4a2c';g.beginPath();g.moveTo(t.x,t.y-24*t.s);g.lineTo(t.x-8*t.s,t.y);g.lineTo(t.x+8*t.s,t.y);g.fill()}g.restore();
+  // 岩壁
+  for(const w of COURSE.walls){const a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;g.fillStyle='#57534d';g.beginPath();g.moveTo(a,w.by+4);for(let y=w.by;y>=w.top;y-=14)g.lineTo(a+Math.sin(y*.3)*4+(w.ex-w.bx)*(w.by-y)/(w.by-w.top)*.3,y);
+    g.lineTo(b,w.top);for(let y=w.top;y<=w.by;y+=14)g.lineTo(b+Math.sin(y*.21)*5,y);g.closePath();g.fill();
+    g.strokeStyle='rgba(20,18,16,.35)';g.lineWidth=1.5;for(let i=0;i<7;i++){const x=a+10+i*(b-a-20)/6;g.beginPath();g.moveTo(x,w.top+8);for(let y=w.top+8;y<w.by;y+=18)g.lineTo(x+Math.sin(y*.13+i)*5,y);g.stroke()}
+    g.fillStyle='rgba(255,255,255,.12)';g.fillRect(a,w.top-2,b-a,4)}
+  // すき間・クレバス
+  for(const gp of COURSE.gaps){const pa=COURSE.plats.find(p=>Math.abs(X1(p)-gp.a)<2),pb=COURSE.plats.find(p=>Math.abs(X0(p)-gp.b)<2);const ya=surf(pa,gp.a),yb=surf(pb,gp.b);
+    const gr2=g.createLinearGradient(0,ya,0,ya+160);gr2.addColorStop(0,gp.kind==='crev'?'#7fa3c4':'#3b3833');gr2.addColorStop(1,gp.kind==='crev'?'#0f2236':'#121110');g.fillStyle=gr2;
+    g.beginPath();g.moveTo(gp.a,ya);g.lineTo(gp.b,yb);g.lineTo((gp.a+gp.b)/2+8,ya+170);g.closePath();g.fill()}}
+function drawTrails(){W();for(const p of COURSE.plats){const a=p.pts;
+    g.lineJoin='round';g.lineCap='round';g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=10;g.beginPath();a.forEach((q,i)=>i?g.lineTo(q[0],q[1]+6):g.moveTo(q[0],q[1]+6));g.stroke();
+    g.strokeStyle=p.col;g.lineWidth=7;g.beginPath();a.forEach((q,i)=>i?g.lineTo(q[0],q[1]+3):g.moveTo(q[0],q[1]+3));g.stroke();
+    for(let i=1;i<a.length;i++){const ang=Math.abs(angOf(p,i,1));if(ang>TUNE.maxAng){g.fillStyle='#625d56';g.beginPath();const lo=a[i-1][1]>a[i][1]?a[i-1]:a[i],hi=lo===a[i]?a[i-1]:a[i];g.moveTo(lo[0],lo[1]);g.lineTo(hi[0],hi[1]);g.lineTo(hi[0],lo[1]+4);g.closePath();g.fill();g.strokeStyle='#3d3a35';g.lineWidth=1.5;g.stroke()}}
+    for(const s of p.scree||[])for(let x=s[0];x<s[1];x+=5){const y=surf(p,x);g.fillStyle='#7d776d';g.beginPath();g.arc(x+(x*7%4),y+1-(x*13%3),1.8+(x%3)*.6,0,7);g.fill()}
+    for(const L of p.logs||[]){const y=surf(p,L);g.save();g.translate(L,y-5);g.rotate(Math.atan2(surf(p,L+5)-surf(p,L-5),10));g.fillStyle='#6b4a2c';g.fillRect(-17,-5,34,10);g.fillStyle='#c79a63';g.beginPath();g.ellipse(17,0,3,5,0,0,7);g.fill();g.restore()}}
+  // 山頂の標識
+  const sp=PL.p7,sy=surf(sp,COURSE.summit);g.strokeStyle='#4a3a28';g.lineWidth=3;g.beginPath();g.moveTo(COURSE.summit,sy);g.lineTo(COURSE.summit,sy-46);g.stroke();
+  g.fillStyle='#f4efe4';g.fillRect(COURSE.summit-2,sy-46,44,20);g.fillStyle='#222';g.font='bold 11px "BIZ UDPGothic"';g.fillText('山頂',COURSE.summit+8,sy-32)}
+function drawHolds(pass){W();for(const w of COURSE.walls){const active=P.cl&&P.cl.w===w&&P.mode==='climb';const kt={};
+    if(active&&!P.cl.mv&&usedKeys)for(const l of LIMBS){const h=keyTarget(l);if(h)(kt[h.id]=kt[h.id]||[]).push(KEYL[l])}
+    for(const h of w.holds){if(h.gone)continue;const can=active&&!occupied(h)&&!P.cl.mv&&LIMBS.some(l=>canMove(l,h));
+      if(can&&pass){g.fillStyle='rgba(255,226,138,.22)';g.beginPath();g.arc(h.x,h.y,8.5,0,7);g.fill();g.strokeStyle='#ffe28a';g.lineWidth=1.6;g.stroke()}
+      if(!pass&&h.snow&&!h.seen){g.fillStyle='#eef2f6';g.beginPath();g.ellipse(h.x,h.y-1,7,5,0,0,7);g.fill();g.fillStyle='rgba(150,165,180,.5)';g.beginPath();g.ellipse(h.x,h.y+2,6,2,0,0,7);g.fill();continue}
+      if(!pass||can){g.fillStyle=h.wet?'#6f7a86':h.loose?'#a39684':'#9a9184';g.beginPath();g.ellipse(h.x,h.y,6.2,4.3,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(h.x-1,h.y-1.3,3,1.3,0,0,7);g.fill();
+      if(h.wet){g.fillStyle='rgba(190,225,255,.7)';g.beginPath();g.ellipse(h.x+1.5,h.y-1.6,2.2,1,0,0,7);g.fill()}
+      if(h.snow){g.fillStyle='#f4f7fa';g.beginPath();g.ellipse(h.x,h.y-3,5.6,2,0,0,7);g.fill()}
+      if(h.loose){g.strokeStyle='#2a2622';g.lineWidth=.9;g.beginPath();g.moveTo(h.x-3,h.y-2);g.lineTo(h.x,h.y);g.lineTo(h.x-1,h.y+2.5);g.moveTo(h.x,h.y);g.lineTo(h.x+3,h.y-1);g.stroke()}
+}
+      if(kt[h.id]&&pass){const s=kt[h.id].join('');g.fillStyle='rgba(20,24,30,.85)';g.fillRect(h.x+6,h.y-12,4+s.length*6.5,10);g.fillStyle='#fff';g.font='bold 8px "BIZ UDPGothic"';g.fillText(s,h.x+8,h.y-4)}}}
+  // 次に押す手がかりの目印と、その手足から引いた点線（マウスを重ねた手がかりにも出す）
+  if(pass&&P.mode==='climb'&&P.cl&&!P.cl.mv){const show=(l,h,main)=>{const f=P.cl.H[l];g.setLineDash([3,3]);g.strokeStyle=main?'rgba(255,240,180,.95)':'rgba(255,255,255,.8)';g.lineWidth=1.3;g.beginPath();g.moveTo(f.x,f.y);g.lineTo(h.x,h.y);g.stroke();g.setLineDash([]);
+      const pr=main?1+Math.sin(T*6)*.18:1;g.strokeStyle=main?'#ffd23c':'#fff';g.lineWidth=2.4;g.beginPath();g.arc(h.x,h.y,11*pr,0,7);g.stroke();
+      const s=(main?'次：':'')+NAME[l];g.font='bold 9px "BIZ UDPGothic"';const w=g.measureText(s).width+8;g.fillStyle=main?'#ffd23c':'#fff';g.beginPath();g.roundRect(h.x-w/2,h.y-26,w,13,4);g.fill();g.fillStyle='#1d232b';g.fillText(s,h.x-w/2+4,h.y-16.5)};
+    const r=TR.best();if(r&&GUIDE&&(LV.guide==='on'||(LV.guide==='late'&&P.cl.idle>5)))show(r.l,r.h,true);
+    if(hover){let hb=null,bd=15;for(const h of P.cl.w.holds){if(h.gone)continue;const d=Math.hypot(h.x-hover.x,h.y-hover.y);if(d<bd){bd=d;hb=h}}if(hb&&(!r||hb!==r.h)){const l=pickLimb(hb);if(l)show(l,hb,false)}}}
+  if(!pass){g.fillStyle='#7a7064';for(const p of parts){g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}}}
+function ik(r,t,a,b,s){const dx=t.x-r.x,dy=t.y-r.y;let d=Math.hypot(dx,dy);const th=Math.atan2(dy,dx);d=Math.min(d,a+b-.01);const c=Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d||1))),al=Math.acos(c);return{x:r.x+a*Math.cos(th+s*al),y:r.y+a*Math.sin(th+s*al)}}
+function limb(r,t,a,b,s,col,w){const j=ik(r,t,a,b,s);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(r.x,r.y);g.lineTo(j.x,j.y);const dx=t.x-r.x,dy=t.y-r.y,d=Math.hypot(dx,dy),L=Math.min(d,a+b);g.lineTo(r.x+dx/d*L||t.x,r.y+dy/d*L||t.y);g.stroke();return j}
+const COL={jk:'#d9542b',pt:'#2c3a52',bp:'#5d6b3a',hm:'#f2c21b',sk:'#f0c9a4',bt:'#3a2a1e'};
+const ready=()=>RIG.back&&RIG.back.body&&RIG.front&&RIG.front.head;
+function partRot(v,k,piv,a){const im=RIG[v][k];if(!im)return;g.save();g.translate(piv[0],piv[1]);g.rotate(a);g.translate(-piv[0],-piv[1]);g.drawImage(im,0,0,100,120);g.restore()}
+function drawFront(x,y,po){g.save();g.translate(x,y);g.rotate(po.lean||0);g.scale(PS,PS*(1-(po.squash||0)));g.translate(-50,-117-(po.bob||0));const pv=RIGDATA.pivot;
+  for(const k of ['legL','legR','body','armL','armR','head']){if(k==='body')g.drawImage(RIG.front.body,0,0,100,120);else partRot('front',k,pv[k],po[k]||0)}g.restore()}
+// 伸びる手足（体が小さいので、手袋と靴まで、ゴムのように伸ばして描く）
+function hose(a,b,w,c,side,L){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,bow=Math.max(0,L-d)*.55*side;const mx=(a.x+b.x)/2-dy/d*bow,my=(a.y+b.y)/2+dx/d*bow;
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=w+1.6;g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(mx,my,b.x,b.y);g.stroke();
+  g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(mx,my,b.x,b.y);g.stroke()}
+function drawMe(){W();const s=P;if(P.cl&&(P.mode==='climb'||P.mode==='fall'))return drawClimber();
+  if(!ready()){g.fillStyle=COL.jk;g.fillRect(s.x-6,s.y-40,12,40);return}
+  const ph=s.ph,mv=s.vxNow?1:0,po={};
+  if(s.mode==='air'){po.legL=.5;po.legR=-.5;po.armL=-2.3;po.armR=2.3;po.bob=4}
+  else if(s.mode==='rest'){po.squash=.28;po.legL=-.9;po.legR=.9;po.armL=-.6;po.armR=.6}
+  else{const k=Math.sin(ph)*mv;po.legL=k*.45;po.legR=-k*.45;po.armL=-k*.55;po.armR=k*.55;po.bob=Math.abs(Math.sin(ph))*3*mv;po.lean=(s.dashing?.14*s.face:0)+Math.sin(ph)*.05*mv+(Math.abs(WIND.v)>.5?-WIND.v*.14:0)}
+  drawFront(s.x,s.y,po)}
+function drawBack(c,H,F){const s=PS;
+  for(const k of ['L','R']){const r={x:c.x+HIP[k][0],y:c.y+HIP[k][1]},f=F[k];g.strokeStyle=RC.leg;g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(r.x,r.y);g.lineTo(f.x,f.y-2);g.stroke();g.fillStyle=RC.boot;g.beginPath();g.roundRect(f.x-5,f.y-3,10,5,2);g.fill()}
+  if(ready())g.drawImage(RIG.back.body,0,0,200,208,c.x-50*s,c.y-80*s,100*s,104*s);
+  if(ready())g.drawImage(RIG.back.head,c.x-50*s,c.y-80*s,100*s,120*s)
+  for(const l of LIMBS){const r={x:c.x+OFF[l][0],y:c.y+OFF[l][1]},t=H[l];g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(r.x,r.y);g.lineTo(t.x,t.y);g.stroke();
+    g.strokeStyle=RC.arm;g.lineWidth=4.4;g.beginPath();g.moveTo(r.x,r.y);g.lineTo(t.x,t.y);g.stroke();g.fillStyle=RC.arm;g.beginPath();g.arc(t.x,t.y,3.8,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=.8;g.stroke()}
+}
+function drawClimber(){const cl=P.cl,c={x:cl.c.x+(cl.shake?Math.sin(T*80)*2:0),y:cl.c.y};
+  const pos=l=>{const m=cl.mv;if(m&&m.l===l){const t=Math.min(1,m.t);return{x:m.from.x+(m.to.x-m.from.x)*t,y:m.from.y+(m.to.y-m.from.y)*t-Math.sin(t*Math.PI)*4}}return cl.H[l]};
+  const H={},F={};if(P.mode==='fall'){for(const l of LIMBS){const r={x:c.x+OFF[l][0],y:c.y+OFF[l][1]};H[l]={x:r.x+(l==='LH'?-10:10)+Math.sin(T*20)*2,y:r.y-14}}F.L={x:c.x-8,y:c.y+22};F.R={x:c.x+8,y:c.y+22}}
+  else{for(const l of LIMBS)H[l]=pos(l);F.L=cl.F.L;F.R=cl.F.R}
+  drawBack(c,H,F)}
+function drawMant(){W();const w=P.cl.w,c={x:P.x,y:P.y-20};drawBack(c,{LH:{x:Math.min(c.x-8,w.ex-2),y:Math.min(c.y-14,w.top)},RH:{x:c.x+10,y:Math.min(c.y-14,w.top)}},{L:{x:c.x-6,y:c.y+20},R:{x:c.x+6,y:c.y+18}})}
+function drawHud(){g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(247,244,238,.93)';g.strokeStyle='#3a3f46';g.lineWidth=2;g.beginPath();g.roundRect(16,14,430,104,10);g.fill();g.stroke();
+  g.fillStyle='#1d232b';g.font='bold 24px "BIZ UDPGothic"';const t=Math.floor(P.t);g.fillText(`経過 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`,32,48);
+  const z=P.cl?P.cl.w.zone:PL[P.plat].zone;g.font='bold 22px "BIZ UDPGothic"';g.fillText(z,190,48);
+  g.font='16px "BIZ UDPGothic"';g.fillStyle='#444';g.fillText(`標高 ${Math.round(1650+(-P.y)*1.25)} m　　食料 ${P.food}　　ミス ${P.mis}`,32,76);
+  g.fillText('スタミナ',32,104);g.strokeStyle='#666';g.lineWidth=1.5;g.strokeRect(104,91,320,16);const sf=P.stam/TUNE.st.max;g.fillStyle=sf<.25?'#d0582a':P.dashing?'#e0a21b':'#2d8a4e';g.fillRect(105,92,318*sf,14);
+  {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=126,hh=LV.wind?64:36;g.fillStyle='rgba(247,244,238,.93)';g.beginPath();g.roundRect(x0,y0,300,hh,10);g.fill();g.strokeStyle='#3a3f46';g.lineWidth=2;g.stroke();
+    g.fillStyle='#8a3a1c';g.font='bold 16px "BIZ UDPGothic"';g.fillText(`レベル${LV.n}・${LV.name}`,x0+14,y0+24);if(LV.wind){g.fillStyle='#1d232b';g.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+150,y0+24);
+    g.strokeStyle='#666';g.lineWidth=1.5;g.strokeRect(x0+14,y0+38,272,12);g.fillStyle=a>.8?'#c0392b':a>.5?'#e0a21b':'#5b8fb9';g.fillRect(x0+15,y0+39,270*Math.min(1,a/1.25),10);
+    g.fillStyle='#1d232b';g.fillRect(x0+14+272*.8/1.25,y0+35,2,18)}}
+  // 下の操作ガイド
+  let msg='';const sw=Math.abs(WIND.v);if(P.mode==='climb'&&!P.cl.mv&&sw>.72)msg='強い風です。風が弱まるのを待ってから、手をのばします。';else if(P.mode==='walk'&&EXPOSED[P.plat]&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';else if(P.mode==='climb')msg=P.cl.mv?'手が止まるまで待つ':'光っている手がかりをクリック（タップ）　キー：左手（F）・右手（J）';
+  else if(P.mode==='rest')msg=`休けい中（あと ${Math.ceil(P.rest)} 秒）`;else if(P.slide)msg='足もとがくずれています。止まらずに進みます。';
+  if(msg){g.font='bold 18px "BIZ UDPGothic"';const w=g.measureText(msg).width+36;g.fillStyle='rgba(247,244,238,.93)';g.beginPath();g.roundRect(VW/2-w/2,VH-58,w,40,10);g.fill();g.strokeStyle='#3a3f46';g.stroke();g.fillStyle='#1d232b';g.fillText(msg,VW/2-w/2+18,VH-31)}
+  // 高さの目盛り
+  const mx=VW-40,top=120,bot=VH-110,f=Math.min(1,Math.max(0,(-P.y)/1426));g.fillStyle='rgba(247,244,238,.85)';g.fillRect(mx-6,top,12,bot-top);g.fillStyle='#d9542b';g.beginPath();g.arc(mx,bot-(bot-top)*f,8,0,7);g.fill();g.fillStyle='#1d232b';g.font='bold 13px "BIZ UDPGothic"';g.fillText('山頂',mx-14,top-8)}
+const WP=[];for(let i=0;i<260;i++)WP.push({x:Math.random()*VW,y:Math.random()*VH,s:.5+Math.random()});
+function drawWeather(){g.setTransform(1,0,0,1,0,0);const wv=WIND.v,dt=1/60;
+  if(LV.sky){g.fillStyle=`rgba(40,48,60,${LV.sky*.32})`;g.fillRect(0,0,VW,VH)}
+  if(LV.rain){g.strokeStyle='rgba(200,215,235,.55)';g.lineWidth=1.3;g.beginPath();const n=Math.floor(220*LV.rain);for(let i=0;i<n;i++){const p=WP[i];p.y+=14*p.s+4;p.x+=wv*10;if(p.y>VH){p.y=-20;p.x=Math.random()*VW}if(p.x<-20)p.x+=VW+40;if(p.x>VW+20)p.x-=VW+40;g.moveTo(p.x,p.y);g.lineTo(p.x+wv*12,p.y+18*p.s)}g.stroke()}
+  if(LV.blizzard){g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<260;i++){const p=WP[i];p.x+=wv*14*p.s+1;p.y+=2+Math.sin(T*3+i)*1.5;if(p.x>VW+10)p.x=-10;if(p.x<-10)p.x=VW+10;if(p.y>VH)p.y=0;g.beginPath();g.arc(p.x,p.y,1.2+p.s*1.4,0,7);g.fill()}
+    // 見通しが悪い：登山者のまわりだけ見える
+    const sx=(P.x-cam.x)*Z,sy=(P.y-30-cam.y)*Z,gr=g.createRadialGradient(sx,sy,120,sx,sy,520);gr.addColorStop(0,'rgba(235,240,246,0)');gr.addColorStop(1,`rgba(235,240,246,${.75+Math.abs(wv)*.15})`);g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
+  else if(Math.abs(wv)>.35){g.strokeStyle=`rgba(255,255,255,${(Math.abs(wv)-.3)*.5})`;g.lineWidth=1.2;g.beginPath();for(let i=0;i<40;i++){const p=WP[i+200];p.x+=wv*30*p.s;if(p.x>VW+60)p.x=-60;if(p.x<-60)p.x=VW+60;g.moveTo(p.x,p.y);g.lineTo(p.x-wv*50*p.s,p.y)}g.stroke()}}
+function draw(){g.setTransform(1,0,0,1,0,0);drawBg();drawMass();drawTrails();drawHolds(0);if(P.mode==='mant')drawMant();else drawMe();drawHolds(1);drawWeather();drawHud()}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000)*(window.__speed||1);last=now;const n=window.__speed>1?Math.ceil(window.__speed):1;for(let i=0;i<n;i++)update(dt/n);if(window.__bot&&run)window.__bot(P);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+/* ---- 入力 ---- */
+const KM={ArrowLeft:'L',ArrowRight:'R',ShiftLeft:'S',ShiftRight:'S'};
+addEventListener('keydown',e=>{if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault()}
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&P.mode==='walk')jumpQ=1}
+  if(e.code==='Digit4'||e.code==='Numpad4'){if(P.mode==='walk')foodQ=1}
+  const lm={KeyF:'LH',KeyJ:'RH'}[e.code];if(lm&&!e.repeat&&P.mode==='climb'){usedKeys=1;e.preventDefault();cmd(lm,P.cl.mv?null:keyTarget(lm))}});
+addEventListener('keyup',e=>{if(KM[e.code])key[KM[e.code]]=0});addEventListener('blur',()=>{key.L=key.R=key.S=0});
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();key[k]=1;b.classList.add('on');b.setPointerCapture&&b.setPointerCapture(e.pointerId)},off=()=>{key[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(P.mode!=='walk')return;if(b.dataset.t==='J')jumpQ=1;else foodQ=1}));
+let hover=null,GUIDE=true;cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){hover=null;return}const r=cv.getBoundingClientRect();hover={x:(e.clientX-r.left)*VW/r.width/Z+cam.x,y:(e.clientY-r.top)*VH/r.height/Z+cam.y}});cv.addEventListener('pointerleave',()=>hover=null);
+cv.addEventListener('pointerdown',e=>{if(!run)return;const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*VW/r.width,sy=(e.clientY-r.top)*VH/r.height;const wx=sx/Z+cam.x,wy=sy/Z+cam.y;
+  const rad=e.pointerType==='touch'?22:15;let w=P.cl?P.cl.w:null;
+  if(!w&&P.mode==='walk'){const p=PL[P.plat];if(p.wall&&X1(p)-P.x<60)w=WL[p.wall]}if(!w)return;
+  let best=null,bd=rad;for(const h of w.holds){if(h.gone)continue;const d=Math.hypot(h.x-wx,h.y-wy);if(d<bd){bd=d;best=h}}if(!best)return;e.preventDefault();
+  if(P.mode==='walk'){P.x=X1(PL[P.plat]);P.y=surf(PL[P.plat],P.x);startClimb(w);return}
+  if(P.cl.mv){cmd('LH',best);return}const l=pickLimb(best);if(!l){toast(occupied(best)?'その手がかりは、もう使っています。':'そこには届きません。手を上げたら、次は足を上げます。',2);return}cmd(l,best)});
+const LVBTN=()=>LEVELS.map(L=>`<button class="b" data-lv="${L.n}">レベル${L.n}<br><span style="font-weight:400;font-size:13px">${L.name}</span></button>`).join('');
+function bindLv(){over.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>start(+b.dataset.lv))}
+function finish(){const t=Math.floor(P.t);over.innerHTML=`<div class="card"><h2>山頂に着きました</h2><p>レベル${LV.n}・${LV.name}　経過 ${Math.floor(t/60)}分${t%60}秒　／　ミス ${P.mis}回<br><span style="font-size:14px">（本番では、ミスのたびに問題が出ます）</span></p><p class="lv">${LVBTN()}</p></div>`;over.hidden=false;bindLv();window.__last={sec:t,mis:P.mis,lv:LV.n}}
+const over=document.getElementById('over');function start(lv){reset(lv||1);run=true;over.hidden=true;cv.focus&&cv.focus()}
+over.querySelector('.lv').innerHTML=LVBTN();bindLv();
+window.TR={get P(){return P},get wind(){return WIND.v},get LV(){return LV},start,cmd,keyTarget,pickLimb,canMove,LIMBS,COURSE,key,jump(){jumpQ=1},food(){foodQ=1},best(){const cl=P.cl;if(!cl||cl.mv)return null;let b=null,f=null;for(const l of LIMBS)for(const h of cl.w.holds){if(h.loose||!canMove(l,h))continue;const gain=cl.H[l].y-h.y,H2={...cl.H,[l]:h},spread=H2.RH.x-H2.LH.x;const sc=gain+(cl.H[l].y-cl.c.y)*.4-(spread<4?20-spread:0);if(gain>0&&(!b||sc>b.sc))b={l,h,sc};const fs=gain*.3+spread;if(!f||fs>f.sc)f={l,h,sc:fs}}return b||f}};
+})();
+</script>

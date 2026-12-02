@@ -1,0 +1,10 @@
+# 作り直せるファイル（確かめ用）
+page.html
+t.html
+src/main.js
+engine/engine_draw.js
+engine/index.html
+# 試験の画面写し
+*.png
+node_modules/
+__pycache__/
