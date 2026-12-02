@@ -11,7 +11,7 @@ function setupHuts(){const s=S,hs=C.huts||[];const n=Math.min(hs.length,Math.max
 function boardText(b){const s=S;if(!s)return'';
   if(b.k==='hut'){const h=(C.huts||[])[b.hut];return h&&h.q?h.q.note:''}
   const q=s.qs[s.qi];return q?q.note:'この先も、足もとと天気に気をつけて進みます。'}
-function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=0;s.bag=false;
+function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=KEY.U=0;s.bag=false;
   HQ={h,q:h.q,stage:'ask',left:R.timeLimit,done:false};
   ui.innerHTML=`<div class="ov"><div class="card">
     <h2>山小屋</h2>

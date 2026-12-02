@@ -268,8 +268,8 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
     G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
-  if(S.mode==='climb'&&!S.cl.mv&&sw>.72)msg='強い風です。風が弱まるのを待ってから、手をのばします。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
-  else if(S.mode==='climb')msg=S.cl.mv?'手が止まるまで待つ':'光っている手がかりをクリック（タップ）　キー：左手（F）・右手（J）';else if(S.mode==='rope')msg='左手（F）・右手（J）を交互に押して、ロープをたぐる（クリック・タップでも可）';
+  if(S.mode==='climb'&&sw>.72)msg='強い風です。↑ をはなして、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
+  else if(S.mode==='climb')msg='↑ を押し続けると登ります（強い風のときは、はなして待つ）';else if(S.mode==='rope')msg='↑ を押し続けると、ロープをたぐって登ります';
   else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
   else if(S.dizzy)msg='めまいがしています。リュック（I）から酸素ボンベを出して使います。';else if(S.eat)msg='行動食を食べています。';
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';

@@ -6,8 +6,9 @@ await p.route('**/simplex-noise@2.4.0/**',r=>r.fulfill({path:ROOT+'lib/simplex-n
 await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
 await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search).get('sp')||4);let nx=0,stuck=0,lastX=0,lastT=0;window.__blog=[];
  const NOI=/noitem=1/.test(location.search);window.__st={min:100,zero:0,thin:0,thinNo:0,last:0,food:0};
- window.__bot=()=>{const R=window.TR,S=R.S,C=R.C,CH=R.CH,K=R.KEY;K.L=K.R=K.S=0;if(!S||S.dead)return;const t=S.t;
+ window.__bot=()=>{const R=window.TR,S=R.S,C=R.C,CH=R.CH,K=R.KEY;K.L=K.R=K.S=0;K.U=0;if(!S||S.dead)return;const t=S.t;const UP=/up=1/.test(location.search);
   {const st=window.__st,dt=t-st.last;st.last=t;if(dt>0&&dt<.5){st.min=Math.min(st.min,S.stam);if(S.stam<=0)st.zero+=dt;if(CH.base.position.y<C.thinY){st.thin+=dt;if(!S.eq.oxy)st.thinNo+=dt}}}
+  if(UP&&(S.mode==='climb'||S.mode==='rope')){if(S.mode==='climb'&&Math.abs(R.wind)>.7)return;K.U=1;return}
   if(S.mode==='climb'){if(Math.abs(R.wind)>.7)return;if(t>=nx){nx=t+.42;const m=R.bestMove();if(m)R.cmd(m.l,m.h)}return}
   if(S.mode==='rope'){if(t>=nx){const sv=Math.abs(S.rp.segs[S.rp.on.LH].velocity.x);if(sv<.6){nx=t+.4;R.ropePull(S.rp.last==='LH'?'RH':'LH')}}return}
   if(S.mode!=='walk')return;
@@ -38,7 +39,7 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
   // 引っかかったら跳ぶ
   if(Math.abs(x-lastX)<.5){if(t-lastT>.8){R.jump();lastT=t}}else{lastX=x;lastT=t}
  }});
-await p.goto('file://'+ROOT+'engine/index.html'+(process.env.NOITEM==='1'?'?noitem=1':''));await p.waitForFunction(()=>window.TR);await p.evaluate(([lv,sd])=>TR.start(lv,sd),[+(process.env.LV||1),process.env.SEED||'a']);
+await p.goto('file://'+ROOT+'engine/index.html'+(process.env.NOITEM==='1'?'?noitem=1':process.env.UP?'?up=1':''));await p.waitForFunction(()=>window.TR);await p.evaluate(([lv,sd])=>TR.start(lv,sd),[+(process.env.LV||1),process.env.SEED||'a']);
 console.log(await p.evaluate(()=>TR.C.legs.map(l=>l.p?l.p+'('+Math.round(l.a)+'→'+Math.round(l.b)+(TR.PL[l.p].logs?' log'+TR.PL[l.p].logs.map(Math.round):'')+')':l.w+(TR.WL[l.w].rope?'R':'')).join(' ')+' gaps '+JSON.stringify(TR.C.gaps.map(g=>[Math.round(g.a),Math.round(g.b),g.kind]))));
 if(process.env.TP){const [pl,x]=process.env.TP.split(',');await p.evaluate(([pl,x])=>{TR.setChar(+x,TR.surf(TR.PL[pl],+x));TR.S.plat=pl;TR.S.safe={x:+x,plat:pl}},[pl,x])}
 let res=null,k=0,tr=[];for(;k<(+process.env.MAXK||300)&&!res;k++){await p.waitForTimeout(250);res=await p.evaluate(()=>window.__last||null);
