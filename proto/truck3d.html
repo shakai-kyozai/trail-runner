@@ -49,6 +49,14 @@ body{color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;-webkit
 .tags{display:flex;flex-wrap:wrap;gap:.3em;margin-top:auto}
 .tags em{font-style:normal;font-size:.78em;line-height:1.5;padding:.05em .65em;border:1px solid var(--edge);border-radius:2em;color:var(--sub)}
 .tags em.hot{border-color:rgba(232,105,44,.65);color:#ffb08a}
+#sCourse .menu{position:absolute;left:4.2em;top:8.8em;width:25em}#sCourse .mi{font-size:1.25em;padding:.45em 1em}
+.crow{display:flex;align-items:baseline}.cno{display:inline-block;width:2.2em;color:var(--acc);font-weight:700;flex:none}
+.cspec{width:40em;top:6.6em;padding-block:1.1em 1.2em}.cspec h3{font-size:2em;margin:.1em 0 .4em}
+.carea{display:flex;align-items:center;gap:.6em;color:var(--sub);letter-spacing:.1em;font-size:.95em}.carea .blaze{height:1.1em;width:.28em}
+.cinfo{color:#dde1e2!important;line-height:1.7!important;margin-bottom:.6em!important;font-size:.95em}
+.cspec svg{width:100%;height:3em;display:block;margin-bottom:.6em}
+.cst{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:.5em;margin-bottom:.7em}.cst div{font-size:.8em;color:var(--dim)}.cst b{display:block;font-size:1.35em;color:var(--ink)}
+.cspec .tags{margin-bottom:.7em}.cnote{font-size:.82em;color:var(--dim)!important;margin:.7em 0 0!important}
 /* 車 */
 #sVeh{background:linear-gradient(90deg,rgba(6,9,11,.93) 0%,rgba(6,9,11,.7) 30%,rgba(6,9,11,0) 50%,rgba(6,9,11,0) 62%,rgba(6,9,11,.75) 80%,rgba(6,9,11,.93))}
 #sVeh .menu{position:absolute;left:4.2em;top:9em;width:28em}#sVeh .mi{font-size:1.3em}
@@ -175,14 +183,14 @@ body{color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;-webkit
 <section class="scr" id="sTitle" hidden>
  <div class="brand"><i class="blaze"></i>トレイルランナー</div>
  <h1 class="ttl">林道の物資輸送</h1>
- <p class="tag">荒れた林道を走り、山小屋へ食料・燃料・資材を届けます。</p>
+ <p class="tag">世界の過酷な道をもとにしたコースを走り、山小屋へ食料・燃料・資材を届けます。</p>
  <div class="menu" id="tMenu"></div>
  <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span></div>
 </section>
 <section class="scr" id="sCourse" hidden>
  <div class="hd"><i class="blaze"></i><div><div class="sub">出発の準備　1／2</div><h2>コースを選ぶ</h2></div></div>
- <div class="cards" id="cCards"></div>
- <div class="hints"><span><i class="kc">←</i><i class="kc">→</i><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span><span><i class="kc">Esc</i>もどる</span></div>
+ <div class="menu" id="cMenu"></div><div class="spec cspec" id="cSpec"></div>
+ <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span><span><i class="kc">Esc</i>もどる</span></div>
 </section>
 <section class="scr" id="sVeh" hidden>
  <div class="hd"><i class="blaze"></i><div><div class="sub">出発の準備　2／2</div><h2>車を選ぶ</h2></div></div>
@@ -253,15 +261,16 @@ import * as CANNON from 'cannon-es';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ===================== 先生が数を変える表 =====================
-// レベル：bridges＝橋（wood＝木の仮設橋、susp＝吊り橋）、narrow＝せまい道の数、wide＝広い所の数、forks＝分かれ道の数、paves＝舗装した区間の数、len＝道の長さ(m)、rise＝のぼる高さ(m)、steep＝いちばん急な坂、cross＝谷側への傾きの最大、curve＝道の曲がりの大きさ(m)、bump＝凸凹の強さ、sway＝左右の高さが交互に変わる波の強さ、holes＝100mあたりのくぼみの数、
+// レベル：place＝モデルにした世界の道、area＝地域、info＝説明（画面に出す）、grass＝草地の色、trees＝木の多さ（1＝ふつう）、kinds＝木の種類（conifer・broad・snow）
+// bridges＝橋（wood＝木の仮設橋、susp＝吊り橋）、narrow＝せまい道の数、wide＝広い所の数、forks＝分かれ道の数、paves＝舗装した区間の数、len＝道の長さ(m)、rise＝のぼる高さ(m)、steep＝いちばん急な坂、cross＝谷側への傾きの最大、curve＝道の曲がりの大きさ(m)、bump＝凸凹の強さ、sway＝左右の高さが交互に変わる波の強さ、holes＝100mあたりのくぼみの数、
 // rut＝轍（rutD＝深さm）、step＝片側の段差（stepH＝高さm）、rock＝岩、log＝倒木、mud＝ぬかるみ、mudOne＝片側だけのぬかるみの割合、mudD＝ぬかるみの深さ(m)、river＝川（riverD＝深さm）、fr＝土のすべりにくさ
 const LEVELS=[
- {n:1,name:'晴れ',bridges:['wood'],narrow:1,wide:1,forks:1,paves:1,len:300,rise:40,steep:0.16,cross:.07,curve:7,bump:1,sway:.045,holes:8,rut:2,rutD:.3,step:1,stepH:.3,rock:12,log:1,mud:0,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
- {n:2,name:'くもり',bridges:['susp'],narrow:1,wide:1,forks:1,paves:1,len:340,rise:55,steep:0.19,cross:.10,curve:8,bump:1.1,sway:.055,holes:10,rut:3,rutD:.36,step:2,stepH:.36,rock:16,log:2,mud:3,mudOne:.6,river:1,riverD:.7,fr:.95,sky:0xa9b8c4,fog:0xc9d2d8},
- {n:3,name:'雨',bridges:['wood','susp'],narrow:2,wide:1,forks:2,paves:1,len:380,rise:70,steep:0.22,cross:.13,curve:9,bump:1.2,sway:.065,holes:12,rut:4,rutD:.42,step:2,stepH:.42,rock:18,log:2,mud:4,mudOne:.6,river:1,riverD:.85,fr:.8,sky:0x8796a2,fog:0xa7b1b8,rain:1},
- {n:4,name:'強風',bridges:['susp','wood'],narrow:2,wide:1,forks:2,paves:1,len:420,rise:85,steep:0.25,cross:.17,curve:10,bump:1.3,sway:.07,holes:13,rut:4,rutD:.48,step:3,stepH:.48,rock:22,log:3,mud:4,mudOne:.5,river:2,riverD:.9,fr:.85,sky:0x95a7b6,fog:0xbfcad2},
- {n:5,name:'雪',bridges:['wood','susp'],narrow:2,wide:1,forks:2,paves:0,len:460,rise:95,steep:0.25,cross:.15,curve:10,bump:1.3,sway:.07,holes:12,rut:5,rutD:.48,step:3,stepH:.48,rock:18,log:2,mud:3,mudOne:.5,river:1,riverD:.8,fr:.55,sky:0xc2ccd6,fog:0xe6ebef,snow:1},
- {n:6,name:'豪雨のあと',bridges:['susp','wood'],narrow:3,wide:1,forks:2,paves:0,len:480,rise:110,steep:.3,cross:.18,curve:11,bump:1.5,sway:.075,holes:16,rut:6,rutD:.6,step:4,stepH:.55,rock:24,log:4,mud:6,mudOne:.4,mudD:.4,river:2,riverD:1.1,fr:.75,sky:0x6f7d88,fog:0x9aa5ad,rain:1}];
+ {n:1,place:'国道439号',area:'アジア／日本・四国',info:'四国山地を東西に横断する国道で、徳島市から高知県四万十市まで約346kmある。対向車とすれちがうのが難しいせまい区間が多く、「酷道」とよばれる。徳島県と高知県の県境の京柱峠は、標高1123mである。',grass:[.36,.47,.25],trees:1,kinds:['conifer','broad'],name:'晴れ',bridges:['wood'],narrow:1,wide:1,forks:1,paves:1,len:300,rise:40,steep:0.16,cross:.07,curve:7,bump:1,sway:.045,holes:8,rut:2,rutD:.3,step:1,stepH:.3,rock:12,log:1,mud:0,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
+ {n:2,place:'スキッパーズ・ロード',area:'オセアニア／ニュージーランド・南島',info:'クイーンズタウンの近くにある、せまく曲がりくねった未舗装の道である。ゴールドラッシュのころの1883年から1890年にかけてつくられた。ショットオーバー川の上には、1901年に完成したスキッパーズ吊り橋（長さ96m、川からの高さ91m）がかかる。',grass:[.62,.56,.37],trees:.25,kinds:['conifer'],name:'くもり',bridges:['susp'],narrow:1,wide:1,forks:1,paves:1,len:340,rise:55,steep:0.19,cross:.10,curve:8,bump:1.1,sway:.055,holes:10,rut:3,rutD:.36,step:2,stepH:.36,rock:16,log:2,mud:1,mudOne:.6,river:1,riverD:.7,fr:.95,sky:0xa9b8c4,fog:0xc9d2d8},
+ {n:3,place:'ユンガス街道',area:'南アメリカ／ボリビア・アンデス山脈',info:'ラパスと、アマゾン側のユンガス地方にあるコロイコを結ぶ道である。標高約4650mのラ・クンブレ峠から、標高約1200mのコロイコまで一気に下る。がけにそった1車線の道が続き、1995年に米州開発銀行から「世界でもっとも危険な道」とよばれた。',grass:[.24,.44,.18],trees:1.4,kinds:['broad'],name:'雨',bridges:['wood','susp'],narrow:3,wide:1,forks:2,paves:1,len:380,rise:70,steep:0.22,cross:.13,curve:9,bump:1.2,sway:.065,holes:12,rut:4,rutD:.42,step:2,stepH:.42,rock:18,log:2,mud:5,mudOne:.6,river:2,riverD:.85,fr:.8,sky:0x8796a2,fog:0xa7b1b8,rain:1},
+ {n:4,place:'カイバル峠',area:'アジア／パキスタン・アフガニスタン国境',info:'スピン・ガル山脈を越える峠で、標高は1070mである。パキスタンのペシャワールとアフガニスタンのカブールを結ぶ道の途中にあり、昔から南アジアと中央アジアを結ぶ交易と軍事の重要な通り道であった。まわりは乾燥した岩山である。',grass:[.66,.55,.39],trees:.12,kinds:['broad'],name:'強風',bridges:['susp','wood'],narrow:2,wide:1,forks:2,paves:1,len:420,rise:85,steep:0.25,cross:.17,curve:10,bump:1.3,sway:.07,holes:13,rut:4,rutD:.48,step:3,stepH:.48,rock:32,log:1,mud:0,mudOne:.5,river:0,riverD:.9,fr:.85,sky:0x95a7b6,fog:0xbfcad2},
+ {n:5,place:'ダルトン・ハイウェイ',area:'北アメリカ／アメリカ合衆国・アラスカ州',info:'1974年、トランス・アラスカ・パイプラインの建設のためにつくられた、大部分が砂利の道（約666km）である。北極圏を通り、ブルックス山脈のアティガン峠（標高1444m）で大陸分水嶺を越えて、北極海に面したプルドー湾の油田まで続く。',grass:[.36,.42,.3],trees:.35,kinds:['snow'],name:'雪',bridges:['wood','susp'],narrow:2,wide:1,forks:2,paves:0,len:460,rise:95,steep:0.25,cross:.15,curve:10,bump:1.3,sway:.07,holes:12,rut:5,rutD:.48,step:3,stepH:.48,rock:18,log:2,mud:3,mudOne:.5,river:1,riverD:.8,fr:.55,sky:0xc2ccd6,fog:0xe6ebef,snow:1},
+ {n:6,place:'コリマ街道',area:'アジア／ロシア・シベリア東部',info:'ヤクーツクの対岸と、オホーツク海に面したマガダンを結ぶ道で、長さは約2031kmある。永久凍土の上を通り、大部分は砂利道である。1932年から1953年にかけて、強制収容所の囚人によって建設された。',grass:[.38,.42,.26],trees:.8,kinds:['conifer'],name:'豪雨のあと',bridges:['susp','wood'],narrow:3,wide:1,forks:2,paves:0,len:480,rise:110,steep:.3,cross:.18,curve:11,bump:1.5,sway:.075,holes:16,rut:6,rutD:.6,step:4,stepH:.55,rock:24,log:4,mud:6,mudOne:.4,mudD:.4,river:2,riverD:1.1,fr:.75,sky:0x6f7d88,fog:0x9aa5ad,rain:1}];
 // エンジン（古いV8ディーゼル）：回転数ごとの力の割合、nm＝いちばん強い力(N·m)、boostT＝ターボが効くまでの時間(秒)、boostMin＝ターボが効く前の力の割合、pedalUp・pedalDown＝アクセルがふみこまれる・戻る速さ（1秒あたり）
 const ENGINE={idle:650,max:2700,torque:[[650,.5],[1100,.78],[1500,1],[2000,.95],[2400,.82],[2700,.6]],nm:1500,boostT:1.0,boostMin:.5,pedalUp:1.1,pedalDown:3.0,eff:.85};
 // 半クラッチ：止まりかけのとき、アクセルに合わせて回転数をここまで上げる（エンジンの回る範囲の割合）
@@ -348,10 +357,55 @@ const VEHICLES={
    eng:SEDAN_ENGINE,gears:SEDAN_GEARS,lock:false,winch:false,cyl:4,smoke:'gas',
    axles:[{z:.325,y:.078,r:.077,x:.175,w:.028,drive:1},{z:-.265,y:.079,r:.079,x:.172,w:.028,drive:1}],
    bed:{y:.381,x:.147,z0:-.266,z1:.081,rail:.415,gate:.415},
-   cargo:[{p:4,k:'食'},{p:8,k:'資'},{p:12,k:'燃'},{p:23,tie:1}]}};
+   cargo:[{p:4,k:'食'},{p:8,k:'資'},{p:12,k:'燃'},{p:23,tie:1}]},
+ // ===== スペック表の車（3Dデータの部品の位置は、3Dデータの中での値） =====
+ //  spec＝スペック表の数値（eng：idle＝アイドリング、max＝最高回転数、nm＝最大トルク、peak＝最大トルクの回転数、turbo＝0 自然吸気・1 ターボ・2 ツインターボ、cyl＝気筒数、fuel＝diesel／gas）
+ //  trans＝変速機（g＝1速から順のギア比、rev＝後退、fin＝ファイナル、hi・lo＝ハイレンジ・ローレンジ）、payload＝最大積載量(kg)、stroke＝サスペンションのストローク(m)、clear＝最低地上高(m)
+ //  lockAx＝デフロックがきく車軸（0＝前から1本目）、steer2＝2本目の車軸も曲がる割合、load:'auto'＝荷物を荷台の広さに合わせて積む（bed.lx＝荷物を置ける左右のはんい）
+ raven:{name:'RAVEN 4x4（小型偵察車）',paint:{tol:.4},price:20000,desc:'小型・軽量で、小回りがきく偵察用の車です。荷台はせまく、積める荷物は少しです。',model:'veh/raven.glb',len:4.25,mass:2100,payload:650,stroke:.22,clear:.32,
+   eng:{idle:800,max:6000,nm:280,peak:3500,turbo:0,cyl:6,fuel:'gas'},trans:{g:[4.17,2.34,1.52,1.14,.87,.69],rev:3.40,fin:4.56,hi:1,lo:2.72},lockAx:[1],winch:true,steer:.5,load:'auto',
+   axles:[{z:.2988,y:.107,r:.104,x:.193,w:.036,drive:1},{z:-.2763,y:.106,r:.1046,x:.193,w:.036,drive:1}],cab:{z0:-.23,z1:.06,y1:.50},bed:{y:.23,x:.15,z0:-.47,z1:-.24,rail:.33,gate:.30,lx:[-.15,.04]},stack:{x:.15,y:.12,z:-.5}},
+ badger:{name:'BADGER 4x4（作業用ピックアップ）',paint:{tol:.4},price:30000,desc:'実用性と走破性をかねそなえたピックアップトラックです。ターボディーゼルで、低い回転から力が出ます。',model:'veh/badger.glb',len:5.35,mass:3200,payload:1500,stroke:.24,clear:.34,
+   eng:{idle:650,max:4200,nm:520,peak:1800,turbo:1,cyl:4,fuel:'diesel'},trans:{g:[5.48,3.22,2.04,1.37,1.00,.78],rev:5.02,fin:4.30,hi:1,lo:2.50},lockAx:[1],winch:true,steer:.46,load:'auto',
+   axles:[{z:.306,y:.0957,r:.0954,x:.182,w:.033,drive:1},{z:-.2964,y:.0952,r:.095,x:.182,w:.033,drive:1}],cab:{z0:-.11,z1:.10,y1:.45},bed:{y:.21,x:.175,z0:-.48,z1:-.12,rail:.31,gate:.29},stack:{x:.17,y:.47,z:-.1}},
+ wolf:{name:'WOLF 6x6（中型軍用輸送車）',price:60000,paint:{key:'#b6b7b2'},desc:'6輪すべてに力が伝わる中型トラックです。悪路に強く、広い荷台に多くの荷物を積めます。',model:'veh/wolf.glb',len:6.85,mass:7800,payload:5000,stroke:.28,clear:.42,
+   eng:{idle:650,max:3000,nm:780,peak:1400,turbo:0,cyl:6,fuel:'diesel'},trans:{g:[7.20,4.30,2.80,1.90,1.35,1.00,.78,.62],rev:6.50,fin:5.86,hi:1,lo:2.85},winch:true,steer:.42,com:.4,load:'auto',
+   axles:[{z:.3194,y:.0963,r:.0962,x:.175,w:.035,drive:1},{z:-.14,y:.0967,r:.0962,x:.175,w:.036,drive:1},{z:-.3414,y:.0968,r:.0961,x:.175,w:.036,drive:1}],cab:{z0:.22,z1:.42,y1:.46},bed:{y:.24,x:.185,z0:-.47,z1:.21,rail:.37,gate:.31},stack:{x:.2,y:.3,z:.2}},
+ boar:{name:'BOAR 6x6（重量物輸送車）',paint:{tol:.4},price:110000,desc:'力が強く、こわれにくい重量物用のトラックです。重いので、ぬかるみでは沈みやすくなります。',model:'veh/boar.glb',len:7.65,mass:13500,payload:12000,stroke:.32,clear:.45,
+   eng:{idle:650,max:2600,nm:1800,peak:1200,turbo:1,cyl:6,fuel:'diesel'},trans:{g:[8.50,5.20,3.40,2.30,1.60,1.20,.85,.65],rev:7.80,fin:6.17,hi:1,lo:3.00},winch:true,steer:.4,com:.5,load:'auto',hide:[31,32,79,80,82],
+   axles:[{z:.3316,y:.0867,r:.0864,x:.148,w:.035,drive:1},{z:-.187,y:.0865,r:.0857,x:.14,w:.042,drive:1},{z:-.3735,y:.0867,r:.0852,x:.136,w:.045,drive:1}],cab:{z0:.04,z1:.22,y1:.43},bed:{y:.23,x:.17,z0:-.46,z1:-.02,rail:.34,gate:.33},stack:{x:.18,y:.5,z:.05}},
+ titan:{name:'TITAN 8x8（超大型輸送車）',price:160000,paint:{key:'#475149'},desc:'8輪で、とても多くの荷物を運べる超大型車です。前の2本の車軸が曲がります。車の幅が広いので、せまい道や橋では気をつけます。',model:'veh/titan.glb',len:10.2,mass:22000,payload:25000,stroke:.38,clear:.52,
+   eng:{idle:650,max:2400,nm:2500,peak:1100,turbo:2,cyl:6,fuel:'diesel'},trans:{g:[12.1,9.2,7.1,5.5,4.3,3.3,2.6,2.0,1.55,1.2,.9,.7],rev:11.5,fin:6.50,hi:1,lo:3.50},winch:true,steer:.38,steer2:.55,com:.6,load:'auto',
+   axles:[{z:.3463,y:.085,r:.0849,x:.1535,w:.0375,drive:1},{z:.1309,y:.0851,r:.0845,x:.152,w:.038,drive:1},{z:-.2096,y:.085,r:.0848,x:.151,w:.038,drive:1},{z:-.3897,y:.0853,r:.085,x:.1485,w:.039,drive:1}],cab:{z0:.03,z1:.27,y1:.39},bed:{y:.24,x:.18,z0:-.48,z1:-.03,rail:.28,gate:.27},stack:{x:.12,y:.5,z:.0}},
+ crusher:{name:'CRUSHER 8x8（超重作業車）',paint:{tol:.4},price:250000,desc:'ラインナップでいちばん大きく、力の強い車です。V12エンジンで、どんな坂でものぼれますが、車の幅がとても広くなります。',model:'veh/crusher.glb',len:11.5,mass:30000,payload:40000,stroke:.45,clear:.60,
+   eng:{idle:650,max:2200,nm:3600,peak:1000,turbo:2,cyl:12,fuel:'diesel'},trans:{g:[14.0,10.5,8.0,6.0,4.6,3.5,2.7,2.1,1.6,1.25,.95,.72],rev:13.0,fin:7.20,hi:1,lo:4.00},winch:true,steer:.36,steer2:.55,com:.6,load:'auto',
+   axles:[{z:.2916,y:.0939,r:.0932,x:.1585,w:.034,drive:1},{z:.1045,y:.0939,r:.0934,x:.1585,w:.034,drive:1},{z:-.2274,y:.0939,r:.0935,x:.1585,w:.034,drive:1},{z:-.4026,y:.094,r:.0932,x:.1585,w:.034,drive:1}],cab:{z0:.02,z1:.45,y1:.40},bed:{y:.23,x:.18,z0:-.48,z1:.0,rail:.27,gate:.26},stack:{x:.15,y:.5,z:.03}}};
+
 // まわりの素材（3Dデータ・地面の絵）の置き場所
 const ASSET={treeHi:{conifer:'veh/props/tree_conifer_hi.glb',broad:'veh/props/tree_broad_hi.glb',snow:'veh/props/tree_snowpine_hi.glb'},tree:{conifer:'veh/props/tree_conifer.glb',broad:'veh/props/tree_broad.glb',snow:'veh/props/tree_snowpine.glb'},cabin:'veh/props/cabin.glb',cabinSnow:'veh/props/cabin_snow.glb',logs:['veh/props/log_a.glb','veh/props/log_b.glb'],
  tex:{gravel:'tex/gravel.webp',asphalt:'tex/asphalt.webp',snow:'tex/snow.webp',mud:'tex/mud.webp'}};
+// ===== 荷台に積む荷物（3Dデータの荷物） =====
+// file＝3Dデータ、id＝3Dデータの中の名前、name＝名前、k＝種類（食・燃・資）、size＝いちばん長い辺の長さ(m)、kg＝重さ、stack＝上に同じ物を1つ重ねられる
+const CARGO_ITEMS=[
+ {file:'veh/cargo/food.glb',id:'box_l',name:'段ボール箱（2箱）',k:'食',size:.55,kg:24,stack:1},{file:'veh/cargo/food.glb',id:'box_s',name:'小さい段ボール箱',k:'食',size:.32,kg:5,stack:1},
+ {file:'veh/cargo/food.glb',id:'crate',name:'野菜の木箱',k:'食',size:.55,kg:32,stack:1},{file:'veh/cargo/food.glb',id:'rice',name:'米袋',k:'食',size:.62,kg:30},
+ {file:'veh/cargo/food.glb',id:'water',name:'水のケース',k:'食',size:.4,kg:14,stack:1},{file:'veh/cargo/food.glb',id:'cooler',name:'クーラーボックス',k:'食',size:.7,kg:20,stack:1},
+ {file:'veh/cargo/fuel.glb',id:'drum_r',name:'ドラム缶（軽油）',k:'燃',size:.88,kg:180},{file:'veh/cargo/fuel.glb',id:'drum_b',name:'小型ドラム缶（灯油）',k:'燃',size:.6,kg:55},
+ {file:'veh/cargo/fuel.glb',id:'jerry_r',name:'携行缶（ガソリン）',k:'燃',size:.47,kg:18},{file:'veh/cargo/fuel.glb',id:'jerry_g',name:'携行缶（軽油）',k:'燃',size:.47,kg:19},
+ {file:'veh/cargo/fuel.glb',id:'gas',name:'プロパンガスのボンベ',k:'燃',size:.95,kg:45},{file:'veh/cargo/fuel.glb',id:'kero',name:'灯油タンク',k:'燃',size:.45,kg:17},
+ {file:'veh/cargo/mat.glb',id:'planks',name:'板の束',k:'資',size:2.0,kg:120},{file:'veh/cargo/mat.glb',id:'poles',name:'丸太の束',k:'資',size:2.0,kg:110},
+ {file:'veh/cargo/mat.glb',id:'cement',name:'セメント袋',k:'資',size:.9,kg:100,stack:1},{file:'veh/cargo/mat.glb',id:'pipes',name:'鉄パイプの束',k:'資',size:2.0,kg:80},
+ {file:'veh/cargo/mat.glb',id:'tarp',name:'ブルーシートと工具箱',k:'資',size:1.8,kg:35}];
+// 積み方：fill＝最大積載量の何割まで積むか、max＝荷物の数の上限（多いと動きが重くなる）、gap＝荷物どうしのすき間(m)
+const LOADING={fill:.8,max:18,gap:.04};
+// 変速機（スペック表の車）：delay＝変速にかかる時間(秒)、cut＝変速のときに力が切れる時間(秒)、up＝最高回転数のこの割合で上のギアへ、down＝最大トルクの回転数のこの割合より下がると下のギアへ
+const TRANS={delay:.25,cut:.15,up:.9,down:.6};
+// スペック表の車の数値を、ゲームで使う形にする
+function prepVeh(v){if(v._prep||!v.trans)return;v._prep=1;const e=v.eng;v.spec=e;const tb=e.turbo;
+  v.eng={idle:e.idle,max:e.max,peak:e.peak,nm:e.nm,torque:[[e.idle,.55],[e.idle+(e.peak-e.idle)*.6,.85],[e.peak,1],[e.peak+(e.max-e.peak)*.55,.9],[e.max,.66]],boostT:tb===2?.6:tb?.9:.01,boostMin:tb?.55:1,pedalUp:1.1,pedalDown:3,eff:.85};
+  v.gears={low:{name:'低速'},high:{name:'高速'}};v.cyl=e.cyl;v.smoke=e.fuel==='diesel'?'diesel':'gas';v.rest=v.rest??.5;v.travel=v.stroke??.3;v.stiff=v.stiff??26;v.dampC=v.dampC??2.6;v.dampR=v.dampR??3.2;
+  v.roll=v.roll??.5;v.steerV=v.steerV??.8;v.lift=v.lift??0;v.com=v.com??.3;v.brake=v.brake??Math.round(v.mass*.04);v.hold=v.hold??Math.round(v.mass*.018);if(v.hullY===undefined&&v.clear)v.hullY=v.clear/v.len}
+for(const k in VEHICLES)prepVeh(VEHICLES[k]);
 // 木の大きさ：h＝高さ(m)の範囲
 const TREE={conifer:{h:[13,19]},broad:{h:[9,13]},snow:{h:[11,16]}};
 // 近くの木だけ細かい形にする：dist＝細かい形にするきょり(m)、n＝細かい形にする木の数（種類ごと）
@@ -443,7 +497,7 @@ function makeCourse(){LV=LEVELS[lvN-1];const R=rng(seed+':'+lvN),len=LV.len,L=le
   C={len,L,base,zc,cs,hw,bridges,narrows,wides,feats,cross,R,forks,paves,hut:len+6,zLo:Math.floor((zmin2-SIDE-1)/ES)*ES,zHi:Math.ceil((zmax+SIDE+1)/ES)*ES};C.NZ=Math.round((C.zHi-C.zLo)/ES)+1;
   // 木：ウインチをかけられる木は道のすぐ外（山側・谷側）
   C.trees=[];C.anchors=[];
-  for(let x=8;x<L-4;x+=2.2+R()*3.5){if(bridges.some(z=>x>z.a-4&&x<z.b+4))continue;for(const sd of [-1,1]){if(R()<.55)continue;const hx=hwL(x),d=sd*(hx+2.5+R()*(SIDE-hx-3));{const B=forks.find(B=>x>B.xa-2&&x<B.xb+2);if(B&&Math.abs(B.dOf(x,wz(x,d)))<HALF+2.2)continue}C.trees.push({x,z:wz(x,d),d,s:.8+R()*.6})}}
+  for(let x=8;x<L-4;x+=2.2+R()*3.5){if(bridges.some(z=>x>z.a-4&&x<z.b+4))continue;for(const sd of [-1,1]){if(R()>.45*(LV.trees??1))continue;const hx=hwL(x),d=sd*(hx+2.5+R()*(SIDE-hx-3));{const B=forks.find(B=>x>B.xa-2&&x<B.xb+2);if(B&&Math.abs(B.dOf(x,wz(x,d)))<HALF+2.2)continue}C.trees.push({x,z:wz(x,d),d,s:.8+R()*.6})}}
   for(const B of forks)for(const sd of [-1,1])for(let x=B.xa+8;x<B.xb-6;x+=9+R()*6){const d=sd*(HALF+1.2+R()*.6),z=B.wz(x,d);if(Math.abs(dOf(x,z))<HALF+1.5)continue;const tr={x,z,d,s:1+R()*.3,anchor:1};C.trees.push(tr);C.anchors.push(tr)}
   for(const sd of [-1,1])for(let x=12+R()*6;x<len;x+=8+R()*10){if(bridges.some(z=>x>z.a-3&&x<z.b+3))continue;{const B=forks.find(B=>x>B.xa-2&&x<B.xb+2);if(B&&Math.abs(B.dOf(x,wz(x,sd*(HALF+1.3))))<HALF+2.2)continue}if(feats.some(f=>f.t==='river'&&x>f.a-3&&x<f.b+3))continue;const d=sd*(hwL(x)+(sd<0?1.3:1.0)+R()*.8);const tr={x,z:wz(x,d),d,s:1+R()*.3,anchor:1};C.trees.push(tr);C.anchors.push(tr)}
 }
@@ -509,7 +563,7 @@ function surfColor(s,x,z,h,slope,d){if(LV.snow&&s!=='mud'&&s!=='water'&&s!=='roc
   switch(s){case'asphalt':{const e=Math.abs(Math.abs(d)-(hwAt(x)-.35))<.18;return e?[.85,.85,.82]:[.27,.28,.29]}
     case'mud':return[.33,.23,.14];case'rock':return[.5,.49,.46];case'log':return[.42,.29,.17];case'water':return[.36,.33,.27];
     case'dirt':{const k=.04*Math.sin(x*3.1+z*5.3);return[.55+k,.45+k,.31+k]}
-    default:{if(Math.abs(d)>SIDE-.6)return[.4,.44,.34];const g=slope>1.2?[.45,.43,.38]:[.36,.47,.25];const k=.05*Math.sin(x*.9+z*1.7);return[g[0]+k,g[1]+k,g[2]+k]}}}
+    default:{if(Math.abs(d)>SIDE-.6)return[.4,.44,.34];const g=slope>1.2?[.45,.43,.38]:(LV.grass||[.36,.47,.25]);const k=.05*Math.sin(x*.9+z*1.7);return[g[0]+k,g[1]+k,g[2]+k]}}}
 // 地面の細かい模様（絵をプログラムで描く。くり返して貼れる形）
 const texCache={};
 function detailTex(kind){if(texCache[kind])return texCache[kind];const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),r=rng('tex'+kind);
@@ -591,7 +645,7 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);
   for(const t of C.trees){if(Math.abs(t.d)>hwAt(t.x)+3.5)continue;const b=new CANNON.Body({mass:0});b.addShape(new CANNON.Cylinder(.22*t.s,.3*t.s,4,8));b.position.set(t.x,H(t.x,t.z)+2,t.z);b.tree=1;world.addBody(b)}
   // 木（3Dデータ。近くの木は細かい形、遠くの木はあらい形。読めないときは、円すいの仮の木）
   {const tr=C.trees;C.treeM={};C.treeHi={};const groups={};const R3=rng(seed+'tree');
-   tr.forEach(t=>{t.kind=LV.snow?'snow':(t.d>0&&R3()<.6?'broad':'conifer');t.rot=R3()*6.28;const H0=TREE[t.kind].h;t.hm=(H0[0]+R3()*(H0[1]-H0[0]))*(t.anchor?1:t.s*.9);t.y=H(t.x,t.z);t.st='l';(groups[t.kind]=groups[t.kind]||[]).push(t)});
+   tr.forEach(t=>{t.kind=LV.kinds?LV.kinds[Math.floor(R3()*LV.kinds.length)]:LV.snow?'snow':(t.d>0&&R3()<.6?'broad':'conifer');t.rot=R3()*6.28;const H0=TREE[t.kind].h;t.hm=(H0[0]+R3()*(H0[1]-H0[0]))*(t.anchor?1:t.s*.9);t.y=H(t.x,t.z);t.st='l';(groups[t.kind]=groups[t.kind]||[]).push(t)});
    for(const [k,list] of Object.entries(groups)){const ug=unitGeo(ASSET.tree[k]),uh=unitGeo(ASSET.treeHi[k]);let im;
      if(ug)im=new THREE.InstancedMesh(ug.geo,new THREE.MeshLambertMaterial({vertexColors:true}),list.length);
      else im=new THREE.InstancedMesh(new THREE.ConeGeometry(.3,1,7).translate(0,.5,0),new THREE.MeshLambertMaterial({color:LV.snow?0x4d6b55:0x2f5a34}),list.length);
@@ -763,9 +817,37 @@ function buildModelCar(x){const M=V.M,s=M.s,cm=V.com||0;
       if(!it.tie)mass+=sz.x*sz.y*sz.z*s*s*s*.7*KIND[it.k].dens}
     b.mass=Math.max(15,mass);b.updateMassProperties();b.angularDamping=.3;b.position.set(x+cG.x,y+cG.y+.02,cG.z);b.items=cl.filter(it=>!it.tie);b.lost=false;world.addBody(b);boxes.push(b);
     const t=new THREE.Group();cl.forEach(it=>{const mm=it.m.clone();mm.visible=true;mm.castShadow=true;t.add(mm)});const g=wrap(t,cM.clone().negate());scene.add(g);cargoM.push(g)}
-  S0items=boxes.flatMap(b=>b.items.map(it=>({k:it.k,b})));
+  if(V.load==='auto'&&bed){const a=m2g(new THREE.Vector3(0,bed.y,bed.z0)),b2=m2g(new THREE.Vector3(0,bed.y,bed.z1)),lx=bed.lx||[-bed.x,bed.x];
+    packCargo(x,y,{x0:Math.min(a.x,b2.x),x1:Math.max(a.x,b2.x),z0:-lx[1]*s,z1:-lx[0]*s,floor:a.y,top:Math.max(bed.rail*s+offY,a.y+.5)+.45})}
+  S0items=boxes.flatMap(b=>b.items.map(it=>({k:it.k,b})));V.cargoKg=Math.round(boxes.reduce((a,b)=>a+b.mass,0));
   truckG.userData.stackTop=V.stack?m2g(new THREE.Vector3(V.stack.x,V.stack.y,V.stack.z)):new THREE.Vector3(M.all.min.z*s+.15-cm,M.all.min.y*s+offY+.28,.45)}
 let S0items=[];
+
+// ---------------- 荷台に荷物を積む（load:'auto' の車） ----------------
+const itemCache={};
+// 荷物の形：長い辺を前後（x）にそろえ、まん中を原点にする。L＝前後、W＝左右、H＝高さ(m)
+function itemGeo(it,rot){const key=it.file+'|'+it.id+'|'+rot;if(itemCache[key])return itemCache[key];const gl=AS[it.file];if(!gl)return null;gl.scene.updateMatrixWorld(true);let mesh=null;gl.scene.traverse(o=>{if(o.isMesh&&(o.name===it.id||o.parent&&o.parent.name===it.id)&&!mesh)mesh=o});if(!mesh)return null;
+  const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();let b=geo.boundingBox,sz=b.getSize(new THREE.Vector3());
+  if(sz.z>sz.x)geo.rotateY(Math.PI/2);geo.computeBoundingBox();b=geo.boundingBox;sz=b.getSize(new THREE.Vector3());const k=it.size/Math.max(sz.x,sz.y,sz.z);geo.scale(k,k,k);if(rot)geo.rotateY(Math.PI/2);
+  geo.computeBoundingBox();b=geo.boundingBox;const c=b.getCenter(new THREE.Vector3());geo.translate(-c.x,-c.y,-c.z);sz=b.getSize(new THREE.Vector3());geo.computeBoundingSphere();
+  return itemCache[key]={geo,mat:mesh.material,L:sz.x,H:sz.y,W:sz.z}}
+// B＝車の中での荷台（x0〜x1：後ろ→前、z0〜z1：左右、floor＝床の高さ、top＝積める高さ）
+function packCargo(x,y,B){const pool=CARGO_ITEMS.filter(it=>itemGeo(it,0));if(!pool.length)return;const R=rng(seed+vehKey+'load'),cap=(V.payload||1000)*LOADING.fill,gap=LOADING.gap,kinds=['食','燃','資'];
+  let mass=0,n=0,ki=Math.floor(R()*3),cx=B.x1-gap;
+  // ly＝重ねる数（重ねた荷物は、ひとつの箱として動く）
+  const put=(it,rot,px,pz,ly)=>{const g=itemGeo(it,rot),h=g.H*ly;const b=new CANNON.Body({mass:it.kg*ly,material:matCargo});b.addShape(new CANNON.Box(new CANNON.Vec3(g.L/2*.97,h/2,g.W/2*.97)));
+    b.angularDamping=.3;b.position.set(x+px,y+B.floor+h/2+.03,pz);b.items=Array.from({length:ly},()=>({k:it.k,name:it.name}));b.lost=false;world.addBody(b);boxes.push(b);
+    const grp=new THREE.Group();for(let q=0;q<ly;q++){const m=new THREE.Mesh(g.geo,g.mat);m.castShadow=m.receiveShadow=true;m.position.y=-h/2+g.H*(q+.5);grp.add(m)}scene.add(grp);cargoM.push(grp);n++;mass+=it.kg*ly};
+  // 列（左右に並べる1列）ごとに、前（運転席の側）から後ろへ積む。列のはじめは大きい荷物、あとは列の奥行きに入る荷物
+  while(cx>B.x0+.25&&n<LOADING.max&&mass<cap){let cz=B.z0+gap,rowD=0;
+    for(;;){if(n>=LOADING.max||mass>=cap)break;let pick=null;
+      for(let t=0;t<3&&!pick;t++){const k=kinds[(ki+t)%3];const fit=[];
+        for(const it of pool){if(it.k!==k||mass+it.kg>cap)continue;for(const rot of [0,1]){const g=itemGeo(it,rot);if(cx-g.L>=B.x0&&cz+g.W<=B.z1&&B.floor+g.H<=B.top&&(rowD===0||g.L<=rowD+.08))fit.push({it,rot,g})}}
+        if(!fit.length)continue;fit.sort((p,q)=>rowD?(q.g.L-p.g.L):(q.g.L*q.g.W-p.g.L*p.g.W));pick=fit[Math.floor(R()*Math.min(3,fit.length))]}
+      if(!pick)break;ki++;const {it,rot,g}=pick;
+      put(it,rot,cx-g.L/2,cz+g.W/2,it.stack&&B.floor+2*g.H<=B.top&&mass+2*it.kg<=cap?2:1);
+      cz+=g.W+gap;rowD=Math.max(rowD,g.L)}
+    if(!rowD)break;cx-=rowD+gap}}
 
 // ---------------- 煙・しぶき ----------------
 const puffTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,4,32,32,30);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -789,7 +871,7 @@ function soundTick(){if(!eng)return;const t=AC.currentTime,fr=S.rpm/60*V.cyl/2,o
 // ---------------- はじめから ----------------
 function loadMsg(on,t){const full=!booted||mode==='play'||mode==='pause'||mode==='result';let el=document.getElementById('load');
   if(on&&full){if(!el){el=document.createElement('div');el.id='load';stage.appendChild(el)}
-    el.innerHTML=`<div class="lb"><div class="ls">${booted?`レベル${LV.n}　${LV.name}`:'トレイルランナー'}</div><div class="lt"><i class="blaze"></i>${t&&t!=='読みこんでいます…'?t:'林道を準備しています'}</div><div class="pg"><i></i></div><div class="tip"><b>こつ</b>${TIPS[Math.floor(Math.random()*TIPS.length)]}</div></div>`;el.hidden=false}
+    el.innerHTML=`<div class="lb"><div class="ls">${booted?`${LV.place||""}　レベル${LV.n}`:'トレイルランナー'}</div><div class="lt"><i class="blaze"></i>${t&&t!=='読みこんでいます…'?t:'林道を準備しています'}</div><div class="pg"><i></i></div><div class="tip"><b>こつ</b>${TIPS[Math.floor(Math.random()*TIPS.length)]}</div></div>`;el.hidden=false}
   else if(!on&&el)el.hidden=true;document.getElementById('busy').hidden=!(on&&!full)}
 let loadErr='';
 const AS={};let texs=null;
@@ -809,6 +891,7 @@ function unitGeo(u){if(geoCache[u])return geoCache[u];const gl=AS[u];if(!gl)retu
 function propObj(u,size){const gl=AS[u];if(!gl)return null;const o=gl.scene.clone(true);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),k=size/Math.max(sz.x,sz.z),c=bb.getCenter(new THREE.Vector3());
   const g=new THREE.Group(),w=new THREE.Group();w.add(o);o.position.set(-c.x,-bb.min.y,-c.z);w.scale.setScalar(k);g.add(w);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});g.userData.len=sz.x>sz.z?'x':'z';g.userData.h=sz.y*k;return g}
 async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、トラックにもどしました。';vehKey='truck';V=VEHICLES.truck}loadMsg(false)}
+  if(V.load==='auto')await Promise.all([...new Set(CARGO_ITEMS.map(i=>i.file))].map(async u=>{if(AS[u]===undefined){try{AS[u]=await getModel(u)}catch(e){console.warn('荷物を読めません',u);AS[u]=null}}}));
   if(V.M){setupPaint(V.M);applyPaint(vehKey,mode==='paint'&&nav?nav.i:(SV.paint[vehKey]||0))}
   repClose();if(world){scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
   world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.4;
@@ -818,7 +901,7 @@ async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'�
   cableLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));cableLine.visible=false;scene.add(cableLine);
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
   scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,40,190);
-  S={t:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
+  S={t:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:V.trans?'high':'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
   cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);fresh=true;V.nItems=S0items.length;if(mode==='veh'&&nav)vSpec(Object.keys(VEHICLES)[nav.i]);say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
 
 // ---------------- 1こま分の動き ----------------
@@ -833,9 +916,12 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   if(key.up)S.rev=false;else if(revWant)S.rev=true;
   if(S.waitT>0){S.waitT-=DT;want=0;revWant=false}
   const press=S.rev?revWant:want;S.pedal=clamp(S.pedal+(press?E.pedalUp:-E.pedalDown)*DT,0,1);
-  const dir=S.rev?-1:1,ratio=S.rev?V.gears.low.ratio:G.ratio;
+  const TR=V.trans;if(TR){if(Math.abs(v)<.4&&!S.pedal)S.gi=0;S.gi=S.gi||0;S.shT=Math.max(0,(S.shT||0)-DT);
+    const RR=(S.gear==='low'?TR.lo:TR.hi)*TR.fin,wrr=Math.abs(v)/V.r*60/(2*Math.PI),cur=wrr*TR.g[S.gi]*RR,spin0=S.spin&&S.spin.some(q=>q);
+    if(S.shT<=0&&!S.rev){if(S.gi<TR.g.length-1&&cur>E.max*TRANS.up&&!spin0){S.gi++;S.shT=TRANS.delay;S.cutT=TRANS.cut}else if(S.gi>0&&cur<E.peak*TRANS.down){S.gi--;S.shT=TRANS.delay;S.cutT=TRANS.cut}}}
+  const dir=S.rev?-1:1,ratio=TR?(S.rev?TR.rev:TR.g[S.gi||0])*TR.fin*(S.gear==='low'?TR.lo:TR.hi):S.rev?V.gears.low.ratio:G.ratio;
   // ハンドル
-  const st=(key.left?1:0)-(key.right?1:0),sm2=T.steer*clamp(1-Math.abs(v)/16,.4,1);S.steer+=clamp(st*sm2-S.steer,-DT*T.steerV,DT*T.steerV);const pull=(S.dmg.wheel[1]-S.dmg.wheel[0])*.06;vehicle.setSteeringValue(S.steer+pull,0);vehicle.setSteeringValue(S.steer+pull,1);
+  const st=(key.left?1:0)-(key.right?1:0),sm2=T.steer*clamp(1-Math.abs(v)/16,.4,1);S.steer+=clamp(st*sm2-S.steer,-DT*T.steerV,DT*T.steerV);const pull=(S.dmg.wheel[1]-S.dmg.wheel[0])*.06;vehicle.setSteeringValue(S.steer+pull,0);vehicle.setSteeringValue(S.steer+pull,1);if(V.steer2&&vehicle.wheelInfos.length>3){vehicle.setSteeringValue(S.steer*V.steer2,2);vehicle.setSteeringValue(S.steer*V.steer2,3)}
   // タイヤごとの地面
   const nW=vehicle.wheelInfos.length,nA=nW/2,lim=Array(nW).fill(0),N=Array(nW).fill(0);
   for(let i=0;i<nW;i++){const w=vehicle.wheelInfos[i];const p=w.raycastResult.hitPointWorld;const s=!w.isInContact?'air':w.raycastResult.body&&w.raycastResult.body.deck?'wood':w.raycastResult.body&&w.raycastResult.body.rock?'rock':surf(p.x,p.z);S.surf[i]=s;
@@ -845,17 +931,17 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   // ターボ：回転が上がり、少しおくれて効く
   const bt=S.pedal*clamp((S.rpm-900)/900,0,1);S.boost+=(bt-S.boost)*DT/(bt>S.boost?E.boostT:.35);
   let Te=E.nm*UP.engine*curve(S.rpm)*(E.boostMin+(1-E.boostMin)*S.boost)*S.pedal*(1-DMG.engine*S.dmg.engine);if(S.rpm>E.max)Te*=Math.max(0,1-(S.rpm-E.max)/120);
-  if(S.stall>0||S.dead)Te=0;
+  if(S.stall>0||S.dead)Te=0;if(S.cutT>0){S.cutT-=DT;Te*=.15}
   const Ftot=Te*ratio*E.eff/T.r;
   // 差動装置：ふつうは、片側が空回りすると、反対側にも同じ力しか伝わらない。デフロックで左右を同じ速さにする
-  const drv=V.driveAx,cap=a=>!drv[a]?0:S.lock?lim[2*a]+lim[2*a+1]:2*Math.min(lim[2*a],lim[2*a+1]);
+  const drv=V.driveAx,cap=a=>!drv[a]?0:S.lock&&(!V.lockAx||V.lockAx.includes(a))?lim[2*a]+lim[2*a+1]:2*Math.min(lim[2*a],lim[2*a+1]);
   const caps=[],fA=Array(nA).fill(0),F=Array(nW).fill(0);for(let a=0;a<nA;a++)caps.push(cap(a));
   let left=[...Array(nA).keys()].filter(a=>drv[a]),rest=Ftot;const nd=left.length||1;
   for(let it=0;it<4&&left.length&&rest>1;it++){const each=rest/left.length;rest=0;const nl=[];for(const a of left){const room=caps[a]-fA[a];if(each>=room){fA[a]+=room;rest+=each-room}else{fA[a]+=each;nl.push(a)}}left=nl}
   const over=rest;S.spin=Array(nW).fill(0);
   for(let a=0;a<nA;a++){if(!drv[a])continue;const L=2*a,R=L+1,fa=fA[a],ca=caps[a],overA=over>1&&fa>=ca-1;
     const req=Ftot/nd,k=1-SPIN.loss*clamp((req/Math.max(ca,1)-1)/SPIN.full,0,1);
-    if(S.lock){const sum=lim[L]+lim[R]||1;F[L]=fa*lim[L]/sum;F[R]=fa*lim[R]/sum;if(overA){S.spin[L]=S.spin[R]=1;F[L]*=k;F[R]*=k}}
+    if(S.lock&&(!V.lockAx||V.lockAx.includes(a))){const sum=lim[L]+lim[R]||1;F[L]=fa*lim[L]/sum;F[R]=fa*lim[R]/sum;if(overA){S.spin[L]=S.spin[R]=1;F[L]*=k;F[R]*=k}}
     else{F[L]=F[R]=fa/2;if(overA){const wk=lim[L]<=lim[R]?L:R;S.spin[wk]=1;F[L]*=k;F[R]*=k;if(req>2*Math.max(lim[L],lim[R]))S.spin[L]=S.spin[R]=1}}}
   const anySpin=S.spin.some(x=>x);
   // エンジンの回転数
@@ -872,7 +958,7 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   for(let i=0;i<nW;i++)vehicle.setBrake(brk,i);
   // ウインチ：ワイヤーを少しずつ巻きとる。ぴんと張ると車を引く
   if(winch){const a=new CANNON.Vec3();chassis.pointToWorldFrame(new CANNON.Vec3(V.front,.35,0),a);const t=winch.t,tp=new CANNON.Vec3(t.x,t.y+1.2,t.z);const d=tp.vsub(a),l=d.length();
-    winch.len=Math.max(2.5,winch.len-WINCH.speed*DT);if(l>winch.len){d.scale(1/l,d);const rel=a.vsub(chassis.position);const vel=chassis.velocity.dot(d);const f=Math.min(WINCH.force*UP.winch,(l-winch.len)*60000+Math.max(0,-vel)*12000);chassis.applyForce(d.scale(f),rel)}
+    winch.len=Math.max(2.5,winch.len-WINCH.speed*DT);if(l>winch.len){d.scale(1/l,d);const rel=a.vsub(chassis.position);const vel=chassis.velocity.dot(d);const f=Math.min(WINCH.force*UP.winch*Math.max(1,V.mass/6000),(l-winch.len)*60000+Math.max(0,-vel)*12000);chassis.applyForce(d.scale(f),rel)}
     if(l<3.2){winch=null;say('ウインチがいっぱいまで巻きとれたので、外しました。')}}
   // 川：深い所で止まると、エンジンに水が入る
   const rv=riverAt(chassis.position.x);if(rv){const intake=new CANNON.Vec3();chassis.pointToWorldFrame(new CANNON.Vec3(...V.intake),intake);const sub=clamp(rv.wl-(chassis.position.y-.9),0,1.5);
@@ -1050,11 +1136,11 @@ function hud(){g.setTransform(hc.width/1280,0,0,hc.height/720,0,0);g.clearRect(0
   // 目的地（左上）
   g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=10;g.fillStyle=HC.acc;g.fillRect(28,28,5,54);
   tx('山小屋まで',44,42,13,HC.sub);const rem=String(Math.max(0,Math.round(C.hut-chassis.position.x)));tx(rem,44,82,40,HC.ink,1);const rw=g.measureText(rem).width;tx('m',50+rw,82,17,HC.sub);
-  tx(`レベル${LV.n}　${LV.name}`,178,48,15,HC.ink,1);tx(`経過　${fmt(S.t)}`,178,74,15,HC.sub);g.restore();
+  tx(LV.place||`レベル${LV.n}`,178,48,15,HC.ink,1);tx(`レベル${LV.n}・${LV.name}　経過 ${fmt(S.t)}`,178,74,13,HC.sub);g.restore();
   profile(28,94,380,62);
   // 荷物
-  {const y=168;gpanel(28,y,380,34);tx('荷物',40,y+22,13,HC.sub);const n=S0items.length;S0items.slice(0,14).forEach((it,i)=>{const x=78+i*21;g.beginPath();g.roundRect(x,y+8,18,18,3);
-      if(it.b.lost){g.fillStyle='rgba(255,255,255,.05)';g.fill();g.strokeStyle=HC.ng;g.lineWidth=1.2;g.stroke();g.beginPath();g.moveTo(x+3,y+23);g.lineTo(x+15,y+11);g.stroke()}else{g.fillStyle=KIND[it.k].color;g.fill();tx(it.k,x+9,y+21,11,'#fff',1,'center')}});
+  {const y=168;gpanel(28,y,380,34);tx('荷物',40,y+22,13,HC.sub);const n=S0items.length,sq=Math.max(7,Math.min(18,250/Math.max(1,n)-3)),st=sq+3;S0items.slice(0,40).forEach((it,i)=>{const x=78+i*st;g.beginPath();g.roundRect(x,y+8+(18-sq)/2,sq,sq,3);
+      if(it.b.lost){g.fillStyle='rgba(255,255,255,.05)';g.fill();g.strokeStyle=HC.ng;g.lineWidth=1.2;g.stroke();g.beginPath();g.moveTo(x+2,y+8+(18+sq)/2-2);g.lineTo(x+sq-2,y+8+(18-sq)/2+2);g.stroke()}else{g.fillStyle=KIND[it.k].color;g.fill();if(sq>=14)tx(it.k,x+sq/2,y+21,11,'#fff',1,'center')}});
     if(n)tx(`${n-S.lost}／${n}`,396,y+22,14,S.lost?HC.warn:HC.ink,1,'right')}
   // 傾き・タイヤ（右上）
   const nW=S.surf.length,th=nW>6?12:nW>4?20:26,px=1052,py=24,pw=204,ph=198+Math.ceil(nW/2)*(th+6);gpanel(px,py,pw,ph);
@@ -1079,7 +1165,7 @@ function hud(){g.setTransform(hc.width/1280,0,0,hc.height/720,0,0);g.clearRect(0
    for(let k=0;k<N;k++){const a0=A0+k/N*AS,a1=a0+AS/N*.72,rp=k/N*E.max*1.1,lit=k/N<=rr,red=rp>E.max-100;g.strokeStyle=red?(lit?HC.ng:'rgba(239,90,80,.3)'):lit?'#fff':'rgba(255,255,255,.15)';g.lineWidth=7;g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
      if(curve(rp)>=.9){g.strokeStyle=HC.ok;g.lineWidth=2;g.beginPath();g.arc(cx,cy,R-9,a0,a1+AS/N*.28);g.stroke()}}
    tx(`${Math.round(S.rpm/10)*10} 回/分`,cx,cy-30,12,HC.sub,0,'center');tx(String(Math.round(Math.abs(S.v)*3.6)),cx,cy+14,48,HC.ink,1,'center');tx('km/時',cx,cy+32,12,HC.sub,0,'center');
-   const gn=S.rev?'後退':V.gears[S.gear].name;g.font=`bold 14px ${FONT}`;const gw=g.measureText(gn).width+22;g.fillStyle=S.rev?HC.ng:S.gear==='low'?HC.acc:HC.blue;g.beginPath();g.roundRect(cx-gw/2,cy+44,gw,24,5);g.fill();tx(gn,cx,cy+61,14,'#fff',1,'center')}
+   const gn=S.rev?'後退':V.trans?`${S.gear==='low'?'低速 ':''}${(S.gi||0)+1}速`:V.gears[S.gear].name;g.font=`bold 14px ${FONT}`;const gw=g.measureText(gn).width+22;g.fillStyle=S.rev?HC.ng:S.gear==='low'?HC.acc:HC.blue;g.beginPath();g.roundRect(cx-gw/2,cy+44,gw,24,5);g.fill();tx(gn,cx,cy+61,14,'#fff',1,'center')}
   // アクセル・ターボ・デフロック・ウインチ
   {const x=912,y=548,w=118;gpanel(x,y,w,(E.boostMin<1?136:108)+(V.winch?0:-28)+26);const bar=(yy,l,v,c)=>{tx(l,x+12,yy,11,HC.sub);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+12,yy+5,w-24,5);g.fillStyle=c;g.fillRect(x+12,yy+5,(w-24)*clamp(v,0,1),5)};
    bar(y+20,'アクセル',S.pedal,HC.acc);let yy=y+46;if(E.boostMin<1){bar(yy,'ターボ',S.boost,HC.blue);yy+=28}
@@ -1094,13 +1180,13 @@ function hud(){g.setTransform(hc.width/1280,0,0,hc.height/720,0,0);g.clearRect(0
     tx(S.hard?'走れなくなりました':'動けなくなりました',x+28,y+42,24,HC.ink,1);L.forEach((l,i)=>tx(l,x+28,y+74+i*26,17,HC.sub));
     if(!S.hard){let kx=x+28;const ky=y+h-34;for(const [k,l] of [['スペース','ウインチをかける'],['R','やり直す']]){kx+=kcap(k,kx,ky,false)+6;tx(l,kx,ky+17,14,HC.ink);g.font=`14px ${FONT}`;kx+=g.measureText(l).width+22}}}
   // お知らせ（上のまん中）
-  else if(S.msgT>0&&S.msg){const a=Math.min(1,S.msgT*2.5),L=wrapT(S.msg,700,18),w=Math.min(760,Math.max(...L.map(l=>g.measureText(l).width))+56),h=22+L.length*28,x=640-w/2,y=28;g.globalAlpha=a;
+  else if(S.msgT>0&&S.msg){const a=Math.min(1,S.msgT*2.5),L=wrapT(S.msg,560,18),w=Math.min(620,Math.max(...L.map(l=>g.measureText(l).width))+56),h=22+L.length*28,x=Math.max(430,700-w/2),y=28;g.globalAlpha=a;
     g.fillStyle='rgba(10,14,17,.78)';g.beginPath();g.roundRect(x,y,w,h,6);g.fill();g.fillStyle=HC.acc;g.fillRect(x,y,4,h);L.forEach((l,i)=>tx(l,x+28,y+31+i*28,18,HC.ink));g.globalAlpha=1}}
 
 // ---------------- 入力 ----------------
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
 let anyKey=false,sideT=0;
-function gearT(){S.gear=S.gear==='low'?'high':'low';say(`ギアを${V.gears[S.gear].name}にしました。`,1.4)}
+function gearT(){S.gear=S.gear==='low'?'high':'low';say(V.trans?(S.gear==='low'?'ギアを低速（ローレンジ）にしました。力が強くなり、速さはおそくなります。':'ギアを高速にしました。速さに合わせて自動で変速します。'):`ギアを${V.gears[S.gear].name}にしました。`,2)}
 function lockT(){if(!V.lock){say('この車には、デフロックがありません。',1.8);return}S.lock=!S.lock;say(S.lock?'デフロックを入れました。左右のタイヤが同じ速さで回ります。':'デフロックを切りました。',1.8)}
 function muteT(){muted=!muted;try{localStorage.setItem('truckMute',muted?'1':'0')}catch(e){}say(muted?'音を消しました。':'音を出します。',1.2)}
 addEventListener('keydown',e=>{audioInit();anyKey=true;if(mode!=='play'){menuKey(e);return}
@@ -1120,11 +1206,15 @@ function setupPaint(M){if(M.pu)return;const pu=M.pu={uPaint:{value:new THREE.Col
   const mat0=body.map(o=>o.material).find(m=>m&&m.map&&m.map.image);if(!mat0)return;
   // ぬりかえる元の色（key）。表にないときは、テクスチャでいちばん多い色にする
   let key=null;const P=V.paint||{};
-  if(P.key){key=new THREE.Color(P.key)}else{try{const im=mat0.map.image,cv=document.createElement('canvas');cv.width=cv.height=128;const c2=cv.getContext('2d');c2.drawImage(im,0,0,128,128);const D=c2.getImageData(0,0,128,128).data;
-    const bins=new Map();for(const o of body){if(o.material!==mat0)continue;const U=o.geometry.attributes.uv;if(!U)continue;const step=Math.max(1,Math.floor(U.count/3000));
-      for(let i=0;i<U.count;i+=step){const x=clamp(Math.floor(U.getX(i)*128),0,127),y=clamp(Math.floor(U.getY(i)*128),0,127),q=(y*128+x)*4,r=D[q],g2=D[q+1],b=D[q+2];
-        const col=new THREE.Color(r/255,g2/255,b/255),h={};col.getHSL(h);const k=(h.s<.15?'n':Math.floor(h.h*12))+'|'+Math.min(3,Math.floor(h.l*4));
-        const e=bins.get(k)||{n:0,r:0,g:0,b:0};e.n++;e.r+=r;e.g+=g2;e.b+=b;bins.set(k,e)}}
+  if(P.key){key=new THREE.Color(P.key)}else{try{const tc=new Map(),bins=new Map();
+    // 部品ごとの絵から色を集める（面積の大きい部品ほど多く数える）
+    // 大きい部品（車体・運転席・ボンネット）3つだけから色を集める
+    const big=body.filter(o=>o.material&&o.material.map&&o.material.map.image).map(o=>{o.geometry.computeBoundingBox();const z=o.geometry.boundingBox.getSize(new THREE.Vector3());return{o,a:z.x*z.y+z.y*z.z+z.x*z.z}}).sort((p,q)=>q.a-p.a).slice(0,3).map(e=>e.o);
+    for(const o of big){const m=o.material;let D=tc.get(m.map);if(!D){const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d');c2.drawImage(m.map.image,0,0,64,64);D=c2.getImageData(0,0,64,64).data;tc.set(m.map,D)}
+      const U=o.geometry.attributes.uv;if(!U)continue;o.geometry.computeBoundingBox();const sz=o.geometry.boundingBox.getSize(new THREE.Vector3()),wgt=(sz.x*sz.y+sz.y*sz.z+sz.x*sz.z)/Math.max(1,U.count);const step=Math.max(1,Math.floor(U.count/1500));
+      for(let i=0;i<U.count;i+=step){const x=clamp(Math.floor(U.getX(i)*64),0,63),y=clamp(Math.floor(U.getY(i)*64),0,63),q=(y*64+x)*4,r=D[q],g2=D[q+1],b=D[q+2];
+        const col=new THREE.Color().setRGB(r/255,g2/255,b/255,THREE.SRGBColorSpace),h={};col.getHSL(h,THREE.SRGBColorSpace);if(h.l<.12)continue;const k=(h.s<.12?'n':Math.floor(h.h*12))+'|'+Math.min(3,Math.floor(h.l*4));
+        const e=bins.get(k)||{n:0,r:0,g:0,b:0};const w2=wgt*step;e.n+=w2;e.r+=r*w2;e.g+=g2*w2;e.b+=b*w2;bins.set(k,e)}}
     let best=null;for(const e of bins.values())if(!best||e.n>best.n)best=e;if(best)key=new THREE.Color().setRGB(best.r/best.n/255,best.g/best.n/255,best.b/best.n/255,THREE.SRGBColorSpace)}catch(e){console.warn('塗装：色を調べられません',e)}}
   if(!key)return;M.paintKey='#'+key.getHexString();
   // 色の比べ方：色あい（h）・あざやかさ（s）・明るさ（v）。テクスチャと同じ「直線の明るさ」で比べる
@@ -1193,22 +1283,24 @@ const fsLabel=()=>document.fullscreenElement?'全画面をやめる':'全画面�
 function mi(a,b){return `<button class="mi">${a}${b?`<small>${b}</small>`:''}</button>`}
 // タイトル
 function showTitle(){mode='title';frozen=false;resT=0;zeroKeys();showScr('sTitle');const L=LEVELS[lvN-1];
-  const it=[['出発する',`コース：レベル${L.n}　${L.name}／${V.name}`,()=>showCourse()],['車庫',`車を買う・改造する　所持金 ${yen(SV.money)} 円`,()=>showGarage()],['操作の説明','キーの使い方と、道の読み方',()=>showHelp(showTitle)],[fsLabel(),'',()=>{fsT();setTimeout(showTitle,250)}],[muted?'音を出す':'音を消す','',()=>{muteT();showTitle()}]];
+  const it=[['出発する','世界の過酷な道から、走るコースを選びます',()=>showCourse()],['車庫',`車を買う・改造する　所持金 ${yen(SV.money)} 円`,()=>showGarage()],['操作の説明','キーの使い方と、道の読み方',()=>showHelp(showTitle)],[fsLabel(),'',()=>{fsT();setTimeout(showTitle,250)}],[muted?'音を出す':'音を消す','',()=>{muteT();showTitle()}]];
   $('tMenu').innerHTML=it.map(([a,b])=>mi(a,b)).join('');setNav([...$('tMenu').children],{i:titleI,pick:k=>{titleI=k;it[k][2]()}})}
 // コース
 function profSvg(L){const mx=Math.max(...LEVELS.map(q=>q.rise)),r=rng('prof'+L.n),pts=[];for(let i=0;i<=48;i++){const u=i/48,v=(Math.pow(u,1.15)+.05*Math.sin(u*7+L.n)+.035*Math.sin(u*19+L.n*3)*u)*L.rise/mx;pts.push([u*300,58-v*50])}
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   return `<svg viewBox="0 0 300 62" preserveAspectRatio="none"><defs><linearGradient id="pg${L.n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8692c" stop-opacity=".35"/><stop offset="1" stop-color="#e8692c" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 62 L0 62 Z" fill="url(#pg${L.n})"/><path d="${d}" fill="none" stroke="#e8692c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
-function courseCard(L){const B=L.bridges||[],t=[];if(B.includes('wood'))t.push(['木の仮設橋',0]);if(B.includes('susp'))t.push(['吊り橋',1]);if(L.narrow)t.push(['せまい道',1]);if(L.forks)t.push([`分かれ道 ${L.forks}`,0]);if(L.paves)t.push(['舗装路',0]);if(L.mud)t.push(['ぬかるみ',L.mud>=4]);if(L.river)t.push(['川',L.riverD>=.9]);if(L.snow)t.push(['雪',1]);if(L.rain)t.push(['雨',0]);
-  return `<button class="cd"><div class="no"><b>${String(L.n).padStart(2,'0')}</b><span>${L.name}</span><em>レベル${L.n}</em></div>${profSvg(L)}
-   <div class="st"><div>道の長さ<b>${L.len} m</b></div><div>のぼる高さ<b>${L.rise} m</b></div><div>いちばん急な坂<b>${Math.round(L.steep*100)}%</b></div></div>
+function courseTags(L){const B=L.bridges||[],t=[];if(B.includes('wood'))t.push(['木の仮設橋',0]);if(B.includes('susp'))t.push(['吊り橋',1]);if(L.narrow)t.push(['せまい道',1]);if(L.forks)t.push([`分かれ道 ${L.forks}`,0]);if(L.paves)t.push(['舗装路',0]);if(L.mud)t.push(['ぬかるみ',L.mud>=4]);if(L.river)t.push(['川',L.riverD>=.9]);if(L.snow)t.push(['雪',1]);if(L.rain)t.push(['雨',0]);return t}
+function cSpec(L){const t=courseTags(L);$('cSpec').innerHTML=`<div class="carea"><i class="blaze"></i>${L.area||''}</div><h3>${L.place||('レベル'+L.n)}</h3><p class="cinfo">${L.info||''}</p>${profSvg(L)}
+   <div class="cst"><div>レベル<b>${L.n}　${L.name}</b></div><div>道の長さ<b>${L.len} m</b></div><div>のぼる高さ<b>${L.rise} m</b></div><div>最も急な坂<b>${Math.round(L.steep*100)}%</b></div></div>
    <div class="tags">${t.map(([a,h])=>`<em class="${h?'hot':''}">${a}</em>`).join('')}</div>
-   <div class="rw"><span>運賃 ${yen(REWARD.base[L.n-1]??REWARD.base[REWARD.base.length-1])} 円＋荷物</span>${SV.cleared[L.n]?'<em class="clr">配達済み</em>':`<em class="hot">はじめて ＋${yen(REWARD.first)} 円</em>`}</div></button>`}
-function showCourse(){mode='course';frozen=false;showScr('sCourse');$('cCards').innerHTML=LEVELS.map(courseCard).join('');
-  setNav([...$('cCards').children],{i:lvN-1,cols:3,back:showTitle,pick:k=>{const n=k+1;showVeh();if(n!==lvN||!fresh){lvN=n;doReset()}}})}
+   <div class="rw"><span>運賃 ${yen(REWARD.base[L.n-1]??REWARD.base[REWARD.base.length-1])} 円＋荷物</span>${SV.cleared[L.n]?'<em class="clr">配達済み</em>':`<em class="hot">はじめて ＋${yen(REWARD.first)} 円</em>`}</div>
+   <p class="cnote">道は、出発するたびに新しく作られます。ゲームのコースは、実際の道をもとにアレンジしたものです。</p>`}
+function showCourse(){mode='course';frozen=false;showScr('sCourse');$('cMenu').innerHTML=LEVELS.map(L=>mi(`<span class="crow"><span class="cno">${String(L.n).padStart(2,'0')}</span>${L.place||('レベル'+L.n)}</span>`,`${(L.area||'').split('／')[0]}　${L.name}`)).join('');
+  setNav([...$('cMenu').children],{i:lvN-1,back:showTitle,focus:k=>cSpec(LEVELS[k]),pick:k=>{lvN=k+1;seed=newSeed();showVeh();doReset()}})}
+const newSeed=()=>Math.random().toString(36).slice(2,7);
 // 車
 function vSpec(k){const v=VEHICLES[k],all=Object.values(VEHICLES),nC=q=>q.cargo?q.cargo.filter(c=>!c.tie).length:0,nW=q=>(q.axles?q.axles.length:2)*2,mx=f=>Math.max(...all.map(f));
-  const nI=q=>q.nItems||nC(q),rows=[['エンジンの力',v.eng.nm/mx(q=>q.eng.nm),`${v.eng.nm} N·m`],['車の重さ',v.mass/mx(q=>q.mass),`${(v.mass/1000).toFixed(1)} t`],['積める荷物',nI(v)/mx(nI),`${nI(v)} 個`],['タイヤの数',nW(v)/mx(nW),`${nW(v)} 本`]];
+  const kgOf=q=>q.payload?Math.round(q.payload*LOADING.fill):(q.cargoKg||0),rows=[['エンジンの力',v.eng.nm/mx(q=>q.eng.nm),`${v.eng.nm} N·m`],['車の重さ',v.mass/mx(q=>q.mass),`${(v.mass/1000).toFixed(1)} t`],['積める荷物',kgOf(v)/mx(kgOf),kgOf(v)?`${kgOf(v).toLocaleString('ja-JP')} kg`:'—'],['タイヤの数',nW(v)/mx(nW),`${nW(v)} 本`]];
   $('vSpec').innerHTML=`<h3>${v.name}</h3><p>${v.desc||''}</p><div class="bars">${rows.map(([a,f,b])=>`<div>${a}<i><b style="width:${Math.round(f*100)}%"></b></i><span>${b}</span></div>`).join('')}</div>
    <div class="eq"><em class="${v.lock?'on':''}">デフロック ${v.lock?'あり':'なし'}</em><em class="${v.winch?'on':''}">ウインチ ${v.winch?'あり':'なし'}</em></div>`}
 function showVeh(){mode='veh';frozen=false;showScr('sVeh');const ks=Object.keys(VEHICLES);let tm=0;
@@ -1251,24 +1343,24 @@ function showHelp(back){mode='help';showScr('sHelp');setNav([$('hBack')],{back,p
 // 走る
 let fresh=false;
 function startPlay(){if(!owns(vehKey)){vehKey=Object.keys(VEHICLES).find(owns);V=VEHICLES[vehKey];doReset().then(()=>startPlay());return}mode='play';frozen=false;fresh=false;resT=0;zeroKeys();showScr(null);S.t=0;S.maxRoll=0;S.repN=0;
-  say(`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3.2);try{stage.focus()}catch(e){}}
+  say(`${LV.place?LV.place+'（'+(LV.area||'').split('／')[1]+'）をもとにしたコースです。':''}山小屋まで ${LV.len} m です。`,3.6);try{stage.focus()}catch(e){}}
 function resume(){mode='play';frozen=false;showScr(null);try{stage.focus()}catch(e){}}
 // 一時停止
 function showPause(force){if(mode!=='play'&&!force)return;mode='pause';frozen=true;zeroKeys();showScr('sPause');
-  const it=[['つづける',resume],['やり直す',async()=>{await doReset();startPlay()}],['別の道で走る',async()=>{seed=Math.random().toString(36).slice(2,7);await doReset();startPlay()}],
+  const it=[['つづける',resume],['やり直す',async()=>{await doReset();startPlay()}],['新しい道で走る',async()=>{seed=newSeed();await doReset();startPlay()}],
     ['操作の説明',()=>showHelp(()=>showPause(true))],[muted?'音を出す':'音を消す',()=>{muteT();showPause(true)}],[fsLabel(),()=>{fsT();setTimeout(()=>showPause(true),250)}],['タイトルへもどる',()=>{doReset();showTitle()}]];
   $('pMenu').innerHTML=it.map(([a])=>mi(a)).join('');const n=S0items.length;
-  $('pSide').innerHTML=`<h4>いまの輸送</h4><dl><dt>コース</dt><dd>レベル${LV.n}　${LV.name}</dd><dt>車</dt><dd>${V.name}</dd><dt>経過</dt><dd>${fmt(S.t)}</dd><dt>山小屋まで</dt><dd>${Math.max(0,Math.round(C.hut-chassis.position.x))} m</dd><dt>荷物</dt><dd>${n-S.lost}／${n}</dd><dt>所持金</dt><dd>${yen(SV.money)} 円</dd></dl>`;
+  $('pSide').innerHTML=`<h4>いまの輸送</h4><dl><dt>コース</dt><dd>${LV.place||''}（レベル${LV.n}）</dd><dt>コース番号</dt><dd>${seed}</dd><dt>車</dt><dd>${V.name}</dd><dt>経過</dt><dd>${fmt(S.t)}</dd><dt>山小屋まで</dt><dd>${Math.max(0,Math.round(C.hut-chassis.position.x))} m</dd><dt>荷物</dt><dd>${n-S.lost}／${n}</dd><dt>所持金</dt><dd>${yen(SV.money)} 円</dd></dl>`;
   setNav([...$('pMenu').children],{back:resume,pick:k=>it[k][1]()})}
 // 結果
 function showResult(ok){mode='result';frozen=false;zeroKeys();showScr('sResult');const all=S0items.length,got=S0items.filter(it=>!it.b.lost).length;
   $('rKick').className='rk'+(ok?'':' ng');$('rKick').innerHTML=`<i class="blaze"></i>${ok?'配達完了':'輸送中止'}`;
   $('rTitle').textContent=ok?'山小屋に物資を届けました':'山小屋に届けられませんでした';
-  $('rMsg').textContent=ok?`レベル${LV.n}　${LV.name}／${V.name}`:(S.deadMsg||'');
+  $('rMsg').textContent=ok?`${LV.place||''}（レベル${LV.n}・${LV.name}）／${V.name}`:(S.deadMsg||'');
   const T=ok?[['かかった時間',fmt(S.t)],['届けた荷物',`${got}／${all}`],['修理した回数',`${S.repN||0} 回`],['いちばん大きな傾き',`${Math.round((S.maxRoll||0)*180/Math.PI)}°`]]
     :[['走った時間',fmt(S.t)],['進んだ道のり',`${Math.max(0,Math.round(chassis.position.x))}／${Math.round(C.hut)} m`],['残っていた荷物',`${got}／${all}`]];
   $('rTiles').innerHTML=T.map(([a,b])=>`<div class="tile"><i>${a}</i><b>${b}</b></div>`).join('');
-  const it=[];if(ok&&lvN<LEVELS.length)it.push(['次のコースへ',async()=>{lvN++;await doReset();startPlay()}]);it.push(['もう一度走る',async()=>{await doReset();startPlay()}]);
+  const it=[];if(ok&&lvN<LEVELS.length)it.push(['次のコースへ',async()=>{lvN++;seed=newSeed();await doReset();startPlay()}]);it.push(['同じ道でもう一度',async()=>{await doReset();startPlay()}]);it.push(['新しい道で走る',async()=>{seed=newSeed();await doReset();startPlay()}]);
   if(!ok)it.push(['車を選びなおす',()=>{doReset();showVeh()}]);it.push(['タイトルへもどる',()=>{doReset();showTitle()}]);
   $('rMenu').innerHTML=it.map(([a])=>mi(a)).join('');setNav([...$('rMenu').children],{cols:it.length,pick:k=>it[k][1]()});
   const P=$('rPay');if(ok&&S.pay){P.hidden=false;P.innerHTML=`<h4>報酬</h4><dl>${S.pay.lines.map(([a,b])=>`<dt>${a}</dt><dd>${yen(b)} 円</dd>`).join('')}</dl><div class="tot"><span>合計</span><b id="rTot">0</b></div><div class="now">所持金 <span id="rNow">${yen(SV.money-S.pay.tot)}</span> 円</div>`;
@@ -1292,5 +1384,5 @@ function orbitCam(dt){orbitA+=dt*.1;const c=chassis.position,R=(V.len||6)*.85+6.
   camera.position.copy(p);camera.lookAt(t);cam.p.copy(p);cam.l.copy(t)}
 if(!owns(vehKey)){vehKey=Object.keys(VEHICLES).find(owns);V=VEHICLES[vehKey]}
 resize();doReset().then(()=>{booted=true;loadMsg(false);showTitle()});requestAnimationFrame(loop);
-window.TT={showPaint,applyPaint,get SV(){return SV},showGarage,showUpg,payout,get UP(){return UP},play:startPlay,get mode(){return mode},showTitle,showCourse,showVeh,showPause,showResult,H,zcAt,setLevel(n){lvN=n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},road(x,z){return{d:dOf(x,z),th:headAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=n},set seed(s){seed=s}};
+window.TT={cargoDbg(){return CARGO_ITEMS.map(it=>{const g=itemGeo(it,0);return it.id+':'+(AS[it.file]===undefined?'u':AS[it.file]===null?'null':g?[g.L,g.W,g.H].map(v=>v.toFixed(2)).join('x'):'nomesh')})},showPaint,applyPaint,get SV(){return SV},showGarage,showUpg,payout,get UP(){return UP},play:startPlay,get mode(){return mode},showTitle,showCourse,showVeh,showPause,showResult,H,zcAt,setLevel(n){lvN=n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},road(x,z){return{d:dOf(x,z),th:headAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=n},set seed(s){seed=s}};
 </script></body></html>
