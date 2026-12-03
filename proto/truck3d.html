@@ -39,9 +39,9 @@ ul{margin:0;padding-left:1.2em}li{margin:3px 0}
 </div>
 <div class="grid">
 <div class="card"><h2>操作</h2><ul>
-<li><kbd>↑</kbd> アクセル（おし続けると、少しずつ深くふみこむ。はなすと戻る）</li>
-<li><kbd>↓</kbd> ブレーキ。止まってからおすと、後ろへ進む</li>
-<li><kbd>←</kbd><kbd>→</kbd> ハンドル。道の中で左右に寄せて、通る場所を選ぶ</li>
+<li><kbd>↑</kbd>（<kbd>W</kbd>） アクセル。<b>前へ進む</b>。おし続けると、少しずつ深くふみこむ。はなすと戻る</li>
+<li><kbd>↓</kbd>（<kbd>S</kbd>） ブレーキ。止まってからおすと、後ろへ進む</li>
+<li><kbd>←</kbd><kbd>→</kbd>（<kbd>A</kbd><kbd>D</kbd>） ハンドル。道の中で左右に寄せて、通る場所を選ぶ</li>
 <li><kbd>G</kbd> ギア（<b>低速</b>：力が強いが遅い　<b>高速</b>：速いが力が弱い）</li>
 <li><kbd>L</kbd> デフロック：左右のタイヤを同じ速さで回す。片側だけ空回りするときに使う</li>
 <li><kbd>スペース</kbd> ウインチ：近くの木にワイヤーをかけて引き寄せる。もう一度おすと外す</li>
@@ -155,6 +155,7 @@ const hemi=new THREE.HemisphereLight(0xdfefff,0x4a5a3a,1.15);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2dc,1.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});scene.add(sun,sun.target);
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
+const touchUI=matchMedia('(pointer:coarse)').matches;stage.tabIndex=0;stage.style.outline='none';stage.addEventListener('pointerdown',()=>{stage.focus();audioInit()});
 let world,vehicle,chassis,boxes=[],terrainGroup,truckG,wheelG=[],axleM=[],shockM=[],cargoM=[],winch=null,cableLine,anchorRing,S,waterMeshes=[];
 const matGround=new CANNON.Material('g'),matCargo=new CANNON.Material('c'),matTruck=new CANNON.Material('t');
 
@@ -364,6 +365,8 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   S.smokeAcc+=V.smoke==='gas'?DT*(2+S.pedal*4):DT*(4+S.rpm/E.max*6+rich*55+kick*25);
   while(S.smokeAcc>1){S.smokeAcc-=1;const p=truckG.localToWorld(truckG.userData.stackTop.clone());const dark=V.smoke==='diesel'&&(rich>.15||kick>.5);puff(p,new THREE.Vector3((Math.random()-.5)*.6,2.2+S.pedal*2,(Math.random()-.5)*.6),dark?0x161616:0x9a9a9a,dark?.7:.45,dark?2.2:1.2,dark?.62:.25)}
   for(let i=0;i<4;i++){if(S.spin[i]&&Math.random()<.6){const w=vehicle.wheelInfos[i].worldTransform.position,s=S.surf[i];if(s==='mud'||s==='water'||s==='dirt'){const c=s==='water'?0xdbe9f2:s==='mud'?0x5a3d22:0x8b6f4e;puff(new THREE.Vector3(w.x-.4*dir,w.y-.3,w.z),new THREE.Vector3(-dir*(2+Math.random()*3)+S.v,2+Math.random()*2.5,(Math.random()-.5)*1.5),c,s==='dirt'?.35:.25,.8,.9)}}}
+  if(!S.done&&!S.dead&&!key.up&&(key.left||key.right)&&Math.abs(v)<.3){sideT+=DT;if(sideT>.8){say('前へ進むのは ↑ キー（または W キー）です。← → はハンドルです。',3);sideT=-3}}else if(sideT>0)sideT=0;
+  if(!anyKey&&S.t>4&&S.msgT<=0&&!touchUI)say('画面を一度クリックしてから、↑ キーで進みます。',3);
   S.best=Math.max(S.best,chassis.position.x);if(!S.done)S.t+=DT;if(S.msgT>0)S.msgT-=DT}
 function say(m,t){S.msg=m;S.msgT=t||2.6}
 function stuck(m,hard){S.dead=true;S.hard=!!hard;S.pedal=0;say(m+(hard?'　R でやり直します。':'　スペースでウインチ、または R でやり直します。')+'（本番では、ここで問題が出ます）',99)}
@@ -424,15 +427,16 @@ function hud(){g.clearRect(0,0,1280,720);const E=V.eng;
   if(S.msgT>0&&S.msg){g.font=`bold 20px ${FONT}`;const w=Math.min(1200,g.measureText(S.msg).width+44);panel(640-w/2,610,w,52);g.fillStyle='#1d232b';g.textAlign='center';g.fillText(S.msg,640,644);g.textAlign='left'}}
 
 // ---------------- 入力 ----------------
-const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
+let anyKey=false,sideT=0;
 function gearT(){S.gear=S.gear==='low'?'high':'low';say(`ギアを${V.gears[S.gear].name}にしました。`,1.4)}
 function lockT(){if(!V.lock){say('この車には、デフロックがありません。',1.8);return}S.lock=!S.lock;say(S.lock?'デフロックを入れました。左右のタイヤが同じ速さで回ります。':'デフロックを切りました。',1.8)}
 function muteT(){muted=!muted;try{localStorage.setItem('truckMute',muted?'1':'0')}catch(e){}say(muted?'音を消しました。':'音を出します。',1.2)}
-addEventListener('keydown',e=>{audioInit();if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space')e.preventDefault();if(e.repeat)return;
+addEventListener('keydown',e=>{audioInit();anyKey=true;if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space')e.preventDefault();if(e.repeat)return;
   if(e.code==='KeyG')gearT();if(e.code==='KeyL')lockT();if(e.code==='Space')doWinch();if(e.code==='KeyR')reset();if(e.code==='KeyM')muteT()});
 addEventListener('keyup',e=>{if(KM[e.code])key[KM[e.code]]=0});
 addEventListener('blur',()=>{for(const k in key)key[k]=0});
-document.querySelectorAll('.pads [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();key[k]=1});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>key[k]=0))});
+document.querySelectorAll('.pads [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();anyKey=true;key[k]=1});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>key[k]=0))});
 document.querySelectorAll('.pads [data-t]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();({G:gearT,L:lockT,W:doWinch})[b.dataset.t]()}));
 function drawLvBar(){const el=document.getElementById('lvbar');el.innerHTML='';LEVELS.forEach(l=>{const b=document.createElement('button');b.textContent=`レベル${l.n}　${l.name}`;if(l.n===lvN)b.className='on';b.onclick=()=>{lvN=l.n;reset();b.blur()};el.appendChild(b)});
   const sp=document.createElement('span');sp.className='sp';el.appendChild(sp);
