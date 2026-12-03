@@ -3,64 +3,189 @@
 <title>林道の物資輸送</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#e8e4da;--ink:#1f2321;--panel:#fbf9f4;--line:#c9c3b6;--acc:#e0a21b;--deep:#23402f;--sub:#4d534f}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16191a;--ink:#e9e6df;--panel:#22272a;--line:#3a4245;--sub:#b8b4aa;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#16191a;--ink:#e9e6df;--panel:#22272a;--line:#3a4245;--sub:#b8b4aa;color-scheme:dark}
+:root{--ink:#f2efe9;--sub:#aab2b6;--dim:#727b80;--glass:rgba(12,17,21,.66);--glass-hi:rgba(20,27,32,.9);--edge:rgba(255,255,255,.13);--acc:#e8692c;--acc-soft:rgba(232,105,44,.24);--warn:#f2b33d;--ok:#5cc58f;--ng:#ef5a50;--blue:#4f93d6;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font-size:clamp(22px,3vw,32px);line-height:1.15;margin:0 0 4px;text-wrap:balance}
-.lead{margin:0 0 12px;color:var(--sub)}
-.box{background:var(--deep);border-radius:12px;padding:10px}
-.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#9fb6c6;max-width:100%}
+html,body{height:100%;margin:0;background:#06090b;overflow:hidden}
+body{color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.stage{position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);height:min(100vh,56.25vw);overflow:hidden;background:#0a0f12;container-type:size;user-select:none;-webkit-user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;background:#0005}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.bar button,.pads button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:8px;border:2px solid #0006;background:#f3efe6;color:#1f2321;cursor:pointer}
-.bar button.on{background:var(--acc);font-weight:700}
-.bar .sp{flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
-.card h2{font-size:17px;margin:0 0 6px}
-kbd{display:inline-block;min-width:1.8em;text-align:center;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 5px;font:inherit;font-size:14px;background:var(--panel)}
-ul{margin:0;padding-left:1.2em}li{margin:3px 0}
-.pads{display:none;flex-wrap:wrap;gap:8px;margin-top:8px}.pads button{flex:1 1 22%;min-height:56px;touch-action:none}
-@media (pointer:coarse){.pads{display:flex}}
-.note{font-size:13px;color:var(--sub);margin-top:10px}
-#rep[hidden]{display:none}
-#rep{position:absolute;inset:0;display:grid;place-items:center;background:#0006;font-family:"BIZ UDPGothic",sans-serif}
-#rep .rp{background:#faf8f2;color:#1d232b;border:2px solid #1d232b;border-radius:12px;padding:16px 20px;width:min(92%,560px);display:flex;flex-direction:column;gap:8px}
-#rep h3{margin:0;font-size:20px}#rep p{margin:0}#rep .rq{font-size:18px;font-weight:700;line-height:1.5}#rep .rn{font-size:12px;color:#6b6f6a}
-#rep button{font:inherit;font-size:16px;text-align:left;min-height:44px;padding:6px 12px;border-radius:8px;border:2px solid #1d232b55;background:#fff;color:#1d232b;cursor:pointer}
-#rep button:hover{background:#f3e3b8}#rep button b{display:inline-block;min-width:1.6em}#rep .rx{background:#eee;text-align:center}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 50% 52%,transparent 60%,rgba(0,0,0,.42) 100%)}
+.scr,#load,#rep,#busy,.pads{font-size:1.25cqw}
+.scr{position:absolute;inset:0;animation:fin .35s ease}
+.scr[hidden],#load[hidden],#rep[hidden],#busy[hidden]{display:none!important}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes up{from{opacity:0;transform:translateY(1em)}to{opacity:1;transform:none}}
+.blaze{display:inline-block;flex:none;width:.42em;height:1.7em;background:var(--acc);border-radius:1px;box-shadow:0 0 .9em rgba(232,105,44,.55)}
+.kc{display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;padding:0 .45em;border:1px solid rgba(255,255,255,.4);border-radius:.35em;background:rgba(255,255,255,.09);font-size:.85em;font-style:normal;font-weight:700;color:#fff;line-height:1}
+.hints{position:absolute;left:0;right:0;bottom:0;display:flex;gap:2.2em;justify-content:flex-end;padding:1.2em 2.6em;color:var(--sub);background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+.hints span{display:flex;align-items:center;gap:.45em}
+.menu{display:flex;flex-direction:column;gap:.25em;width:27em}
+.mi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;padding:.55em 1.1em;font-size:1.45em;line-height:1.35;color:var(--sub);border-left:.16em solid transparent;transition:color .18s,background .18s,transform .18s,border-color .18s;letter-spacing:.06em}
+.mi small{font-size:.58em;color:var(--dim);letter-spacing:.03em;margin-top:.15em}
+.mi.f{color:#fff;background:linear-gradient(90deg,var(--acc-soft),rgba(232,105,44,0) 92%);border-left-color:var(--acc);transform:translateX(.3em)}
+.mi.f small{color:var(--sub)}
+.hd{position:absolute;left:4.2em;top:2.6em;display:flex;align-items:center;gap:.9em}
+.hd .sub{color:var(--sub);font-size:1em;letter-spacing:.22em}
+.hd h2{margin:0;font-size:2.3em;line-height:1.2;letter-spacing:.1em}
+/* タイトル */
+#sTitle{display:flex;flex-direction:column;justify-content:center;padding-left:6.5em;background:linear-gradient(90deg,rgba(6,9,11,.94) 0%,rgba(6,9,11,.74) 33%,rgba(6,9,11,0) 60%)}
+#sTitle>*{animation:up .6s ease both}#sTitle .ttl{animation-delay:.08s}#sTitle .tag{animation-delay:.16s}#sTitle .menu{animation-delay:.24s}
+.brand{display:flex;align-items:center;gap:.8em;font-size:1.1em;letter-spacing:.38em;color:var(--sub)}
+.ttl{font-size:4.6em;font-weight:700;letter-spacing:.09em;line-height:1.15;margin:.25em 0 .15em;text-shadow:0 .08em .7em rgba(0,0,0,.55)}
+.tag{color:var(--sub);font-size:1.2em;margin:0 0 2.4em;letter-spacing:.08em}
+/* コース */
+#sCourse,#sHelp{background:rgba(6,9,11,.8) var(--topo) center/cover}
+.cards{position:absolute;left:4.2em;right:4.2em;top:8.2em;bottom:4.6em;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.4em}
+.cd{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:.4em;padding:.9em 1.3em 1em;border:1px solid var(--edge);border-radius:.5em;background:var(--glass);transition:transform .2s ease,border-color .2s,box-shadow .2s;overflow:hidden;min-width:0}
+.cd.f{border-color:var(--acc);transform:translateY(-.35em);box-shadow:0 .8em 2.2em rgba(0,0,0,.55),0 0 0 1px var(--acc),0 0 2em rgba(232,105,44,.22)}
+.cd .no{display:flex;align-items:baseline;gap:.5em;font-size:1em}
+.cd .no b{font-size:2.3em;line-height:1;letter-spacing:.02em;color:#fff}
+.cd .no span{font-size:1.25em;font-weight:700;letter-spacing:.1em}
+.cd .no em{font-style:normal;margin-left:auto;color:var(--dim);font-size:.85em;letter-spacing:.2em}
+.cd svg{width:100%;height:2.2em;display:block;flex:none}
+.cd .st{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+.cd .st div{font-size:.8em;color:var(--dim);letter-spacing:.05em}
+.cd .st b{display:block;font-size:1.6em;color:var(--ink);letter-spacing:0}
+.tags{display:flex;flex-wrap:wrap;gap:.3em;margin-top:auto}
+.tags em{font-style:normal;font-size:.78em;line-height:1.5;padding:.05em .65em;border:1px solid var(--edge);border-radius:2em;color:var(--sub)}
+.tags em.hot{border-color:rgba(232,105,44,.65);color:#ffb08a}
+/* 車 */
+#sVeh{background:linear-gradient(90deg,rgba(6,9,11,.93) 0%,rgba(6,9,11,.7) 30%,rgba(6,9,11,0) 50%,rgba(6,9,11,0) 62%,rgba(6,9,11,.75) 80%,rgba(6,9,11,.93))}
+#sVeh .menu{position:absolute;left:4.2em;top:9em;width:28em}#sVeh .mi{font-size:1.3em}
+.spec{position:absolute;right:4.2em;top:9em;width:27em;padding:1.4em 1.7em 1.6em;background:var(--glass);border:1px solid var(--edge);border-top:.18em solid var(--acc);border-radius:.4em;animation:fin .3s ease}
+.spec h3{margin:0 0 .35em;font-size:1.8em;line-height:1.3;letter-spacing:.05em}
+.spec p{margin:0 0 1.3em;color:var(--sub);line-height:1.7}
+.bars{display:grid;gap:.85em}
+.bars div{display:grid;grid-template-columns:7.2em 1fr 4.8em;align-items:center;gap:.8em;font-size:.95em;color:var(--sub)}
+.bars i{height:.38em;background:rgba(255,255,255,.12);border-radius:1em;position:relative;overflow:hidden}
+.bars i b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--acc),#ffb347);border-radius:1em;transition:width .35s ease}
+.bars span{text-align:right;color:var(--ink);font-weight:700}
+.eq{display:flex;gap:.5em;margin-top:1.4em}
+.eq em{font-style:normal;font-size:.9em;padding:.25em .9em;border:1px solid var(--edge);border-radius:.3em;color:var(--dim)}
+.eq em.on{border-color:rgba(232,105,44,.7);color:#ffc3a3;background:var(--acc-soft)}
+/* 説明 */
+.cols{position:absolute;left:4.2em;right:4.2em;top:8.6em;bottom:5.4em;display:grid;grid-template-columns:1fr 1fr;gap:1.6em;min-height:0}
+.pn{background:var(--glass);border:1px solid var(--edge);border-radius:.5em;padding:1.2em 1.6em;overflow:auto;min-height:0}
+.pn h3{margin:0 0 .7em;font-size:1.3em;letter-spacing:.08em;display:flex;align-items:center;gap:.6em}
+.pn h3 .blaze{height:1.1em;width:.3em}
+.pn ul{margin:0;padding:0;list-style:none;display:grid;gap:.6em}
+.pn li{line-height:1.6;color:#dde1e2;font-size:.95em}
+.pn li .kc{margin-right:.2em}
+.pn .note{margin:.9em 0 0;font-size:.85em;color:var(--dim)}
+#hBack{position:absolute;left:4.2em;bottom:1em;font-size:1.2em;width:auto}
+/* 一時停止 */
+#sPause{display:flex;flex-direction:column;justify-content:center;padding-left:6.5em;background:rgba(6,9,11,.55);backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8)}
+#sPause .hd{position:static;margin-bottom:1.6em}
+.side{position:absolute;right:5em;top:50%;transform:translateY(-50%);width:24em;padding:1.4em 1.7em;background:var(--glass);border:1px solid var(--edge);border-radius:.5em}
+.side h4{margin:0 0 .9em;font-size:.95em;color:var(--sub);letter-spacing:.2em;font-weight:400}
+.side dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.6em 1.2em}
+.side dt{color:var(--dim)}.side dd{margin:0;text-align:right;font-weight:700}
+/* 結果 */
+#sResult{display:flex;flex-direction:column;justify-content:flex-end;padding:0 6.5em 6.2em;background:linear-gradient(0deg,rgba(6,9,11,.94) 0%,rgba(6,9,11,.62) 42%,rgba(6,9,11,0) 70%)}
+#sResult>*{animation:up .6s ease both}#sResult .rt{animation-delay:.1s}#sResult .tiles{animation-delay:.25s}#sResult .menu{animation-delay:.4s}
+.rk{display:flex;align-items:center;gap:.8em;font-size:1.1em;letter-spacing:.42em;color:var(--acc);font-weight:700}
+.rk.ng{color:var(--ng)}.rk.ng .blaze{background:var(--ng);box-shadow:0 0 .9em rgba(239,90,80,.55)}
+.rt{font-size:3.5em;font-weight:700;letter-spacing:.08em;line-height:1.25;margin:.15em 0 .1em;text-shadow:0 .08em .7em rgba(0,0,0,.5)}
+.rm{color:var(--sub);font-size:1.15em;margin:0 0 1.4em;max-width:46em;line-height:1.7}
+.tiles{display:flex;gap:1.1em;margin-bottom:2em;flex-wrap:wrap}
+.tile{min-width:11em;padding:.7em 1.3em .8em;border-left:.16em solid var(--acc);background:var(--glass)}
+.tile i{display:block;font-style:normal;color:var(--sub);font-size:.85em;letter-spacing:.12em}
+.tile b{font-size:2.1em;line-height:1.3}
+#sResult .menu{flex-direction:row;width:auto;gap:.6em}
+#sResult .mi{font-size:1.2em;border-left:0;border-bottom:.14em solid transparent;padding:.5em 1.1em}
+#sResult .mi.f{border-bottom-color:var(--acc);transform:none;background:var(--acc-soft)}
+/* 読みこみ */
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#070b0d var(--topo) center/cover;z-index:6}
+#load .lb{width:36em;display:flex;flex-direction:column;gap:1em}
+#load .lt{display:flex;align-items:center;gap:.8em;font-size:1.5em;letter-spacing:.12em;font-weight:700}
+#load .ls{color:var(--sub);letter-spacing:.3em;font-size:.95em}
+#load .pg{height:.2em;background:rgba(255,255,255,.12);overflow:hidden;border-radius:1em}
+#load .pg i{display:block;height:100%;width:30%;background:var(--acc);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+#load .tip{color:#d5dadb;line-height:1.75;border-left:.16em solid var(--edge);padding-left:1em;margin-top:.6em}
+#load .tip b{display:block;color:var(--acc);letter-spacing:.3em;font-size:.8em}
+#busy{position:absolute;left:2.6em;bottom:1.2em;display:flex;align-items:center;gap:.7em;color:var(--sub);z-index:5}
+#busy i{width:1.1em;height:1.1em;border:.16em solid rgba(255,255,255,.2);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 修理 */
+#rep{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,11,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:4}
+#rep .rp{width:min(92%,46em);background:var(--glass-hi);border:1px solid var(--edge);border-top:.2em solid var(--acc);border-radius:.4em;padding:1.6em 2em 1.4em;display:flex;flex-direction:column;gap:.65em;box-shadow:0 1em 3em rgba(0,0,0,.5);animation:up .3s ease}
+#rep h3{margin:0;font-size:1.55em;letter-spacing:.06em}
+#rep p{margin:0;color:var(--sub)}
+#rep .rq{font-size:1.35em;font-weight:700;line-height:1.6;color:var(--ink);margin:.2em 0 .3em}
+#rep .rn{font-size:.85em;color:var(--dim)}
+#rep button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:.8em;padding:.6em .9em;border:1px solid var(--edge);border-radius:.35em;background:rgba(255,255,255,.04);font-size:1.15em;color:var(--ink);transition:background .15s,border-color .15s}
+#rep button:hover,#rep button:focus-visible{border-color:var(--acc);background:var(--acc-soft)}
+#rep button b{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;border:1px solid rgba(255,255,255,.4);border-radius:.3em;font-size:.8em;background:rgba(255,255,255,.08)}
+#rep .rx{justify-content:center;color:var(--sub);font-size:1em}
+/* タッチ用のボタン */
+.pads{display:none;position:absolute;inset:0;pointer-events:none}
+@media (pointer:coarse){.pads.on{display:block}}
+.pads button{pointer-events:auto;position:absolute;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(12,17,21,.5);color:#fff;font:700 1em "BIZ UDPGothic",sans-serif;touch-action:none}
+.pads button:active{background:var(--acc-soft);border-color:var(--acc)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
-</head><body><div class="wrap">
-<h1>林道の物資輸送（試作2）</h1>
-<p class="lead">山小屋へ、食料・燃料・資材を運びます。左右の車輪が通る地面のちがいを読み、アクセルをこまかく調節して、荷物を落とさずに届けます。</p>
-<div class="box">
-<div class="stage" id="stage"><canvas id="gl"></canvas><canvas id="hud" width="1280" height="720"></canvas><div id="load">読みこんでいます…</div></div>
-<div class="bar" id="lvbar"></div>
-<div class="pads"><button data-k="up">アクセル</button><button data-k="down">ブレーキ・後退</button><button data-k="left">← 左へ</button><button data-k="right">右へ →</button><button data-t="G">ギア</button><button data-t="L">デフロック</button><button data-t="W">ウインチ</button><button data-t="F">修理</button></div>
+</head><body>
+<div class="stage" id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div class="vig"></div>
+<section class="scr" id="sTitle" hidden>
+ <div class="brand"><i class="blaze"></i>トレイルランナー</div>
+ <h1 class="ttl">林道の物資輸送</h1>
+ <p class="tag">荒れた林道を走り、山小屋へ食料・燃料・資材を届けます。</p>
+ <div class="menu" id="tMenu"></div>
+ <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span></div>
+</section>
+<section class="scr" id="sCourse" hidden>
+ <div class="hd"><i class="blaze"></i><div><div class="sub">出発の準備　1／2</div><h2>コースを選ぶ</h2></div></div>
+ <div class="cards" id="cCards"></div>
+ <div class="hints"><span><i class="kc">←</i><i class="kc">→</i><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span><span><i class="kc">Esc</i>もどる</span></div>
+</section>
+<section class="scr" id="sVeh" hidden>
+ <div class="hd"><i class="blaze"></i><div><div class="sub">出発の準備　2／2</div><h2>車を選ぶ</h2></div></div>
+ <div class="menu" id="vMenu"></div><div class="spec" id="vSpec"></div>
+ <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>出発</span><span><i class="kc">Esc</i>もどる</span></div>
+</section>
+<section class="scr" id="sHelp" hidden>
+ <div class="hd"><i class="blaze"></i><div><div class="sub">はじめに読む</div><h2>操作の説明</h2></div></div>
+ <div class="cols">
+  <div class="pn"><h3><i class="blaze"></i>キーの使い方</h3><ul>
+   <li><i class="kc">↑</i>（<i class="kc">W</i>）アクセル。おし続けると、少しずつ深くふみこみます。はなすと戻ります。</li>
+   <li><i class="kc">↓</i>（<i class="kc">S</i>）ブレーキ。止まってからおすと、後ろへ進みます。</li>
+   <li><i class="kc">←</i><i class="kc">→</i>（<i class="kc">A</i><i class="kc">D</i>）ハンドル。道の中で左右に寄せて、通る場所を選びます。</li>
+   <li><i class="kc">G</i> ギア。低速は力が強いが遅く、高速は速いが力が弱くなります。</li>
+   <li><i class="kc">L</i> デフロック。左右のタイヤを同じ速さで回します。片側だけ空回りするときに使います。</li>
+   <li><i class="kc">スペース</i> ウインチ。ワイヤーの届く木に番号が出ます。<i class="kc">←</i><i class="kc">→</i>で選び、もう一度<i class="kc">スペース</i>でかけます。かけているときにおすと外します。</li>
+   <li><i class="kc">F</i> 修理。止まっておすと、傷んだ所を選べます。問題に正しく答えると修理できます。まちがえると8秒待ちます。</li>
+   <li><i class="kc">Esc</i> メニュー（一時停止）　<i class="kc">R</i> やり直す　<i class="kc">M</i> 音を消す・出す</li></ul></div>
+  <div class="pn"><h3><i class="blaze"></i>道の読み方</h3><ul>
+   <li><b>アクセル</b>：古いディーゼルなので、ふみこんでもすぐには力が出ません（黒い煙が出ます）。少しおくれてターボが効くと、急に力が強くなり、タイヤが空回りしやすくなります。</li>
+   <li><b>轍（わだち）・段差・岩</b>：片側の車輪だけが落ちたり乗り上げたりすると、車がかたむきます。右上の傾きの目もりが赤に入ると、横転しやすくなります。</li>
+   <li><b>ぬかるみ</b>（こげ茶）：空回りさせると沈みます。低速ギアで、アクセルを少しずつふみます。片側だけのぬかるみでは、デフロックを使います。</li>
+   <li><b>谷側（右）</b>：道のはしから落ちると、転落します。谷側にかたむく所では、山側（左）の木にウインチをかけて支えにします。</li>
+   <li><b>橋・せまい道</b>：吊り橋は、速く走るほど大きくゆれます。せまい道と木の橋は、まん中をゆっくり通ります。</li>
+   <li><b>川</b>：深い所で止まると、エンジンに水が入って止まります。</li></ul>
+   <p class="note">試作なので、はまったときや横転したときの問題は、まだ出ません。本番では問題が出て、正しく答えると救援で抜け出せます。</p></div>
+ </div>
+ <button class="mi" id="hBack">もどる</button>
+ <div class="hints"><span><i class="kc">Esc</i>もどる</span></div>
+</section>
+<section class="scr" id="sPause" hidden>
+ <div class="hd"><i class="blaze"></i><div><div class="sub">一時停止</div><h2>メニュー</h2></div></div>
+ <div class="menu" id="pMenu"></div><div class="side" id="pSide"></div>
+ <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span><span><i class="kc">Esc</i>つづける</span></div>
+</section>
+<section class="scr" id="sResult" hidden>
+ <div class="rk" id="rKick"></div><div class="rt" id="rTitle"></div><p class="rm" id="rMsg"></p><div class="tiles" id="rTiles"></div><div class="menu" id="rMenu"></div>
+ <div class="hints"><span><i class="kc">←</i><i class="kc">→</i>選ぶ</span><span><i class="kc">Enter</i>決定</span></div>
+</section>
+<div id="busy" hidden><i></i>読みこんでいます…</div>
+<div class="pads" id="pads">
+ <button data-k="left" style="left:2.2em;bottom:2.4em;width:6.2em;height:6.2em">←</button><button data-k="right" style="left:9.4em;bottom:2.4em;width:6.2em;height:6.2em">→</button>
+ <button data-k="down" style="right:22em;bottom:2.2em;width:5.6em;height:5.6em">ブレーキ</button><button data-k="up" style="right:28.6em;bottom:2.2em;width:7em;height:7em">アクセル</button>
+ <button data-t="G" style="right:7.6em;top:24em;width:4.6em;height:4.6em">ギア</button><button data-t="L" style="right:2.2em;top:24em;width:4.6em;height:4.6em">デフ</button>
+ <button data-t="W" style="right:7.6em;top:29.4em;width:4.6em;height:4.6em">ウインチ</button><button data-t="F" style="right:2.2em;top:29.4em;width:4.6em;height:4.6em">修理</button>
+ <button data-t="P" style="left:50%;top:1em;width:4.2em;height:4.2em;transform:translateX(-50%)">≡</button>
 </div>
-<div class="grid">
-<div class="card"><h2>操作</h2><ul>
-<li><kbd>↑</kbd>（<kbd>W</kbd>） アクセル。<b>前へ進む</b>。おし続けると、少しずつ深くふみこむ。はなすと戻る</li>
-<li><kbd>↓</kbd>（<kbd>S</kbd>） ブレーキ。止まってからおすと、後ろへ進む</li>
-<li><kbd>←</kbd><kbd>→</kbd>（<kbd>A</kbd><kbd>D</kbd>） ハンドル。道の中で左右に寄せて、通る場所を選ぶ</li>
-<li><kbd>G</kbd> ギア（<b>低速</b>：力が強いが遅い　<b>高速</b>：速いが力が弱い）</li>
-<li><kbd>L</kbd> デフロック：左右のタイヤを同じ速さで回す。片側だけ空回りするときに使う</li>
-<li><kbd>スペース</kbd> ウインチ：おすと車が止まり、ワイヤーの届く木に番号が出る。<kbd>←</kbd><kbd>→</kbd>（または番号のキー・木をクリック）で選び、もう一度<kbd>スペース</kbd>でかける。かけているときにおすと外す</li>
-<li><kbd>F</kbd> 修理：止まっておすと、傷んだ所やパンクしたタイヤを選べる。問題に正しく答えると修理できる（まちがえると8秒待つ）</li>
-<li><kbd>R</kbd> やり直す　<kbd>M</kbd> 音を消す・出す</li></ul></div>
-<div class="card"><h2>道の読み方</h2><ul>
-<li><b>アクセル</b>：古いディーゼルなので、ふみこんでもすぐには力が出ない（黒い煙が出る）。少しおくれてターボが効くと、急に力が強くなり、タイヤが空回りしやすい。</li>
-<li><b>轍（わだち）・段差・岩</b>：片側の車輪だけが落ちたり乗り上げたりすると、車がかたむく。右上の傾き計が赤に入ると、横転しやすい。</li>
-<li><b>ぬかるみ</b>（こげ茶）：空回りさせると沈む。低速ギアで、アクセルを少しずつ。片側だけのぬかるみでは、デフロックを使う。</li>
-<li><b>谷側（右）</b>：道のはしから落ちると、転落する。谷側にかたむく所では、山側（左）の木にウインチをかけて支えにする。</li>
-<li><b>川</b>：深い所で止まると、エンジンに水が入って止まる。</li></ul>
-<p class="note">試作なので、問題は出ません。本番では、はまったときや横転したときに問題が出て、正しく答えると救援で抜け出せます。</p></div>
-</div></div>
+</div>
 <script type="module">
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
@@ -120,28 +245,28 @@ const MIL_ENGINE={...ENGINE,nm:2200};
 const SEDAN_ENGINE={idle:800,max:6000,torque:[[800,.55],[2000,.85],[3500,1],[5000,.9],[6000,.7]],nm:230,boostT:.01,boostMin:1,pedalUp:1.5,pedalDown:3.2,eff:.85};
 const SEDAN_GEARS={low:{ratio:15,name:'1速'},high:{ratio:7.5,name:'3速'}};
 // 車の一覧（3Dデータの車）
-//  model＝3Dデータの置き場所、len＝車の長さ(m)、mass＝重さ(kg・荷物はべつ)、rest・travel・stiff＝ばね、lift＝車体を持ち上げる高さ(m)、com＝重心を前へずらす長さ(m)
+//  desc＝車を選ぶ画面の説明、model＝3Dデータの置き場所、len＝車の長さ(m)、mass＝重さ(kg・荷物はべつ)、rest・travel・stiff＝ばね、lift＝車体を持ち上げる高さ(m)、com＝重心を前へずらす長さ(m)
 //  axles＝車軸（3Dデータの中での位置。z＝前後、y＝高さ、r＝タイヤの半径、x＝タイヤの中心の左右、w＝タイヤの幅の半分、drive＝1なら力が伝わる）
 //  hullY＝車体の底の高さ、cab＝運転席（z0〜z1、高さ y1）、bed＝荷台（y＝床の高さ、x＝幅の半分、z0＝後ろ、z1＝前、rail＝柵の高さ、gate＝後ろの板の高さ）
 //  cargo＝荷物（p＝3Dデータの部品の番号［tripo_part_ の後の数］、k＝食・燃・資、tie＝1 ならひもなど数えないもの）、hide＝表示しない部品、stack＝排気管の先
 //  lock＝デフロック、winch＝ウインチ、cyl＝エンジンの気筒の数（音）、smoke＝排気（diesel＝黒い煙）
 const VEHICLES={
- truck:{name:'中型トラック',model:'veh/truck.glb',len:6.0,mass:4000,rest:.42,lift:0,com:.25,stiff:26,travel:.3,dampC:2.6,dampR:3.0,roll:.5,steer:.42,steerV:.8,brake:160,hold:70,
+ truck:{name:'中型トラック',desc:'荷台が広く、扱いやすい中型トラックです。小回りがききます。',model:'veh/truck.glb',len:6.0,mass:4000,rest:.42,lift:0,com:.25,stiff:26,travel:.3,dampC:2.6,dampR:3.0,roll:.5,steer:.42,steerV:.8,brake:160,hold:70,
    eng:ENGINE,gears:{low:{ratio:19,name:'低速'},high:{ratio:8.8,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',
    axles:[{z:.315,y:.082,r:.068,x:.151,w:.024,drive:1},{z:-.2515,y:.07,r:.071,x:.134,w:.036,drive:1}],
    hullY:.1,cab:{z0:.18,z1:.5,y1:.44},bed:{y:.175,x:.166,z0:-.49,z1:.17,rail:.29,gate:.26},stack:{x:-.15,y:.43,z:.19},hide:[45],
    cargo:[{p:2,k:'資'},{p:5,k:'食'},{p:6,k:'食'},{p:9,k:'燃'},{p:10,k:'資'},{p:14,k:'食'},{p:17,k:'資'},{p:19,k:'食'},{p:22,k:'資'},{p:28,k:'食'},{p:37,k:'資'},{p:12,tie:1},{p:24,tie:1},{p:31,tie:1},{p:44,tie:1}]},
- military:{name:'軍用トラック（6輪）',model:'veh/military.glb',len:7.2,mass:6800,rest:.5,lift:0,com:.3,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.55,steer:.4,steerV:.7,brake:260,hold:115,
+ military:{name:'軍用トラック（6輪）',desc:'6輪で力が強いトラックです。重いので、ぬかるみでは沈みやすくなります。',model:'veh/military.glb',len:7.2,mass:6800,rest:.5,lift:0,com:.3,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.55,steer:.4,steerV:.7,brake:260,hold:115,
    eng:MIL_ENGINE,gears:{low:{ratio:26,name:'低速'},high:{ratio:12,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',
    axles:[{z:.3555,y:.076,r:.075,x:.135,w:.03,drive:1},{z:-.157,y:.078,r:.077,x:.13,w:.03,drive:1},{z:-.3205,y:.078,r:.075,x:.13,w:.03,drive:1}],
    hullY:.13,cab:{z0:.176,z1:.48,y1:.375},bed:{y:.19,x:.172,z0:-.486,z1:.184,rail:.324,gate:.3},stack:{x:-.15,y:.39,z:.17},
    cargo:[{p:3,k:'資'},{p:10,k:'燃'},{p:13,k:'食'},{p:23,k:'資'},{p:30,k:'食'},{p:14,tie:1}]},
- offroad:{name:'大型オフロードトラック（10輪）',model:'veh/offroad.glb',len:9.6,mass:9500,rest:.5,lift:0,com:.6,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.5,steer:.6,steerV:.8,brake:360,hold:160,
+ offroad:{name:'大型オフロードトラック（10輪）',desc:'10輪の大型車です。力がいちばん強い一方で、車の幅が広いので、せまい道や橋では気をつけます。',model:'veh/offroad.glb',len:9.6,mass:9500,rest:.5,lift:0,com:.6,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.5,steer:.6,steerV:.8,brake:360,hold:160,
    eng:{...ENGINE,nm:2600},gears:{low:{ratio:24,name:'低速'},high:{ratio:11,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',hullY:.1,
    axles:[{z:.374,y:.0555,r:.0545,x:.094,w:.022,drive:1},{z:.1615,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:.0795,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:-.3035,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:-.3855,y:.0555,r:.0545,x:.082,w:.024,drive:1}],
    cab:{z0:.238,z1:.482,y1:.308},bed:{y:.15,x:.112,z0:-.495,z1:.05,rail:.278,gate:.25},stack:{x:.1,y:.31,z:.3},
    cargo:[{p:4,k:'食'},{p:10,k:'資'}]},
- sedan:{name:'セダン（車高を上げたもの）',model:'veh/sedan.glb',len:4.6,mass:1350,rest:.52,lift:.3,com:.3,stiff:30,travel:.24,dampC:2.2,dampR:3.0,roll:.5,steer:.5,steerV:1,brake:55,hold:25,
+ sedan:{name:'セダン（車高を上げたもの）',desc:'軽くて速い乗用車です。荷物は少ししか積めず、デフロックとウインチがありません。',model:'veh/sedan.glb',len:4.6,mass:1350,rest:.52,lift:.3,com:.3,stiff:30,travel:.24,dampC:2.2,dampR:3.0,roll:.5,steer:.5,steerV:1,brake:55,hold:25,
    eng:SEDAN_ENGINE,gears:SEDAN_GEARS,lock:false,winch:false,cyl:4,smoke:'gas',
    axles:[{z:.325,y:.078,r:.077,x:.175,w:.028,drive:1},{z:-.265,y:.079,r:.079,x:.172,w:.028,drive:1}],
    bed:{y:.381,x:.147,z0:-.266,z1:.081,rail:.415,gate:.415},
@@ -296,7 +421,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.shadowMap.en
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(52,16/9,.3,420);
 const hemi=new THREE.HemisphereLight(0xdfefff,0x4a5a3a,.85);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2dc,2.0);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});scene.add(sun,sun.target);
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;{const dp=Math.min(2,devicePixelRatio||1)*(lowQ?.75:1);hc.width=Math.max(320,Math.round(w*dp));hc.height=Math.max(180,Math.round(h*dp))}renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 const touchUI=matchMedia('(pointer:coarse)').matches;stage.tabIndex=0;stage.style.outline='none';stage.addEventListener('pointerdown',()=>{stage.focus();audioInit()});
 let world,vehicle,chassis,boxes=[],terrainGroup,truckG,wheelG=[],axleM=[],shockM=[],cargoM=[],winch=null,cableLine,anchorRing,S,waterMeshes=[];
@@ -584,7 +709,10 @@ function soundTick(){if(!eng)return;const t=AC.currentTime,fr=S.rpm/60*V.cyl/2,o
   eng.f.frequency.setTargetAtTime(180+S.pedal*900+S.boost*300,t,.08);eng.g.gain.setTargetAtTime(on*(.05+.09*S.pedal),t,.06);eng.tb.frequency.setTargetAtTime(1800+S.boost*2600,t,.1);eng.tg.gain.setTargetAtTime(on*.012*S.boost,t,.1)}
 
 // ---------------- はじめから ----------------
-function loadMsg(on,t){let el=document.getElementById('load');if(on&&!el){el=document.createElement('div');el.id='load';stage.appendChild(el)}if(el){if(on)el.textContent=t||'3Dデータを読みこんでいます…';else el.remove()}}
+function loadMsg(on,t){const full=!booted||mode==='play'||mode==='pause'||mode==='result';let el=document.getElementById('load');
+  if(on&&full){if(!el){el=document.createElement('div');el.id='load';stage.appendChild(el)}
+    el.innerHTML=`<div class="lb"><div class="ls">${booted?`レベル${LV.n}　${LV.name}`:'トレイルランナー'}</div><div class="lt"><i class="blaze"></i>${t&&t!=='読みこんでいます…'?t:'林道を準備しています'}</div><div class="pg"><i></i></div><div class="tip"><b>こつ</b>${TIPS[Math.floor(Math.random()*TIPS.length)]}</div></div>`;el.hidden=false}
+  else if(!on&&el)el.hidden=true;document.getElementById('busy').hidden=!(on&&!full)}
 let loadErr='';
 const AS={};let texs=null;
 function vehWidth(){if(V.model&&V.M){const a=V.M.all;return (a.max.x-a.min.x)*V.M.s}return 2.3}
@@ -602,7 +730,7 @@ function unitGeo(u){if(geoCache[u])return geoCache[u];const gl=AS[u];if(!gl)retu
 // 3Dデータの置物（山小屋・倒木）：size＝いちばん長い辺の長さ(m)
 function propObj(u,size){const gl=AS[u];if(!gl)return null;const o=gl.scene.clone(true);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),k=size/Math.max(sz.x,sz.z),c=bb.getCenter(new THREE.Vector3());
   const g=new THREE.Group(),w=new THREE.Group();w.add(o);o.position.set(-c.x,-bb.min.y,-c.z);w.scale.setScalar(k);g.add(w);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});g.userData.len=sz.x>sz.z?'x':'z';g.userData.h=sz.y*k;return g}
-async function reset(){ready=false;loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、トラックにもどしました。';vehKey='truck';V=VEHICLES.truck}loadMsg(false)}
+async function reset(){ready=false;fresh=false;resT=0;loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、トラックにもどしました。';vehKey='truck';V=VEHICLES.truck}loadMsg(false)}
   repClose();if(world){scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
   world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.4;
   world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matTruck,{friction:.3,restitution:.05}));world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matCargo,{friction:.5,restitution:0}));
@@ -612,7 +740,7 @@ async function reset(){ready=false;loadMsg(true,'読みこんでいます…');a
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
   scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,40,190);
   S={t:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
-  cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);drawLvBar();say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
+  cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);fresh=true;V.nItems=S0items.length;if(mode==='veh'&&nav)vSpec(Object.keys(VEHICLES)[nav.i]);say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
 
 // ---------------- 1こま分の動き ----------------
 const key={up:0,down:0,left:0,right:0};const DT=1/60;
@@ -705,8 +833,8 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   if(!anyKey&&S.t>4&&S.msgT<=0&&!touchUI)say('画面を一度クリックしてから、↑ キーで進みます。',3);
   S.best=Math.max(S.best,chassis.position.x);if(!S.done)S.t+=DT;if(S.msgT>0)S.msgT-=DT}
 function say(m,t){S.msg=m;S.msgT=t||2.6}
-function stuck(m,hard){S.dead=true;S.hard=!!hard;S.pedal=0;say(m+(hard?'　R でやり直します。':'　スペースでウインチ、または R でやり直します。')+'（本番では、ここで問題が出ます）',99)}
-function deliver(){S.done=true;const all=S0items.length,ok=S0items.filter(it=>!it.b.lost).length;say(all?`山小屋に着きました。荷物 ${ok}／${all} を届けました（${fmt(S.t)}）。`:`山小屋に着きました（${fmt(S.t)}）。`,99)}
+function stuck(m,hard){S.dead=true;S.hard=!!hard;S.pedal=0;S.deadMsg=m+(hard?'':'（本番では、ここで問題が出ます。）');say(m,99);if(hard&&mode==='play'){resT=2.6;resOK=false}}
+function deliver(){S.done=true;if(mode==='play'){resT=2;resOK=true}const all=S0items.length,ok=S0items.filter(it=>!it.b.lost).length;say(all?`山小屋に着きました。荷物 ${ok}／${all} を届けました（${fmt(S.t)}）。`:`山小屋に着きました（${fmt(S.t)}）。`,99)}
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 // ウインチ：スペースで「木を選ぶ」状態になり（車は止まって待つ）、← → で選んでスペースで決める。数字キーや画面の木をクリックしても選べる
 let wsel=null;
@@ -725,7 +853,7 @@ function wselCancel(){if(!wsel)return;wsel=null;S.msgT=0;say('ウインチをか
 const numTex=[];function numSprite(n){if(!numTex[n]){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.arc(32,32,28,0,7);g.fill();g.lineWidth=5;g.strokeStyle='#1d232b';g.stroke();g.fillStyle='#1d232b';g.font=`bold 38px ${FONT}`;g.textAlign='center';g.fillText(n,32,46);numTex[n]=new THREE.CanvasTexture(c)}
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex[n],depthTest:false}));sp.scale.set(.9,.9,1);sp.renderOrder=5;return sp}
 const rings=[];function ringAt(i){if(!rings[i]){const m=new THREE.Mesh(new THREE.TorusGeometry(.55,.07,6,24),new THREE.MeshBasicMaterial({color:0xffffff}));m.rotation.x=Math.PI/2;const sp=numSprite(i+1);scene.add(m,sp);rings[i]={m,sp}}return rings[i]}
-function drawAnchors(){const L=winch?[]:(wsel?wsel.list:candidates().slice(0,9));for(let i=0;i<Math.max(rings.length,L.length);i++){const r=ringAt(i),o=L[i];r.m.visible=r.sp.visible=!!o&&!S.done&&V.winch;if(!o)continue;
+function drawAnchors(){const L=winch?[]:(wsel?wsel.list:candidates().slice(0,9));for(let i=0;i<Math.max(rings.length,L.length);i++){const r=ringAt(i),o=L[i];r.m.visible=r.sp.visible=!!o&&!S.done&&V.winch&&mode==='play';if(!o)continue;
     const sel=wsel?i===wsel.i:o.t===nearAnchor();r.m.position.set(o.t.x,o.t.y+1.2,o.t.z);r.m.scale.setScalar(sel&&wsel?1.6:1);r.m.material.color.set(sel?0xe0a21b:0xffffff);r.sp.position.set(o.t.x,o.t.y+3.2,o.t.z);r.sp.visible=!!wsel;}
   anchorRing.visible=!!winch;if(winch){anchorRing.position.set(winch.t.x,winch.t.y+1.2,winch.t.z);anchorRing.material.color.set(0x2b6fc0)}
   if(wsel){const a=truckG.localToWorld(new THREE.Vector3(V.front,.35,0)),t=wsel.list[wsel.i].t;cableLine.geometry.setFromPoints([a,new THREE.Vector3(t.x,t.y+1.2,t.z)]);cableLine.material.color.set(0xe0a21b);cableLine.visible=true}
@@ -783,7 +911,7 @@ function repDraw(){repEl.hidden=false;if(rep.step==='list'){repEl.innerHTML=`<di
   repEl.querySelectorAll('button').forEach(b=>b.onclick=()=>repKey(b.dataset.i!==undefined?+b.dataset.i:b.dataset.a!==undefined?+b.dataset.a:b.dataset.x?'x':0,true))}
 function repKey(k,click){if(!rep)return;if(k==='x'){repClose();return}
   if(rep.step==='list'){const it=rep.L[k];if(!it)return;if(S.t<(S.repWait||0)){say(`あと ${Math.ceil(S.repWait-S.t)} 秒待ちます。`,1.5);return}const Q=REPAIR_Q[Math.floor(Math.random()*REPAIR_Q.length)];const ch=[...Q.c].sort(()=>Math.random()-.5);rep={...rep,step:'q',it,Q,ch};repDraw()}
-  else if(rep.step==='q'){const c=rep.ch[k];if(c===undefined)return;rep.ok=c===rep.Q.c[0];if(rep.ok)rep.it.fix();else{S.repWait=S.t+REPAIR.wrong;S.t+=0}rep.step='r';repDraw()}
+  else if(rep.step==='q'){const c=rep.ch[k];if(c===undefined)return;rep.ok=c===rep.Q.c[0];if(rep.ok){rep.it.fix();S.repN=(S.repN||0)+1}else{S.repWait=S.t+REPAIR.wrong;S.t+=0}rep.step='r';repDraw()}
   else{if(!rep.ok){repClose();S.waitT=REPAIR.wrong;say(`${REPAIR.wrong}秒待ちます。`,REPAIR.wrong);return}const L=repItems();if(L.length){rep={L,step:'list'};repDraw()}else repClose()}}
 
 // ---------------- 画面の更新 ----------------
@@ -820,37 +948,75 @@ function hideTrees(c){const tr=C.trees,ch=new Set();
   ch.forEach(im=>im.instanceMatrix.needsUpdate=true)}
 // ---------------- 計器（HUD） ----------------
 const hc=document.getElementById('hud'),g=hc.getContext('2d');
-function panel(x,y,w,h){g.fillStyle='rgba(250,248,242,.92)';g.strokeStyle='#1d232b';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,10);g.fill();g.stroke()}
-function hud(){g.clearRect(0,0,1280,720);const E=V.eng;
-  panel(16,16,470,98);g.fillStyle='#1d232b';g.font=`bold 22px ${FONT}`;g.fillText(`経過 ${fmt(S.t)}　レベル${LV.n}・${LV.name}`,32,46);
-  g.font=`16px ${FONT}`;g.fillText('荷物',32,78);S0items.slice(0,11).forEach((it,i)=>{g.fillStyle=it.b.lost?'#ccc':KIND[it.k].color;g.fillRect(76+i*22,63,19,20);g.fillStyle='#fff';g.font=`bold 12px ${FONT}`;g.fillText(it.k,79+i*22,78)});
-  g.fillStyle='#1d232b';g.font=`16px ${FONT}`;if(S0items.length)g.fillText(`${S0items.length-S.lost}／${S0items.length}`,330,78);
-  const prog=clamp(chassis.position.x/C.hut,0,1);g.font=`14px ${FONT}`;g.fillText(`山小屋まで ${Math.max(0,Math.round(C.hut-chassis.position.x))} m`,390,78);g.fillStyle='#999';g.fillRect(32,92,438,8);g.fillStyle='#e0a21b';g.fillRect(32,92,438*prog,8);
-  // 回転計
-  panel(16,520,446,184);const cx=110,cy=626,R=74;g.lineWidth=10;
-  for(let k=0;k<30;k++){const r0=k/30,a0=Math.PI*.75+r0*Math.PI*1.5,a1=a0+Math.PI*1.5/30*.85,rp=r0*E.max*1.1;g.strokeStyle=rp>E.max-100?'#c0392b':curve(rp)>=.9?'#5d8a4a':'#b9b3a6';g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke()}
-  const ra=Math.PI*.75+clamp(S.rpm/(E.max*1.1),0,1)*Math.PI*1.5;g.strokeStyle='#1d232b';g.lineWidth=4;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ra)*(R-8),cy+Math.sin(ra)*(R-8));g.stroke();
-  g.fillStyle='#1d232b';g.textAlign='center';g.font=`bold 22px ${FONT}`;g.fillText(Math.round(S.rpm/10)*10,cx,cy+44);g.font=`13px ${FONT}`;g.fillText('回転数（回/分）',cx,cy+62);g.fillText('力が強い',cx,cy-R-10);g.textAlign='left';
-  const bar=(x,label,val,col)=>{g.fillStyle='#1d232b';g.font=`14px ${FONT}`;g.fillText(label,x,548);g.fillStyle='#d8d2c4';g.fillRect(x,556,26,120);g.fillStyle=col;g.fillRect(x,676-120*val,26,120*val);g.strokeStyle='#1d232b';g.lineWidth=1.5;g.strokeRect(x,556,26,120)};
-  bar(206,'アクセル',S.pedal,'#e0a21b');if(E.boostMin<1)bar(272,'ターボ',S.boost,'#2b6fc0');
-  g.fillStyle='#1d232b';g.font=`bold 26px ${FONT}`;g.fillText(`${Math.round(Math.abs(S.v)*3.6)}`,330,588);g.font=`14px ${FONT}`;g.fillText('km/時',372,588);
-  g.font=`bold 16px ${FONT}`;g.fillStyle=S.gear==='low'?'#9a6a08':'#2b6fc0';g.fillText(`ギア ${S.rev?'後退':V.gears[S.gear].name}`,330,620);
-  g.fillStyle=S.lock?'#c0392b':'#6b6f6a';g.fillText(`デフロック ${S.lock?'入':'切'}`,330,648);g.fillStyle=winch?'#2b6fc0':'#6b6f6a';g.fillText(`ウインチ ${winch?'巻きとり中':'なし'}`,330,676);
-  // 傾き計とタイヤ
-  const nW0=S.surf.length,hh0=nW0>6?14:nW0>4?26:32,ex6=Math.max(0,nW0/2*(hh0+6)-76);panel(1064,16,200,268+ex6);const ox=1164,oy=96,rl=S.roll;g.fillStyle='#1d232b';g.font=`bold 16px ${FONT}`;g.textAlign='center';g.fillText('傾き（後ろから見る）',ox,40);
-  g.lineWidth=12;[[0,15,'#5d8a4a'],[15,28,'#e0a21b'],[28,50,'#c0392b']].forEach(([a,b,c])=>{g.strokeStyle=c;for(const s of [-1,1]){g.beginPath();g.arc(ox,oy+40,70,-Math.PI/2+s*a*Math.PI/180,-Math.PI/2+s*b*Math.PI/180,s<0);g.stroke()}});
-  g.save();g.translate(ox,oy+40);g.rotate(rl);g.fillStyle='#2f5d3a';g.fillRect(-34,-46,68,30);g.fillStyle='#bcd8e6';g.fillRect(-26,-42,52,14);g.fillStyle='#24292e';g.fillRect(-44,-16,88,10);g.fillStyle='#1b1b1b';g.fillRect(-46,-10,18,22);g.fillRect(28,-10,18,22);g.restore();
-  const deg=Math.round(Math.abs(rl)*180/Math.PI);g.fillStyle=deg>=28?'#c0392b':'#1d232b';g.font=`bold 20px ${FONT}`;g.fillText(`${deg}°${deg>2?(rl>0?' 右へ':' 左へ'):''}`,ox,oy+86);
-  g.font=`13px ${FONT}`;g.fillStyle='#1d232b';g.fillText('タイヤ（上が前）',ox,oy+110);
-  const nW2=S.surf.length,hh=nW2>6?14:nW2>4?26:32;for(let i=0;i<nW2;i++){const x=ox+(i%2?14:-34),y=oy+118+Math.floor(i/2)*(hh+6),s=S.surf[i];g.fillStyle=s==='air'?'#ddd':s==='mud'?'#6b4a2b':s==='water'?'#7fa6bd':'#3a3a3a';g.fillRect(x,y,20,hh);
-    if(S.sink[i]>.05){g.fillStyle='#a0703c';g.fillRect(x,y+hh-hh*S.sink[i],20,hh*S.sink[i])}if(S.spin[i]){g.strokeStyle='#e33';g.lineWidth=3;g.strokeRect(x-2,y-2,24,hh+4)}if(S.flat[i]){g.fillStyle='#e33';g.font=`bold 11px ${FONT}`;g.fillText('×',x+6,y+hh/2+4)}}
-  g.textAlign='left';
-  {const ks=[key.up?'↑':'',key.down?'↓':'',key.left?'←':'',key.right?'→':''].join('');g.font=`14px ${FONT}`;g.fillStyle='rgba(250,248,242,.85)';const ky=292+ex6;g.fillRect(1064,ky,200,26);g.fillStyle='#1d232b';g.fillText(`おしているキー：${ks||'なし'}`,1074,ky+18);
-   const dl=[];if(S.dmg.engine>.02)dl.push(['エンジン',S.dmg.engine]);S.dmg.wheel.forEach((d,i)=>{if(d>.02)dl.push([wheelName(i)+(S.flat[i]?'（パンク）':''),d])});if(V.P.some(q=>q.hp<=0))dl.push(['外れた部品',Math.min(1,V.P.filter(q=>q.hp<=0).length/6)]);for(const z of ['bedL','bedR','gate'])if(S.dmg[z]>.02)dl.push([sysName(z),S.dmg[z]]);
-   if(dl.length){const y0=ky+(S.rev?60:32);panel(1064,y0,200,50+dl.length*22);g.fillStyle='#1d232b';g.font=`bold 15px ${FONT}`;g.fillText('傷んでいる所',1076,y0+21);g.font=`12px ${FONT}`;g.fillStyle='#6b4a08';g.fillText('止まって F キーで修理',1076,y0+42+dl.length*22);
-     dl.forEach(([n,d],i)=>{const y=y0+30+i*22;g.font=`${n.length>8?11:13}px ${FONT}`;g.fillStyle='#1d232b';g.fillText(n,1076,y+13);g.fillStyle='#d8d2c4';g.fillRect(1176,y+3,76,12);g.fillStyle=d>.7?'#c0392b':d>.35?'#e0a21b':'#5d8a4a';g.fillRect(1176,y+3,76*d,12)})}
-   if(S.rev){g.fillStyle='#c0392b';g.font=`bold 16px ${FONT}`;g.fillText('後退中（↑ で前へ）',1074,ky+48)}}
-  if(S.msgT>0&&S.msg){g.font=`bold 20px ${FONT}`;const w=Math.min(1200,g.measureText(S.msg).width+44);panel(640-w/2,126,w,52);g.fillStyle='#1d232b';g.textAlign='center';g.fillText(S.msg,640,160);g.textAlign='left'}}
+const HC={glass:'rgba(10,14,17,.62)',edge:'rgba(255,255,255,.13)',acc:'#e8692c',ink:'#f2efe9',sub:'#aab2b6',dim:'#727b80',ng:'#ef5a50',ok:'#5cc58f',warn:'#f2b33d',blue:'#4f93d6'};
+function gpanel(x,y,w,h,r){g.fillStyle=HC.glass;g.beginPath();g.roundRect(x,y,w,h,r===undefined?8:r);g.fill();g.strokeStyle=HC.edge;g.lineWidth=1;g.stroke()}
+function tx(s,x,y,size,col,b,al){g.font=`${b?'bold ':''}${size}px ${FONT}`;g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,x,y);g.textAlign='left'}
+function kcap(s,x,y,on){g.font=`bold 13px ${FONT}`;const w=Math.max(24,g.measureText(s).width+14);g.fillStyle=on?HC.acc:'rgba(255,255,255,.1)';g.strokeStyle=on?HC.acc:'rgba(255,255,255,.42)';g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,24,5);g.fill();g.stroke();g.fillStyle='#fff';g.textAlign='center';g.fillText(s,x+w/2,y+17);g.textAlign='left';return w}
+// 日本語の文を、幅 w に入るように行に分ける
+function wrapT(s,w,size,b){g.font=`${b?'bold ':''}${size}px ${FONT}`;const L=[];let cur='';for(const ch of s){if(g.measureText(cur+ch).width>w&&cur){L.push(cur);cur=ch}else cur+=ch}if(cur)L.push(cur);return L}
+function profile(x,y,w,h){if(!C.prof){const N=110,a=[];for(let i=0;i<=N;i++)a.push(baseAt(C.hut*i/N));C.prof={a,lo:Math.min(...a),hi:Math.max(...a)}}
+  const P=C.prof,px=x+12,pw=w-24,X=u=>px+u*pw,Y=v=>y+h-9-(v-P.lo)/(P.hi-P.lo||1)*(h-24),prog=clamp(chassis.position.x/C.hut,0,1),n=P.a.length-1;
+  gpanel(x,y,w,h);const path=()=>{g.beginPath();P.a.forEach((v,i)=>i?g.lineTo(X(i/n),Y(v)):g.moveTo(X(0),Y(v)))};
+  path();g.lineTo(X(1),y+h-5);g.lineTo(X(0),y+h-5);g.closePath();g.fillStyle='rgba(255,255,255,.06)';g.fill();path();g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=1.5;g.stroke();
+  g.save();g.beginPath();g.rect(x,y,X(prog)-x,h);g.clip();path();g.lineTo(X(1),y+h-5);g.lineTo(X(0),y+h-5);g.closePath();g.fillStyle='rgba(232,105,44,.2)';g.fill();path();g.strokeStyle=HC.acc;g.lineWidth=2.5;g.stroke();g.restore();
+  // 橋（青）、せまい道（白の点線）、分かれ道（黄色のひし形）
+  g.lineWidth=3;for(const B of C.bridges){g.strokeStyle='#7fb4d9';g.beginPath();g.moveTo(X(B.a/C.hut),y+h-4);g.lineTo(X(B.b/C.hut),y+h-4);g.stroke()}
+  g.setLineDash([3,3]);g.strokeStyle='rgba(255,255,255,.6)';for(const z of C.narrows){g.beginPath();g.moveTo(X(z.a/C.hut),y+h-4);g.lineTo(X(z.b/C.hut),y+h-4);g.stroke()}g.setLineDash([]);
+  g.fillStyle=HC.warn;for(const B of C.forks){const fx=X(B.xa/C.hut),fy=y+h-4;g.beginPath();g.moveTo(fx,fy-4);g.lineTo(fx+4,fy);g.lineTo(fx,fy+4);g.lineTo(fx-4,fy);g.fill()}
+  // 山小屋
+  {const hx=X(1),hy=Y(P.a[n]);g.fillStyle=HC.ink;g.beginPath();g.moveTo(hx-7,hy-4);g.lineTo(hx,hy-11);g.lineTo(hx+7,hy-4);g.fill();g.fillRect(hx-5,hy-4,10,7)}
+  const cy0=Y(baseAt(chassis.position.x));g.fillStyle='#fff';g.beginPath();g.arc(X(prog),cy0,4.5,0,7);g.fill();g.strokeStyle=HC.acc;g.lineWidth=2;g.beginPath();g.arc(X(prog),cy0,7+2*Math.sin(performance.now()/250),0,7);g.stroke();
+  tx(`高さ ＋${Math.max(0,Math.round(baseAt(chassis.position.x)-P.a[0]))} m／${Math.round(P.a[n]-P.a[0])} m`,x+12,y+16,11,HC.sub)}
+function hud(){g.setTransform(hc.width/1280,0,0,hc.height/720,0,0);g.clearRect(0,0,1280,720);if(mode!=='play'&&mode!=='pause')return;const E=V.eng;
+  // 目的地（左上）
+  g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=10;g.fillStyle=HC.acc;g.fillRect(28,28,5,54);
+  tx('山小屋まで',44,42,13,HC.sub);const rem=String(Math.max(0,Math.round(C.hut-chassis.position.x)));tx(rem,44,82,40,HC.ink,1);const rw=g.measureText(rem).width;tx('m',50+rw,82,17,HC.sub);
+  tx(`レベル${LV.n}　${LV.name}`,178,48,15,HC.ink,1);tx(`経過　${fmt(S.t)}`,178,74,15,HC.sub);g.restore();
+  profile(28,94,380,62);
+  // 荷物
+  {const y=168;gpanel(28,y,380,34);tx('荷物',40,y+22,13,HC.sub);const n=S0items.length;S0items.slice(0,14).forEach((it,i)=>{const x=78+i*21;g.beginPath();g.roundRect(x,y+8,18,18,3);
+      if(it.b.lost){g.fillStyle='rgba(255,255,255,.05)';g.fill();g.strokeStyle=HC.ng;g.lineWidth=1.2;g.stroke();g.beginPath();g.moveTo(x+3,y+23);g.lineTo(x+15,y+11);g.stroke()}else{g.fillStyle=KIND[it.k].color;g.fill();tx(it.k,x+9,y+21,11,'#fff',1,'center')}});
+    if(n)tx(`${n-S.lost}／${n}`,396,y+22,14,S.lost?HC.warn:HC.ink,1,'right')}
+  // 傾き・タイヤ（右上）
+  const nW=S.surf.length,th=nW>6?12:nW>4?20:26,px=1052,py=24,pw=204,ph=198+Math.ceil(nW/2)*(th+6);gpanel(px,py,pw,ph);
+  {const ox=px+pw/2,oy=py+112,rl=S.roll,deg=Math.round(Math.abs(rl)*180/Math.PI);tx('傾き（後ろから見る）',px+14,py+22,12,HC.sub);
+   g.lineWidth=5;[[0,15,'rgba(92,197,143,.85)'],[15,28,HC.warn],[28,50,HC.ng]].forEach(([a,b,c])=>{g.strokeStyle=c;for(const s of [-1,1]){g.beginPath();g.arc(ox,oy,66,-Math.PI/2+s*a*Math.PI/180,-Math.PI/2+s*b*Math.PI/180,s<0);g.stroke()}});
+   const ma=-Math.PI/2+clamp(rl,-.87,.87);g.fillStyle='#fff';g.beginPath();g.moveTo(ox+Math.cos(ma)*58,oy+Math.sin(ma)*58);g.lineTo(ox+Math.cos(ma-.06)*48,oy+Math.sin(ma-.06)*48);g.lineTo(ox+Math.cos(ma+.06)*48,oy+Math.sin(ma+.06)*48);g.fill();
+   g.setLineDash([4,4]);g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=1;g.beginPath();g.moveTo(ox-52,oy+12);g.lineTo(ox+52,oy+12);g.stroke();g.setLineDash([]);
+   g.save();g.translate(ox,oy);g.rotate(rl);g.strokeStyle=HC.ink;g.lineWidth=2;g.beginPath();g.roundRect(-28,-40,56,28,4);g.stroke();g.fillStyle='rgba(127,180,217,.55)';g.fillRect(-21,-35,42,10);g.fillStyle=HC.ink;g.fillRect(-38,-12,76,6);g.fillStyle='#1b1f22';g.strokeStyle=HC.ink;g.lineWidth=1.5;for(const s of [-1,1]){g.beginPath();g.roundRect(s>0?22:-38,-7,16,20,3);g.fill();g.stroke()}g.restore();
+   tx(`${deg}°`,ox,oy+46,26,deg>=28?HC.ng:deg>=15?HC.warn:HC.ink,1,'center');if(deg>2)tx(rl>0?'右へ':'左へ',ox+40,oy+44,13,HC.sub);
+   tx('タイヤ（上が前）',px+14,oy+70,12,HC.sub);
+   const SC={air:'rgba(255,255,255,.12)',mud:'#8a5a32',water:'#5d8fb0',dirt:'#b9a27f',rock:'#c3c6c8',asphalt:'#8d949a',grass:'#93ad7c',wood:'#c79c6a',log:'#a07a52'};
+   for(let i=0;i<nW;i++){const x=ox+(i%2?10:-30),y=oy+80+Math.floor(i/2)*(th+6),s=S.surf[i];g.fillStyle=SC[s]||'#c9cdcf';g.beginPath();g.roundRect(x,y,20,th,3);g.fill();
+     if(S.sink[i]>.05){g.fillStyle='rgba(70,40,15,.85)';g.fillRect(x,y+th-th*S.sink[i],20,th*S.sink[i])}if(S.spin[i]){g.strokeStyle=HC.ng;g.lineWidth=2;g.beginPath();g.roundRect(x-3,y-3,26,th+6,4);g.stroke()}if(S.flat[i])tx('×',x+10,y+th/2+5,13,HC.ng,1,'center')}}
+  // 傷んでいる所
+  {const dl=[];if(S.dmg.engine>.02)dl.push(['エンジン',S.dmg.engine]);S.dmg.wheel.forEach((d,i)=>{if(d>.02)dl.push([wheelName(i)+(S.flat[i]?'（パンク）':''),d])});if(V.P.some(q=>q.hp<=0))dl.push(['外れた部品',Math.min(1,V.P.filter(q=>q.hp<=0).length/6)]);for(const z of ['bedL','bedR','gate'])if(S.dmg[z]>.02)dl.push([sysName(z),S.dmg[z]]);
+   if(dl.length){const y0=py+ph+10,hh=60+dl.length*30;gpanel(px,y0,pw,hh);g.fillStyle=HC.ng;g.beginPath();g.arc(px+18,y0+17,4,0,7);g.fill();tx('傷んでいる所',px+28,y0+22,14,HC.ink,1);
+     dl.forEach(([n,d],i)=>{const y=y0+32+i*30;tx(n,px+14,y+12,12,HC.sub);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(px+14,y+18,pw-28,5);g.fillStyle=d>.7?HC.ng:d>.35?HC.warn:HC.ok;g.fillRect(px+14,y+18,(pw-28)*d,5)});
+     const w=kcap('F',px+14,y0+hh-32,false);tx('止まって修理',px+20+w,y0+hh-15,12,HC.sub)}}
+  // 回転計と速さ（右下）
+  {const cx=1150,cy=612,R=82;g.fillStyle='rgba(10,14,17,.6)';g.beginPath();g.arc(cx,cy,R+16,0,7);g.fill();g.strokeStyle=HC.edge;g.lineWidth=1;g.stroke();
+   const A0=Math.PI*.75,AS=Math.PI*1.5,N=36,rr=S.rpm/(E.max*1.1);
+   for(let k=0;k<N;k++){const a0=A0+k/N*AS,a1=a0+AS/N*.72,rp=k/N*E.max*1.1,lit=k/N<=rr,red=rp>E.max-100;g.strokeStyle=red?(lit?HC.ng:'rgba(239,90,80,.3)'):lit?'#fff':'rgba(255,255,255,.15)';g.lineWidth=7;g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
+     if(curve(rp)>=.9){g.strokeStyle=HC.ok;g.lineWidth=2;g.beginPath();g.arc(cx,cy,R-9,a0,a1+AS/N*.28);g.stroke()}}
+   tx(`${Math.round(S.rpm/10)*10} 回/分`,cx,cy-30,12,HC.sub,0,'center');tx(String(Math.round(Math.abs(S.v)*3.6)),cx,cy+14,48,HC.ink,1,'center');tx('km/時',cx,cy+32,12,HC.sub,0,'center');
+   const gn=S.rev?'後退':V.gears[S.gear].name;g.font=`bold 14px ${FONT}`;const gw=g.measureText(gn).width+22;g.fillStyle=S.rev?HC.ng:S.gear==='low'?HC.acc:HC.blue;g.beginPath();g.roundRect(cx-gw/2,cy+44,gw,24,5);g.fill();tx(gn,cx,cy+61,14,'#fff',1,'center')}
+  // アクセル・ターボ・デフロック・ウインチ
+  {const x=912,y=548,w=118;gpanel(x,y,w,(E.boostMin<1?136:108)+(V.winch?0:-28)+26);const bar=(yy,l,v,c)=>{tx(l,x+12,yy,11,HC.sub);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+12,yy+5,w-24,5);g.fillStyle=c;g.fillRect(x+12,yy+5,(w-24)*clamp(v,0,1),5)};
+   bar(y+20,'アクセル',S.pedal,HC.acc);let yy=y+46;if(E.boostMin<1){bar(yy,'ターボ',S.boost,HC.blue);yy+=28}
+   const chip=(l,on,c)=>{g.font=`bold 12px ${FONT}`;g.fillStyle=on?c:'rgba(255,255,255,.06)';g.strokeStyle=on?c:'rgba(255,255,255,.2)';g.beginPath();g.roundRect(x+12,yy-8,w-24,22,4);g.fill();g.stroke();tx(l,x+w/2,yy+7,12,on?'#fff':HC.dim,1,'center');yy+=28};
+   chip(`デフロック ${S.lock?'入':'切'}`,S.lock,HC.acc);if(V.winch)chip(winch?'ウインチ 巻きとり中':'ウインチ なし',!!winch,HC.blue);
+   g.fillStyle=HC.ok;g.fillRect(x+12,yy-6,10,3);tx('力が強い回転',x+28,yy,11,HC.sub)}
+  // キーの案内（左下）
+  if(!touchUI){const y=672;{const gr=g.createLinearGradient(0,600,0,720);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=gr;g.fillRect(0,600,880,120)}kcap('↑',58,y-30,key.up);kcap('←',30,y,key.left);kcap('↓',58,y,key.down);kcap('→',86,y,key.right);
+   const P=[['Esc','メニュー'],['G','ギア']];if(V.lock)P.push(['L','デフロック']);if(V.winch)P.push(['スペース',winch?'ウインチを外す':'ウインチ']);if(S.dead)P.push(['R','やり直す']);let x=130;for(const [k,l] of P){x+=kcap(k,x,y,false)+6;tx(l,x,y+17,13,HC.sub);g.font=`13px ${FONT}`;x+=g.measureText(l).width+16}}
+  // 動けなくなったとき（画面のまん中）
+  if(S.dead){const L=wrapT(S.deadMsg||S.msg,560,17),w=620,h=96+L.length*26,x=640-w/2,y=250;g.fillStyle='rgba(10,14,17,.82)';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.fillStyle=HC.ng;g.fillRect(x,y,w,4);
+    tx(S.hard?'走れなくなりました':'動けなくなりました',x+28,y+42,24,HC.ink,1);L.forEach((l,i)=>tx(l,x+28,y+74+i*26,17,HC.sub));
+    if(!S.hard){let kx=x+28;const ky=y+h-34;for(const [k,l] of [['スペース','ウインチをかける'],['R','やり直す']]){kx+=kcap(k,kx,ky,false)+6;tx(l,kx,ky+17,14,HC.ink);g.font=`14px ${FONT}`;kx+=g.measureText(l).width+22}}}
+  // お知らせ（上のまん中）
+  else if(S.msgT>0&&S.msg){const a=Math.min(1,S.msgT*2.5),L=wrapT(S.msg,700,18),w=Math.min(760,Math.max(...L.map(l=>g.measureText(l).width))+56),h=22+L.length*28,x=640-w/2,y=28;g.globalAlpha=a;
+    g.fillStyle='rgba(10,14,17,.78)';g.beginPath();g.roundRect(x,y,w,h,6);g.fill();g.fillStyle=HC.acc;g.fillRect(x,y,4,h);L.forEach((l,i)=>tx(l,x+28,y+31+i*28,18,HC.ink));g.globalAlpha=1}}
 
 // ---------------- 入力 ----------------
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
@@ -858,24 +1024,108 @@ let anyKey=false,sideT=0;
 function gearT(){S.gear=S.gear==='low'?'high':'low';say(`ギアを${V.gears[S.gear].name}にしました。`,1.4)}
 function lockT(){if(!V.lock){say('この車には、デフロックがありません。',1.8);return}S.lock=!S.lock;say(S.lock?'デフロックを入れました。左右のタイヤが同じ速さで回ります。':'デフロックを切りました。',1.8)}
 function muteT(){muted=!muted;try{localStorage.setItem('truckMute',muted?'1':'0')}catch(e){}say(muted?'音を消しました。':'音を出します。',1.2)}
-addEventListener('keydown',e=>{audioInit();anyKey=true;
+addEventListener('keydown',e=>{audioInit();anyKey=true;if(mode!=='play'){menuKey(e);return}
   if(rep){e.preventDefault();if(e.repeat)return;if(e.code==='Escape')repKey('x');else if(/^Digit[1-9]$/.test(e.code))repKey(+e.code.slice(5)-1);else if(e.code==='Enter'&&rep.step==='r')repKey(0);return}
   if(wsel){e.preventDefault();if(e.repeat)return;if(e.code==='ArrowLeft'||e.code==='KeyA')wselMove(-1);else if(e.code==='ArrowRight'||e.code==='KeyD')wselMove(1);else if(e.code==='Space'||e.code==='Enter')doWinch();else if(e.code==='Escape'||e.code==='Backspace')wselCancel();else if(/^Digit[1-9]$/.test(e.code)){const k=+e.code.slice(5)-1;if(wsel.list[k])attach(wsel.list[k].t)}return}if(KM[e.code]){key[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space')e.preventDefault();if(e.repeat)return;
-  if(e.code==='KeyF')repOpen();if(e.code==='KeyG')gearT();if(e.code==='KeyL')lockT();if(e.code==='Space')doWinch();if(e.code==='Escape')wselCancel();if(e.code==='KeyR')reset();if(e.code==='KeyM')muteT()});
+  if(e.code==='KeyF')repOpen();if(e.code==='KeyG')gearT();if(e.code==='KeyL')lockT();if(e.code==='Space')doWinch();if(e.code==='Escape'||e.code==='KeyP')showPause();if(e.code==='KeyR')doReset().then(()=>{if(mode==='play')startPlay()});if(e.code==='KeyM')muteT()});
 addEventListener('keyup',e=>{if(KM[e.code])key[KM[e.code]]=0});
 addEventListener('blur',()=>{for(const k in key)key[k]=0});
 document.querySelectorAll('.pads [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();anyKey=true;if(wsel){if(k==='left')wselMove(-1);if(k==='right')wselMove(1);return}key[k]=1});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>key[k]=0))});
-document.querySelectorAll('.pads [data-t]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();({G:gearT,L:lockT,W:()=>doWinch(),F:repOpen})[b.dataset.t]()}));
-function drawLvBar(){const el=document.getElementById('lvbar');el.innerHTML='';LEVELS.forEach(l=>{const b=document.createElement('button');b.textContent=`レベル${l.n}　${l.name}`;if(l.n===lvN)b.className='on';b.onclick=()=>{lvN=l.n;reset();b.blur()};el.appendChild(b)});
-  const sp=document.createElement('span');sp.className='sp';el.appendChild(sp);
-  for(const [k,v] of Object.entries(VEHICLES)){const b=document.createElement('button');b.textContent=v.name;if(k===vehKey)b.className='on';b.onclick=()=>{vehKey=k;V=VEHICLES[k];reset();b.blur()};el.appendChild(b)}
-  [['別の道にする',()=>{seed=Math.random().toString(36).slice(2,7);reset()}],['やり直す（R）',()=>reset()],[muted?'音を出す（M）':'音を消す（M）',()=>{muteT();drawLvBar()}]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();b.blur()};el.appendChild(b)})}
+document.querySelectorAll('.pads [data-t]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();({G:gearT,L:lockT,W:()=>doWinch(),F:repOpen,P:()=>showPause()})[b.dataset.t]()}));
+function drawLvBar(){}
+
+// ---------------- 画面（タイトル・コース・車・説明・一時停止・結果） ----------------
+// 読みこみ画面に出す、走り方のこつ
+const TIPS=['片側だけのぬかるみでは、デフロック（L）を入れます。左右のタイヤが同じ速さで回り、ぬけ出しやすくなります。',
+ '吊り橋は、速く走るほど大きくゆれます。ゆっくり、まっすぐ渡ります。',
+ '谷側にかたむく所では、山側の木にウインチをかけて、車を支えます。',
+ 'ターボが効くと、急に力が強くなります。タイヤが空回りしたら、アクセルを少しゆるめます。',
+ '岩に勢いよく乗り上げると、タイヤが傷みます。岩の手前では速さを落とします。',
+ '修理は、止まってから F キーをおします。問題に正しく答えると、その場で直せます。',
+ '荷台の荷物は、車が大きくはねると浮き上がります。でこぼこ道では、ゆっくり走ります。'];
+const $=id=>document.getElementById(id);
+const scr={};['sTitle','sCourse','sVeh','sHelp','sPause','sResult'].forEach(id=>scr[id]=$(id));
+let mode='boot',frozen=false,booted=false,nav=null,titleI=0,resT=0,resOK=false,orbitA=0,resetP=Promise.resolve();
+function doReset(){resetP=resetP.then(()=>reset()).catch(e=>console.error(e));return resetP}
+function showScr(id){for(const k in scr)scr[k].hidden=k!==id;$('pads').classList.toggle('on',!id&&mode==='play')}
+function zeroKeys(){for(const k in key)key[k]=0}
+function blip(f){if(!AC||muted)return;try{const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;o.frequency.value=f||880;gn.gain.setValueAtTime(.05,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+.08)}catch(e){}}
+function setNav(items,o){nav={items,i:clamp(o.i||0,0,items.length-1),cols:o.cols||1,back:o.back,pick:o.pick,focus:o.focus};
+  items.forEach((el,k)=>{el.onmouseenter=()=>{if(nav&&nav.items===items&&nav.i!==k){navFocus(k);blip(760)}};el.onclick=()=>{if(nav&&nav.items===items){navFocus(k);blip(1100);o.pick&&o.pick(k)}}});navFocus(nav.i)}
+function navFocus(k){nav.i=k;nav.items.forEach((el,j)=>el.classList.toggle('f',j===k));nav.focus&&nav.focus(k)}
+function menuKey(e){const c=e.code;if(/^(Arrow|Key[WASD]$|Space|Enter|Escape|Backspace)/.test(c))e.preventDefault();if(e.repeat&&(c==='Enter'||c==='Space'))return;if(!nav)return;
+  const n=nav.items.length,cl=nav.cols;let i=nav.i;
+  if(c==='ArrowUp'||c==='KeyW')i-=cl;else if(c==='ArrowDown'||c==='KeyS')i+=cl;else if(c==='ArrowLeft'||c==='KeyA'){if(cl===1)return;i--}else if(c==='ArrowRight'||c==='KeyD'){if(cl===1)return;i++}
+  else if(c==='Enter'||c==='Space'){blip(1100);nav.pick&&nav.pick(nav.i);return}else if(c==='Escape'||c==='Backspace'){if(nav.back){blip(520);nav.back()}return}else return;
+  if(cl===1)i=(i+n)%n;else if(i<0||i>=n)return;navFocus(i);blip(760)}
+function fsT(){try{if(document.fullscreenElement)document.exitFullscreen();else{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+const fsLabel=()=>document.fullscreenElement?'全画面をやめる':'全画面にする';
+function mi(a,b){return `<button class="mi">${a}${b?`<small>${b}</small>`:''}</button>`}
+// タイトル
+function showTitle(){mode='title';frozen=false;resT=0;zeroKeys();showScr('sTitle');const L=LEVELS[lvN-1];
+  const it=[['出発する',`コース：レベル${L.n}　${L.name}／${V.name}`,()=>showCourse()],['操作の説明','キーの使い方と、道の読み方',()=>showHelp(showTitle)],[fsLabel(),'',()=>{fsT();setTimeout(showTitle,250)}],[muted?'音を出す':'音を消す','',()=>{muteT();showTitle()}]];
+  $('tMenu').innerHTML=it.map(([a,b])=>mi(a,b)).join('');setNav([...$('tMenu').children],{i:titleI,pick:k=>{titleI=k;it[k][2]()}})}
+// コース
+function profSvg(L){const mx=Math.max(...LEVELS.map(q=>q.rise)),r=rng('prof'+L.n),pts=[];for(let i=0;i<=48;i++){const u=i/48,v=(Math.pow(u,1.15)+.05*Math.sin(u*7+L.n)+.035*Math.sin(u*19+L.n*3)*u)*L.rise/mx;pts.push([u*300,58-v*50])}
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 300 62" preserveAspectRatio="none"><defs><linearGradient id="pg${L.n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8692c" stop-opacity=".35"/><stop offset="1" stop-color="#e8692c" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 62 L0 62 Z" fill="url(#pg${L.n})"/><path d="${d}" fill="none" stroke="#e8692c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+function courseCard(L){const B=L.bridges||[],t=[];if(B.includes('wood'))t.push(['木の仮設橋',0]);if(B.includes('susp'))t.push(['吊り橋',1]);if(L.narrow)t.push(['せまい道',1]);if(L.forks)t.push([`分かれ道 ${L.forks}`,0]);if(L.paves)t.push(['舗装路',0]);if(L.mud)t.push(['ぬかるみ',L.mud>=4]);if(L.river)t.push(['川',L.riverD>=.9]);if(L.snow)t.push(['雪',1]);if(L.rain)t.push(['雨',0]);
+  return `<button class="cd"><div class="no"><b>${String(L.n).padStart(2,'0')}</b><span>${L.name}</span><em>レベル${L.n}</em></div>${profSvg(L)}
+   <div class="st"><div>道の長さ<b>${L.len} m</b></div><div>のぼる高さ<b>${L.rise} m</b></div><div>いちばん急な坂<b>${Math.round(L.steep*100)}%</b></div></div>
+   <div class="tags">${t.map(([a,h])=>`<em class="${h?'hot':''}">${a}</em>`).join('')}</div></button>`}
+function showCourse(){mode='course';frozen=false;showScr('sCourse');$('cCards').innerHTML=LEVELS.map(courseCard).join('');
+  setNav([...$('cCards').children],{i:lvN-1,cols:3,back:showTitle,pick:k=>{const n=k+1;showVeh();if(n!==lvN||!fresh){lvN=n;doReset()}}})}
+// 車
+function vSpec(k){const v=VEHICLES[k],all=Object.values(VEHICLES),nC=q=>q.cargo?q.cargo.filter(c=>!c.tie).length:0,nW=q=>(q.axles?q.axles.length:2)*2,mx=f=>Math.max(...all.map(f));
+  const nI=q=>q.nItems||nC(q),rows=[['エンジンの力',v.eng.nm/mx(q=>q.eng.nm),`${v.eng.nm} N·m`],['車の重さ',v.mass/mx(q=>q.mass),`${(v.mass/1000).toFixed(1)} t`],['積める荷物',nI(v)/mx(nI),`${nI(v)} 個`],['タイヤの数',nW(v)/mx(nW),`${nW(v)} 本`]];
+  $('vSpec').innerHTML=`<h3>${v.name}</h3><p>${v.desc||''}</p><div class="bars">${rows.map(([a,f,b])=>`<div>${a}<i><b style="width:${Math.round(f*100)}%"></b></i><span>${b}</span></div>`).join('')}</div>
+   <div class="eq"><em class="${v.lock?'on':''}">デフロック ${v.lock?'あり':'なし'}</em><em class="${v.winch?'on':''}">ウインチ ${v.winch?'あり':'なし'}</em></div>`}
+function showVeh(){mode='veh';frozen=false;showScr('sVeh');const ks=Object.keys(VEHICLES);let tm=0;
+  $('vMenu').innerHTML=ks.map(k=>{const v=VEHICLES[k];return mi(v.name,`タイヤ ${(v.axles?v.axles.length:2)*2} 本${v.winch?'・ウインチつき':''}`)}).join('');
+  const pickV=k=>{if(ks[k]!==vehKey){vehKey=ks[k];V=VEHICLES[vehKey];doReset()}};
+  setNav([...$('vMenu').children],{i:Math.max(0,ks.indexOf(vehKey)),back:showCourse,focus:k=>{vSpec(ks[k]);clearTimeout(tm);tm=setTimeout(()=>{if(mode==='veh')pickV(k)},500)},
+    pick:async k=>{clearTimeout(tm);pickV(k);if(!fresh)doReset();await resetP;if(mode==='veh')startPlay()}})}
+// 説明
+function showHelp(back){mode='help';showScr('sHelp');setNav([$('hBack')],{back,pick:()=>back()})}
+// 走る
+let fresh=false;
+function startPlay(){mode='play';frozen=false;fresh=false;resT=0;zeroKeys();showScr(null);S.t=0;S.maxRoll=0;S.repN=0;
+  say(`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3.2);try{stage.focus()}catch(e){}}
+function resume(){mode='play';frozen=false;showScr(null);try{stage.focus()}catch(e){}}
+// 一時停止
+function showPause(force){if(mode!=='play'&&!force)return;mode='pause';frozen=true;zeroKeys();showScr('sPause');
+  const it=[['つづける',resume],['やり直す',async()=>{await doReset();startPlay()}],['別の道で走る',async()=>{seed=Math.random().toString(36).slice(2,7);await doReset();startPlay()}],
+    ['操作の説明',()=>showHelp(()=>showPause(true))],[muted?'音を出す':'音を消す',()=>{muteT();showPause(true)}],[fsLabel(),()=>{fsT();setTimeout(()=>showPause(true),250)}],['タイトルへもどる',()=>{doReset();showTitle()}]];
+  $('pMenu').innerHTML=it.map(([a])=>mi(a)).join('');const n=S0items.length;
+  $('pSide').innerHTML=`<h4>いまの輸送</h4><dl><dt>コース</dt><dd>レベル${LV.n}　${LV.name}</dd><dt>車</dt><dd>${V.name}</dd><dt>経過</dt><dd>${fmt(S.t)}</dd><dt>山小屋まで</dt><dd>${Math.max(0,Math.round(C.hut-chassis.position.x))} m</dd><dt>荷物</dt><dd>${n-S.lost}／${n}</dd></dl>`;
+  setNav([...$('pMenu').children],{back:resume,pick:k=>it[k][1]()})}
+// 結果
+function showResult(ok){mode='result';frozen=false;zeroKeys();showScr('sResult');const all=S0items.length,got=S0items.filter(it=>!it.b.lost).length;
+  $('rKick').className='rk'+(ok?'':' ng');$('rKick').innerHTML=`<i class="blaze"></i>${ok?'配達完了':'輸送中止'}`;
+  $('rTitle').textContent=ok?'山小屋に物資を届けました':'山小屋に届けられませんでした';
+  $('rMsg').textContent=ok?`レベル${LV.n}　${LV.name}／${V.name}`:(S.deadMsg||'');
+  const T=ok?[['かかった時間',fmt(S.t)],['届けた荷物',`${got}／${all}`],['修理した回数',`${S.repN||0} 回`],['いちばん大きな傾き',`${Math.round((S.maxRoll||0)*180/Math.PI)}°`]]
+    :[['走った時間',fmt(S.t)],['進んだ道のり',`${Math.max(0,Math.round(chassis.position.x))}／${Math.round(C.hut)} m`],['残っていた荷物',`${got}／${all}`]];
+  $('rTiles').innerHTML=T.map(([a,b])=>`<div class="tile"><i>${a}</i><b>${b}</b></div>`).join('');
+  const it=[];if(ok&&lvN<LEVELS.length)it.push(['次のコースへ',async()=>{lvN++;await doReset();startPlay()}]);it.push(['もう一度走る',async()=>{await doReset();startPlay()}]);
+  if(!ok)it.push(['車を選びなおす',()=>{doReset();showVeh()}]);it.push(['タイトルへもどる',()=>{doReset();showTitle()}]);
+  $('rMenu').innerHTML=it.map(([a])=>mi(a)).join('');setNav([...$('rMenu').children],{cols:it.length,pick:k=>it[k][1]()})}
+// 地形図のような背景（等高線）
+(function(){const c=document.createElement('canvas');c.width=1600;c.height=900;const t=c.getContext('2d'),r=rng('topo');t.lineWidth=1.2;
+  for(let k=0;k<6;k++){const cx=r()*1600,cy=r()*900,R=200+r()*340,ph=[0,1,2,3,4].map(()=>r()*6.28),am=[0,1,2,3,4].map(j=>(.16+r()*.12)/(j+1));
+    for(let l=1;l<=15;l++){const s=l/15;t.strokeStyle=l%5===0?'rgba(232,105,44,.17)':'rgba(255,255,255,.05)';t.beginPath();
+      for(let i=0;i<=140;i++){const a=i/140*Math.PI*2;let m=1;for(let j=0;j<5;j++)m+=am[j]*Math.sin((j+2)*a+ph[j]+s*1.4);const x=cx+Math.cos(a)*R*s*m,y=cy+Math.sin(a)*R*s*m*.72;i?t.lineTo(x,y):t.moveTo(x,y)}t.closePath();t.stroke()}}
+  stage.style.setProperty('--topo',`url(${c.toDataURL('image/png')})`)})();
 
 // ---------------- くり返し ----------------
 // 動きが重いときは、影を消して画面を少しあらくする
 let last=performance.now(),acc=0,frames=0,fpsT=0,fps=60,lowT=0,lowQ=false;
-function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!ready){requestAnimationFrame(loop);return}if(wsel||rep)acc=0;else acc+=dt;let n=0;while(acc>=DT&&n<4){step();acc-=DT;n++}if(n>=4)acc=0;
-  sync(dt);partsTick(dt);weatherTick(dt);soundTick();renderer.render(scene,camera);hud();frames++;fpsT+=dt;if(fpsT>1){fps=frames/fpsT;frames=0;fpsT=0;lowT=fps<28?lowT+1:0;if(lowT>=3&&!lowQ){lowQ=true;renderer.shadowMap.enabled=false;sun.castShadow=false;renderer.setPixelRatio(.75);resize()}}requestAnimationFrame(loop)}
-resize();reset().then(()=>loadMsg(false));requestAnimationFrame(loop);
-window.TT={H,zcAt,setLevel(n){lvN=n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},road(x,z){return{d:dOf(x,z),th:headAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=n},set seed(s){seed=s}};
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!ready){requestAnimationFrame(loop);return}if(frozen||wsel||rep||mode==='boot')acc=0;else acc+=dt;let n=0;while(acc>=DT&&n<4){step();acc-=DT;n++}if(n>=4)acc=0;
+  sync(dt);if(mode!=='play'&&mode!=='pause')orbitCam(dt);if(mode==='play'){S.maxRoll=Math.max(S.maxRoll||0,Math.abs(S.roll));if(resT>0){resT-=dt;if(resT<=0)showResult(resOK)}}partsTick(dt);weatherTick(dt);soundTick();renderer.render(scene,camera);hud();frames++;fpsT+=dt;if(fpsT>1){fps=frames/fpsT;frames=0;fpsT=0;lowT=fps<28?lowT+1:0;if(lowT>=3&&!lowQ){lowQ=true;renderer.shadowMap.enabled=false;sun.castShadow=false;renderer.setPixelRatio(.75);resize()}}requestAnimationFrame(loop)}
+// メニューのときは、車のまわりをゆっくり回って写す
+function orbitCam(dt){orbitA+=dt*.1;const c=chassis.position,R=(V.len||6)*.85+6.5,p=new THREE.Vector3(c.x+Math.cos(orbitA)*R,c.y+2.2+R*.12,c.z+Math.sin(orbitA)*R);p.y=Math.max(p.y,H(p.x,p.z)+1.4);
+  const d=new THREE.Vector3(c.x-p.x,0,c.z-p.z).normalize(),rt=new THREE.Vector3(-d.z,0,d.x),k=mode==='title'||mode==='pause'?R*.34:0,t=new THREE.Vector3(c.x,c.y+(mode==='result'?-1.3:.6),c.z).addScaledVector(rt,-k);
+  camera.position.copy(p);camera.lookAt(t);cam.p.copy(p);cam.l.copy(t)}
+resize();doReset().then(()=>{booted=true;loadMsg(false);showTitle()});requestAnimationFrame(loop);
+window.TT={play:startPlay,get mode(){return mode},showTitle,showCourse,showVeh,showPause,showResult,H,zcAt,setLevel(n){lvN=n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},road(x,z){return{d:dOf(x,z),th:headAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=n},set seed(s){seed=s}};
 </script></body></html>
