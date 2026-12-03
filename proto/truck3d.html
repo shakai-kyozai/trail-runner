@@ -309,8 +309,8 @@ const REPAIR_Q=[
 const REPAIR={wrong:8};
 const WINCH={reach:26,speed:.7,force:60000};
 // ===== お金（このモードだけで使う。ソーシャルトレイルのポイントとは別） =====
-// start＝はじめに持っているお金、key＝この端末のブラウザに記録するときの名前（変えると、記録がはじめからになる）
-const MONEY={start:0,key:'truckSave1'};
+// start＝はじめに持っているお金、freeAll＝true なら、すべての車をはじめから使える（買わなくてよい）、key＝この端末のブラウザに記録するときの名前（変えると、記録がはじめからになる）
+const MONEY={start:0,key:'truckSave1',freeAll:true};
 // 報酬（山小屋に届けたときだけ支払う）：base＝コースごとの運賃（レベル1から順に）、perKg＝届けた荷物1kgあたり（種類ごと）、
 //  all＝荷物を1つも落とさずに届けたときの上乗せの割合、first＝そのコースにはじめて届けたときの上乗せ
 const REWARD={base:[3000,4000,5000,6500,8000,10000],perKg:{'食':6,'燃':4,'資':3},all:.2,first:5000};
@@ -328,9 +328,6 @@ let UP={engine:1,tire:1,susp:1,cargo:.3,armor:1,winch:1},cmCT=null;
 // 荷物の種類：name＝名前、color＝計器の色、dens＝1立方メートルあたりの重さ(kg)
 const KIND={'食':{name:'食料',color:'#c98a2b',dens:220},'燃':{name:'燃料',color:'#b3352b',dens:700},'資':{name:'資材',color:'#7f868e',dens:400}};
 const CARGO=[['食','#c98a2b'],['燃','#b3352b'],['資','#7f868e'],['食','#c98a2b'],['資','#7f868e']];
-const MIL_ENGINE={...ENGINE,nm:2200};
-const SEDAN_ENGINE={idle:800,max:6000,torque:[[800,.55],[2000,.85],[3500,1],[5000,.9],[6000,.7]],nm:230,boostT:.01,boostMin:1,pedalUp:1.5,pedalDown:3.2,eff:.85};
-const SEDAN_GEARS={low:{ratio:15,name:'1速'},high:{ratio:7.5,name:'3速'}};
 // 車の一覧（3Dデータの車）
 //  paint＝塗装の調整（なくてよい。key＝ぬりかえる元の色、tol＝色の近さの幅）、price＝車庫で買うときの値段（0 なら、はじめから持っている）、desc＝車を選ぶ画面の説明、model＝3Dデータの置き場所、len＝車の長さ(m)、mass＝重さ(kg・荷物はべつ)、rest・travel・stiff＝ばね、lift＝車体を持ち上げる高さ(m)、com＝重心を前へずらす長さ(m)
 //  axles＝車軸（3Dデータの中での位置。z＝前後、y＝高さ、r＝タイヤの半径、x＝タイヤの中心の左右、w＝タイヤの幅の半分、drive＝1なら力が伝わる）
@@ -338,26 +335,6 @@ const SEDAN_GEARS={low:{ratio:15,name:'1速'},high:{ratio:7.5,name:'3速'}};
 //  cargo＝荷物（p＝3Dデータの部品の番号［tripo_part_ の後の数］、k＝食・燃・資、tie＝1 ならひもなど数えないもの）、hide＝表示しない部品、stack＝排気管の先
 //  lock＝デフロック、winch＝ウインチ、cyl＝エンジンの気筒の数（音）、smoke＝排気（diesel＝黒い煙）
 const VEHICLES={
- truck:{name:'中型トラック',price:0,paint:{key:'#d4d4d2',tol:.08},desc:'荷台が広く、扱いやすい中型トラックです。小回りがききます。',model:'veh/truck.glb',len:6.0,mass:4000,rest:.42,lift:0,com:.25,stiff:26,travel:.3,dampC:2.6,dampR:3.0,roll:.5,steer:.42,steerV:.8,brake:160,hold:70,
-   eng:ENGINE,gears:{low:{ratio:19,name:'低速'},high:{ratio:8.8,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',
-   axles:[{z:.315,y:.082,r:.068,x:.151,w:.024,drive:1},{z:-.2515,y:.07,r:.071,x:.134,w:.036,drive:1}],
-   hullY:.1,cab:{z0:.18,z1:.5,y1:.44},bed:{y:.175,x:.166,z0:-.49,z1:.17,rail:.29,gate:.26},stack:{x:-.15,y:.43,z:.19},hide:[45],
-   cargo:[{p:2,k:'資'},{p:5,k:'食'},{p:6,k:'食'},{p:9,k:'燃'},{p:10,k:'資'},{p:14,k:'食'},{p:17,k:'資'},{p:19,k:'食'},{p:22,k:'資'},{p:28,k:'食'},{p:37,k:'資'},{p:12,tie:1},{p:24,tie:1},{p:31,tie:1},{p:44,tie:1}]},
- military:{name:'軍用トラック（6輪）',price:45000,paint:{key:'#4a463c'},desc:'6輪で力が強いトラックです。重いので、ぬかるみでは沈みやすくなります。',model:'veh/military.glb',len:7.2,mass:6800,rest:.5,lift:0,com:.3,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.55,steer:.4,steerV:.7,brake:260,hold:115,
-   eng:MIL_ENGINE,gears:{low:{ratio:26,name:'低速'},high:{ratio:12,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',
-   axles:[{z:.3555,y:.076,r:.075,x:.135,w:.03,drive:1},{z:-.157,y:.078,r:.077,x:.13,w:.03,drive:1},{z:-.3205,y:.078,r:.075,x:.13,w:.03,drive:1}],
-   hullY:.13,cab:{z0:.176,z1:.48,y1:.375},bed:{y:.19,x:.172,z0:-.486,z1:.184,rail:.324,gate:.3},stack:{x:-.15,y:.39,z:.17},
-   cargo:[{p:3,k:'資'},{p:10,k:'燃'},{p:13,k:'食'},{p:23,k:'資'},{p:30,k:'食'},{p:14,tie:1}]},
- offroad:{name:'大型オフロードトラック（10輪）',price:90000,paint:{key:'#4a7088'},desc:'10輪の大型車です。力がいちばん強い一方で、車の幅が広いので、せまい道や橋では気をつけます。',model:'veh/offroad.glb',len:9.6,mass:9500,rest:.5,lift:0,com:.6,stiff:26,travel:.36,dampC:2.6,dampR:3.2,roll:.5,steer:.6,steerV:.8,brake:360,hold:160,
-   eng:{...ENGINE,nm:2600},gears:{low:{ratio:24,name:'低速'},high:{ratio:11,name:'高速'}},lock:true,winch:true,cyl:8,smoke:'diesel',hullY:.1,
-   axles:[{z:.374,y:.0555,r:.0545,x:.094,w:.022,drive:1},{z:.1615,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:.0795,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:-.3035,y:.0555,r:.0545,x:.082,w:.024,drive:1},{z:-.3855,y:.0555,r:.0545,x:.082,w:.024,drive:1}],
-   cab:{z0:.238,z1:.482,y1:.308},bed:{y:.15,x:.112,z0:-.495,z1:.05,rail:.278,gate:.25},stack:{x:.1,y:.31,z:.3},
-   cargo:[{p:4,k:'食'},{p:10,k:'資'}]},
- sedan:{name:'セダン（車高を上げたもの）',price:15000,paint:{key:'#6c89a3'},desc:'軽くて速い乗用車です。荷物は少ししか積めず、デフロックとウインチがありません。',model:'veh/sedan.glb',len:4.6,mass:1350,rest:.52,lift:.3,com:.3,stiff:30,travel:.24,dampC:2.2,dampR:3.0,roll:.5,steer:.5,steerV:1,brake:55,hold:25,
-   eng:SEDAN_ENGINE,gears:SEDAN_GEARS,lock:false,winch:false,cyl:4,smoke:'gas',
-   axles:[{z:.325,y:.078,r:.077,x:.175,w:.028,drive:1},{z:-.265,y:.079,r:.079,x:.172,w:.028,drive:1}],
-   bed:{y:.381,x:.147,z0:-.266,z1:.081,rail:.415,gate:.415},
-   cargo:[{p:4,k:'食'},{p:8,k:'資'},{p:12,k:'燃'},{p:23,tie:1}]},
  // ===== スペック表の車（3Dデータの部品の位置は、3Dデータの中での値） =====
  //  spec＝スペック表の数値（eng：idle＝アイドリング、max＝最高回転数、nm＝最大トルク、peak＝最大トルクの回転数、turbo＝0 自然吸気・1 ターボ・2 ツインターボ、cyl＝気筒数、fuel＝diesel／gas）
  //  trans＝変速機（g＝1速から順のギア比、rev＝後退、fin＝ファイナル、hi・lo＝ハイレンジ・ローレンジ）、payload＝最大積載量(kg)、stroke＝サスペンションのストローク(m)、clear＝最低地上高(m)
@@ -403,7 +380,7 @@ const TRANS={delay:.25,cut:.15,up:.9,down:.6};
 // スペック表の車の数値を、ゲームで使う形にする
 function prepVeh(v){if(v._prep||!v.trans)return;v._prep=1;const e=v.eng;v.spec=e;const tb=e.turbo;
   v.eng={idle:e.idle,max:e.max,peak:e.peak,nm:e.nm,torque:[[e.idle,.55],[e.idle+(e.peak-e.idle)*.6,.85],[e.peak,1],[e.peak+(e.max-e.peak)*.55,.9],[e.max,.66]],boostT:tb===2?.6:tb?.9:.01,boostMin:tb?.55:1,pedalUp:1.1,pedalDown:3,eff:.85};
-  v.gears={low:{name:'低速'},high:{name:'高速'}};v.cyl=e.cyl;v.smoke=e.fuel==='diesel'?'diesel':'gas';v.rest=v.rest??.5;v.travel=v.stroke??.3;v.stiff=v.stiff??26;v.dampC=v.dampC??2.6;v.dampR=v.dampR??3.2;
+  v.gears={low:{name:'低速'},high:{name:'高速'}};v.lock=v.lock??true;v.cyl=e.cyl;v.smoke=e.fuel==='diesel'?'diesel':'gas';v.rest=v.rest??.5;v.travel=v.stroke??.3;v.stiff=v.stiff??26;v.dampC=v.dampC??2.6;v.dampR=v.dampR??3.2;
   v.roll=v.roll??.5;v.steerV=v.steerV??.8;v.lift=v.lift??0;v.com=v.com??.3;v.brake=v.brake??Math.round(v.mass*.04);v.hold=v.hold??Math.round(v.mass*.018);if(v.hullY===undefined&&v.clear)v.hullY=v.clear/v.len}
 for(const k in VEHICLES)prepVeh(VEHICLES[k]);
 // 木の大きさ：h＝高さ(m)の範囲
@@ -428,7 +405,7 @@ const bump=u=>u>=1?0:(Math.cos(u*Math.PI)+1)/2;
 
 // ---------------- 道を作る ----------------
 // 道は x の向きに進みながら、左右（z）に曲がる。地形は「道の中心からの横のきょり d」（左＝山側が負、右＝谷側が正）で決める。
-let LV,lvN=1,seed='a1',C,vehKey='truck',V=VEHICLES.truck,ready=false;
+let LV,lvN=1,seed='a1',C,vehKey='badger',V=VEHICLES.badger,ready=false;
 function makeCourse(){LV=LEVELS[lvN-1];const R=rng(seed+':'+lvN),len=LV.len,L=len+70,nb=L+3;
   const raw=new Float32Array(nb);let y=0,s=0;
   const gA=LV.rise/(len-50);for(let i=0;i<nb;i++){if(i<20||i>len-20)s*=.9;else{s+=(gA-s)*.03+(R()-.5)*.02;s=clamp(s,gA*.35,LV.steep);if(R()<.012)s=LV.steep*(.8+R()*.2)}y+=s;raw[i]=y}
@@ -890,7 +867,7 @@ function unitGeo(u){if(geoCache[u])return geoCache[u];const gl=AS[u];if(!gl)retu
 // 3Dデータの置物（山小屋・倒木）：size＝いちばん長い辺の長さ(m)
 function propObj(u,size){const gl=AS[u];if(!gl)return null;const o=gl.scene.clone(true);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),k=size/Math.max(sz.x,sz.z),c=bb.getCenter(new THREE.Vector3());
   const g=new THREE.Group(),w=new THREE.Group();w.add(o);o.position.set(-c.x,-bb.min.y,-c.z);w.scale.setScalar(k);g.add(w);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});g.userData.len=sz.x>sz.z?'x':'z';g.userData.h=sz.y*k;return g}
-async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、トラックにもどしました。';vehKey='truck';V=VEHICLES.truck}loadMsg(false)}
+async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、BADGER にもどしました。';vehKey='badger';V=VEHICLES.badger}loadMsg(false)}
   if(V.load==='auto')await Promise.all([...new Set(CARGO_ITEMS.map(i=>i.file))].map(async u=>{if(AS[u]===undefined){try{AS[u]=await getModel(u)}catch(e){console.warn('荷物を読めません',u);AS[u]=null}}}));
   if(V.M){setupPaint(V.M);applyPaint(vehKey,mode==='paint'&&nav?nav.i:(SV.paint[vehKey]||0))}
   repClose();if(world){scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
@@ -1241,7 +1218,7 @@ function loadSave(){let d=null;try{d=JSON.parse(localStorage.getItem(MONEY.key)|
   if(!Number.isFinite(d.money))d.money=MONEY.start;d.owned=d.owned&&typeof d.owned==='object'?d.owned:{};d.up=d.up&&typeof d.up==='object'?d.up:{};d.cleared=d.cleared&&typeof d.cleared==='object'?d.cleared:{};d.paint=d.paint&&typeof d.paint==='object'?d.paint:{};
   for(const k in VEHICLES)if(!(VEHICLES[k].price>0))d.owned[k]=true;return d}
 function saveSave(){try{localStorage.setItem(MONEY.key,JSON.stringify(SV))}catch(e){}}
-const owns=k=>!!SV.owned[k];
+const owns=k=>MONEY.freeAll||!!SV.owned[k];
 function upLv(k,u){return (SV.up[k]&&SV.up[k][u])||0}
 function upList(k){return Object.keys(UPGRADES).filter(u=>!UPGRADES[u].need||VEHICLES[k][UPGRADES[u].need])}
 function applyUp(){const o={};for(const [u,d] of Object.entries(UPGRADES))o[u]=d.val[Math.min(upLv(vehKey,u),d.val.length-1)];UP=o;if(cmCT)cmCT.friction=UP.cargo}
