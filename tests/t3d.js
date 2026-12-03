@@ -5,7 +5,7 @@ module.exports.open=async function(){const b=await chromium.launch({args:['--use
  await p.route('https://cdn.jsdelivr.net/npm/**',r=>{const u=new URL(r.request().url()).pathname.replace('/npm/','').replace(/@[\d.]+/,'');r.fulfill({path:NM+u,contentType:'application/javascript'})});
  await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
  await p.route('http://t3d.local/**',r=>{const f=ROOT+decodeURIComponent(new URL(r.request().url()).pathname).slice(1);if(!f.startsWith(ROOT+'proto/')||!require('fs').existsSync(f))return r.fulfill({status:404});r.fulfill({path:f,contentType:f.endsWith('.html')?'text/html':f.endsWith('.json')?'application/json':'model/gltf-binary'})});
- await p.goto('http://t3d.local/proto/truck3d.html');await p.waitForFunction(()=>window.TT&&TT.ready,null,{timeout:60000});return {b,p,errs}};
+ await p.goto('http://t3d.local/proto/truck3d.html');await p.waitForFunction(()=>window.TT&&TT.ready,null,{timeout:60000});await p.keyboard.press('Shift');return {b,p,errs}};
 if(require.main===module)(async()=>{const {b,p,errs}=await module.exports.open();
  if(process.env.VEH){await p.evaluate(k=>TT.setVeh(k),process.env.VEH)}
  await p.evaluate(()=>{TT.key.up=1});
