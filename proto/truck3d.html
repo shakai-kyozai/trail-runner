@@ -303,8 +303,8 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   chassis.quaternion.vmult(new CANNON.Vec3(1,0,0),fwd);chassis.quaternion.vmult(new CANNON.Vec3(0,1,0),upv);
   const v=chassis.velocity.dot(fwd);S.v=v;
   // アクセル・後退
-  const want=S.dead||S.done?0:(key.up?1:0);let revWant=!S.dead&&!S.done&&key.down&&v<.4;
-  if(revWant){S.rev=true}else if(key.up)S.rev=false;
+  const want=S.dead||S.done?0:(key.up?1:0);let revWant=!S.dead&&!S.done&&key.down&&!key.up&&v<.4;
+  if(key.up)S.rev=false;else if(revWant)S.rev=true;
   const press=S.rev?revWant:want;S.pedal=clamp(S.pedal+(press?E.pedalUp:-E.pedalDown)*DT,0,1);
   const dir=S.rev?-1:1,ratio=S.rev?V.gears.low.ratio:G.ratio;
   // ハンドル
@@ -424,6 +424,8 @@ function hud(){g.clearRect(0,0,1280,720);const E=V.eng;
   for(let i=0;i<4;i++){const x=ox+(i%2?14:-34),y=oy+118+(i<2?0:40),s=S.surf[i];g.fillStyle=s==='air'?'#ddd':s==='mud'?'#6b4a2b':s==='water'?'#7fa6bd':'#3a3a3a';g.fillRect(x,y,20,32);
     if(S.sink[i]>.05){g.fillStyle='#a0703c';g.fillRect(x,y+32-32*S.sink[i],20,32*S.sink[i])}if(S.spin[i]){g.strokeStyle='#e33';g.lineWidth=3;g.strokeRect(x-2,y-2,24,36)}}
   g.textAlign='left';
+  {const ks=[key.up?'↑':'',key.down?'↓':'',key.left?'←':'',key.right?'→':''].join('');g.font=`14px ${FONT}`;g.fillStyle='rgba(250,248,242,.85)';g.fillRect(1064,292,200,26);g.fillStyle='#1d232b';g.fillText(`おしているキー：${ks||'なし'}`,1074,310);
+   if(S.rev){g.fillStyle='#c0392b';g.font=`bold 16px ${FONT}`;g.fillText('後退中（↑ で前へ）',1074,340)}}
   if(S.msgT>0&&S.msg){g.font=`bold 20px ${FONT}`;const w=Math.min(1200,g.measureText(S.msg).width+44);panel(640-w/2,610,w,52);g.fillStyle='#1d232b';g.textAlign='center';g.fillText(S.msg,640,644);g.textAlign='left'}}
 
 // ---------------- 入力 ----------------
