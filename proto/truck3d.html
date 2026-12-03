@@ -63,21 +63,23 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 // レベル：len＝道の長さ(m)、rise＝のぼる高さ(m)、steep＝いちばん急な坂、cross＝谷側への傾きの最大、
 // rut＝轍（rutD＝深さm）、step＝片側の段差（stepH＝高さm）、rock＝岩、log＝倒木、mud＝ぬかるみ、mudOne＝片側だけのぬかるみの割合、river＝川（riverD＝深さm）、fr＝土のすべりにくさ
 const LEVELS=[
- {n:1,name:'晴れ',len:300,rise:22,steep:.10,cross:.07,rut:2,rutD:.3,step:1,stepH:.3,rock:6,log:1,mud:2,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
+ {n:1,name:'晴れ',len:300,rise:22,steep:.10,cross:.07,rut:2,rutD:.3,step:1,stepH:.3,rock:6,log:1,mud:0,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
  {n:2,name:'くもり',len:340,rise:30,steep:.13,cross:.10,rut:3,rutD:.36,step:2,stepH:.36,rock:8,log:2,mud:3,mudOne:.6,river:1,riverD:.7,fr:.95,sky:0xa9b8c4,fog:0xc9d2d8},
  {n:3,name:'雨',len:380,rise:38,steep:.15,cross:.13,rut:4,rutD:.42,step:2,stepH:.42,rock:9,log:2,mud:4,mudOne:.6,river:1,riverD:.85,fr:.8,sky:0x8796a2,fog:0xa7b1b8,rain:1},
  {n:4,name:'強風',len:420,rise:46,steep:.17,cross:.17,rut:4,rutD:.48,step:3,stepH:.48,rock:11,log:3,mud:4,mudOne:.5,river:2,riverD:.9,fr:.85,sky:0x95a7b6,fog:0xbfcad2},
  {n:5,name:'雪',len:460,rise:54,steep:.17,cross:.15,rut:5,rutD:.48,step:3,stepH:.48,rock:9,log:2,mud:3,mudOne:.5,river:1,riverD:.8,fr:.55,sky:0xc2ccd6,fog:0xe6ebef,snow:1}];
 // エンジン（古いV8ディーゼル）：回転数ごとの力の割合、nm＝いちばん強い力(N·m)、boostT＝ターボが効くまでの時間(秒)、boostMin＝ターボが効く前の力の割合、pedalUp・pedalDown＝アクセルがふみこまれる・戻る速さ（1秒あたり）
 const ENGINE={idle:650,max:2700,torque:[[650,.5],[1100,.78],[1500,1],[2000,.95],[2400,.82],[2700,.6]],nm:1500,boostT:1.0,boostMin:.5,pedalUp:1.1,pedalDown:3.0,eff:.85};
-const GEARS={low:{ratio:46,name:'低速'},high:{ratio:20,name:'高速'}};
+const GEARS={low:{ratio:26,name:'低速'},high:{ratio:12,name:'高速'}};
 // 車：mass＝重さ(kg)、r＝タイヤの半径(m)、track＝左右のタイヤの間(m)、base＝前後のタイヤの間(m)、stiff・travel＝ばねの固さ・動く長さ、roll＝傾きやすさ（0〜1）、steer＝ハンドルを切れる角度、steerV＝ハンドルの回る速さ
-const TRUCK={mass:4200,r:.56,track:2.0,base:3.7,rest:.5,stiff:22,travel:.38,dampC:2.4,dampR:3.2,roll:.65,steer:.4,steerV:.8,brake:160,hold:70};
+const TRUCK={mass:4200,r:.56,track:2.0,base:3.7,rest:.5,stiff:22,travel:.38,dampC:3.2,dampR:4.2,roll:.65,steer:.4,steerV:.8,brake:160,hold:70};
 // 地面ごとのすべりにくさ（土は、レベルの fr をかける）
-const SURF={dirt:1.0,rock:.85,log:.7,mud:.42,grass:.75,water:.65};
+const SURF={dirt:1.0,rock:.85,log:.7,mud:.55,grass:.75,water:.65};
 // ぬかるみ：sink＝空回りで沈む速さ、back＝沈みが戻る速さ、drag＝沈んだときに進みにくくなる強さ、visc＝ぬかるみの中で速く走るほど受ける抵抗
-const MUD={sink:.8,back:.08,drag:.32,visc:.12};
+const MUD={sink:.5,back:.1,drag:.3,visc:.08};
 // ウインチ：reach＝届く長さ(m)、speed＝巻きとる速さ(m/秒)、force＝引く力の上限(N)
+// 空回り：loss＝空回りしたときに落ちる力の割合（いちばん多いとき）、full＝それが起きる力の余り（1＝地面がたえられる力の2倍）
+const SPIN={loss:.15,full:1};
 const WINCH={reach:26,speed:.7,force:60000};
 const CARGO=[['食','#c98a2b'],['燃','#b3352b'],['資','#7f868e'],['食','#c98a2b'],['資','#7f868e']];
 // 3Dデータ（GLB）を使うときに、置き場所を書く（空なら、仮の車で走る）
@@ -129,7 +131,7 @@ const crossAt=x=>{let t=0;for(const c of C.cross){if(x>c.a-6&&x<c.b+6)t+=c.t*sm(
 function H(x,z){let h=baseAt(x);const t=crossAt(x),cz=clamp(z,-HALF,HALF);h-=t*cz;
   if(z<-HALF){const d=-z-HALF;h+=d*1.05+Math.min(d,2)*.3*Math.sin(x*.21+z*.7)}
   else if(z>HALF){const d=z-HALF;h-=Math.min(d*1.1,7.5)-.15*Math.sin(x*.33+z)}
-  h+=.05*Math.sin(x*1.7+z*2.1)*Math.sin(x*.61-z*1.3);
+  h+=.022*Math.sin(x*1.7+z*2.1)*Math.sin(x*.61-z*1.3);
   for(const f of C.feats){if(f.a>x+3)break;if(f.b<x-3)continue;
     if(f.t==='rut'){const k=sm((x-f.a)/3)*sm((f.b-x)/3);h-=f.d*k*bump(Math.abs(z-f.z)/(f.w/2))}
     else if(f.t==='step'){const k=sm((x-f.a)/1.5)*sm((f.b-x)/1.5)*sm((z-f.z0)/.5)*sm((f.z1-z)/.5);h+=f.h*k}
@@ -172,10 +174,21 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,mat);m.receiveShadow=true;terrainGroup.add(m);
     const hf=new CANNON.Heightfield(data,{elementSize:ES}),b=new CANNON.Body({mass:0,material:matGround});b.addShape(hf);b.position.set(x0,0,ZH);b.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(b)}
+  // 道の終わりの柵（見えない壁）
+  {const wb=new CANNON.Body({mass:0});wb.addShape(new CANNON.Box(new CANNON.Vec3(.5,6,ZH)));wb.position.set(C.L-6,H(C.L-6,0),0);world.addBody(wb);
+   for(let z=-HALF;z<=HALF;z+=1.6){const post=new THREE.Mesh(new THREE.BoxGeometry(.2,1.2,.2),new THREE.MeshLambertMaterial({color:0x6b4a2b}));post.position.set(C.L-6.5,H(C.L-6.5,z)+.6,z);terrainGroup.add(post)}
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,RW+.4),new THREE.MeshLambertMaterial({color:0x8a6a42}));rail.position.set(C.L-6.5,H(C.L-6.5,0)+1.05,0);terrainGroup.add(rail)}
   // 谷の遠景（見た目だけ）
   for(let x0=-10;x0<C.L;x0+=CL){const NX=CL/2+1,NZ2=24,pos=[],col=[],idx=[];for(let i=0;i<NX;i++)for(let j=0;j<NZ2;j++){const x=x0+i*2,z=ZH+j*3.2,y=H(x,ZH)-(j*3.2)*.55-Math.pow(j/NZ2,2)*30+1.2*Math.sin(x*.07+j);pos.push(x,y,z);const k=.04*Math.sin(x*.2+j);const c=LV.snow?[.88,.9,.93]:[.3+k,.42+k,.25+k];col.push(...c)}
     for(let i=0;i<NX-1;i++)for(let j=0;j<NZ2-1;j++){const a=i*NZ2+j,b=a+1,c=a+NZ2,d=c+1;idx.push(a,b,c,b,d,c)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();terrainGroup.add(new THREE.Mesh(g,mat))}
+  // ぬかるみ：ぬれて光る泥と、水たまり・タイヤのあと
+  const mudMat=new THREE.MeshPhongMaterial({color:LV.snow?0x4a3f36:0x3a2817,specular:0x6b5a48,shininess:55}),pudMat=new THREE.MeshPhongMaterial({color:LV.snow?0x8899a4:0x6d6252,specular:0xdddddd,shininess:120,transparent:true,opacity:.85});
+  for(const f of C.feats.filter(f=>f.t==='mud')){const nx=Math.ceil((f.b-f.a)/ES)+1,nz=Math.ceil((f.z1-f.z0)/ES)+1,pos=[],idx=[];
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=f.a+i*ES,z=f.z0+j*ES*(f.z1-f.z0)/((nz-1)*ES);const k=sm((x-f.a)/2)*sm((f.b-x)/2)*sm((z-f.z0)/.6)*sm((f.z1-z)/.6);pos.push(x,H(x,z)+.03-(k<.05?.2:0),z)}
+    for(let i=0;i<nx-1;i++)for(let j=0;j<nz-1;j++){const a=i*nz+j,b=a+1,c=a+nz,d=c+1;idx.push(a,b,c,b,d,c)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mudMat);m.receiveShadow=true;terrainGroup.add(m);
+    for(let k=0;k<Math.round((f.b-f.a)/3);k++){const x=f.a+2+C.R()*(f.b-f.a-4),z=f.z0+.6+C.R()*(f.z1-f.z0-1.2);const p=new THREE.Mesh(new THREE.CircleGeometry(.4+C.R()*.6,14),pudMat);p.rotation.x=-Math.PI/2;p.scale.set(1.6,1,1);p.position.set(x,H(x,z)+.05,z);terrainGroup.add(p)}}
   // 川の水面
   for(const f of C.feats.filter(f=>f.t==='river')){const g=new THREE.PlaneGeometry(f.b-f.a+2,ZH*2);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x6f97ad,transparent:true,opacity:.72}));m.position.set((f.a+f.b)/2,f.wl,0);terrainGroup.add(m)}
   // 木
@@ -292,7 +305,7 @@ async function reset(){ready=false;if(V.model&&!V.M){loadMsg(true);try{V.M=readM
   cableLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));cableLine.visible=false;scene.add(cableLine);
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
   scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,40,190);
-  S={t:0,pedal:0,rpm:V.eng.idle,boost:0,gear:'low',lock:false,steer:0,sink:[0,0,0,0],spin:[0,0,0,0],surf:['dirt','dirt','dirt','dirt'],lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
+  S={t:0,N:[0,0,0,0],pedal:0,rpm:V.eng.idle,boost:0,gear:'low',lock:false,steer:0,sink:[0,0,0,0],spin:[0,0,0,0],surf:['dirt','dirt','dirt','dirt'],lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
   cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);drawLvBar();say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
 
 // ---------------- 1こま分の動き ----------------
@@ -312,7 +325,8 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   // タイヤごとの地面
   const lim=[0,0,0,0],N=[0,0,0,0];
   for(let i=0;i<4;i++){const w=vehicle.wheelInfos[i];const p=w.raycastResult.hitPointWorld;const s=w.isInContact?surf(p.x,p.z):'air';S.surf[i]=s;
-    let mu=s==='air'?0:SURF[s]*(s==='dirt'?LV.fr:LV.snow&&s==='grass'?.7:1);if(s==='mud')mu*=1-.4*S.sink[i];w.frictionSlip=Math.max(.05,mu);N[i]=w.isInContact?w.suspensionForce:0;lim[i]=mu*N[i]}
+    let mu=s==='air'?0:SURF[s]*(s==='dirt'?LV.fr:LV.snow&&s==='grass'?.7:1);if(s==='mud')mu*=1-.4*S.sink[i];w.frictionSlip=Math.max(.05,mu);const n0=w.isInContact?w.suspensionForce:0;S.N[i]+=(n0-S.N[i])*Math.min(1,DT/.12);if(!w.isInContact)S.N[i]=Math.min(S.N[i],n0+S.N[i]*.5);N[i]=S.N[i];lim[i]=mu*N[i]}
+  if(S.surf.includes('mud')){const mf=C.feats.find(f=>f.t==='mud'&&chassis.position.x>f.a-4&&chassis.position.x<f.b+4);if(mf&&!mf.told){mf.told=1;say('ぬかるみです。アクセルをふみすぎると空回りして沈みます。少しずつふむ。',3.2)}}
   // ターボ：回転が上がり、少しおくれて効く
   const bt=S.pedal*clamp((S.rpm-900)/900,0,1);S.boost+=(bt-S.boost)*DT/(bt>S.boost?E.boostT:.35);
   let Te=E.nm*curve(S.rpm)*(E.boostMin+(1-E.boostMin)*S.boost)*S.pedal;if(S.rpm>E.max)Te*=Math.max(0,1-(S.rpm-E.max)/120);
@@ -324,12 +338,13 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   if(fF>cF){if(dR)fR+=fF-cF;fF=cF}if(fR>cR){const ex=fR-cR;fR=cR;if(dF&&fF<cF)fF=Math.min(cF,fF+ex)}
   const over=Ftot-fF-fR,F=[0,0,0,0];S.spin=[0,0,0,0];
   for(const a of [0,2]){if(!V.drive[a])continue;const fa=a?fR:fF,ca=a?cR:cF,overA=over>1&&fa>=ca-1;
-    if(S.lock){const sum=lim[a]+lim[a+1]||1;F[a]=fa*lim[a]/sum;F[a+1]=fa*lim[a+1]/sum;if(overA){S.spin[a]=S.spin[a+1]=1;F[a]*=.75;F[a+1]*=.75}}
-    else{F[a]=F[a+1]=fa/2;if(overA){const wk=lim[a]<=lim[a+1]?a:a+1;S.spin[wk]=1;F[a]*=.75;F[a+1]*=.75;if(Ftot/2>2*Math.max(lim[a],lim[a+1]))S.spin[a]=S.spin[a+1]=1}}}
+    const req=dF&&dR?Ftot/2:Ftot,k=1-SPIN.loss*clamp((req/Math.max(ca,1)-1)/SPIN.full,0,1);
+    if(S.lock){const sum=lim[a]+lim[a+1]||1;F[a]=fa*lim[a]/sum;F[a+1]=fa*lim[a+1]/sum;if(overA){S.spin[a]=S.spin[a+1]=1;F[a]*=k;F[a+1]*=k}}
+    else{F[a]=F[a+1]=fa/2;if(overA){const wk=lim[a]<=lim[a+1]?a:a+1;S.spin[wk]=1;F[a]*=k;F[a+1]*=k;if(req>2*Math.max(lim[a],lim[a+1]))S.spin[a]=S.spin[a+1]=1}}}
   const anySpin=S.spin.some(x=>x);
   // エンジンの回転数
   const wr=Math.abs(v)/T.r*ratio*60/(2*Math.PI);
-  if(anySpin){const free=E.idle+S.pedal*(E.max+150-E.idle);S.rpm+=(free-S.rpm)*Math.min(1,DT*3.5)}
+  if(anySpin){const free=E.idle+S.pedal*(E.max-120-E.idle);S.rpm+=(free-S.rpm)*Math.min(1,DT*3.5)}
   else S.rpm+=(Math.max(E.idle+S.pedal*250,wr)-S.rpm)*Math.min(1,DT*8);
   // ぬかるみ：空回りすると沈み、沈むほど進みにくい
   for(let i=0;i<4;i++){const m=S.surf[i]==='mud';if(m)S.sink[i]=clamp(S.sink[i]+(S.spin[i]?MUD.sink*S.pedal:-MUD.back)*DT,0,1);else S.sink[i]=Math.max(0,S.sink[i]-.9*DT);
@@ -380,7 +395,7 @@ function doWinch(){if(S.done)return;if(!V.winch){say('この車には、ウイ�
 // ---------------- 画面の更新 ----------------
 const cam={p:new THREE.Vector3(),l:new THREE.Vector3()};
 function sync(dt){const c=chassis.position,q=chassis.quaternion;truckG.position.set(c.x,c.y,c.z);truckG.quaternion.set(q.x,q.y,q.z,q.w);
-  const wc=[];for(let i=0;i<4;i++){vehicle.updateWheelTransform(i);const t=vehicle.wheelInfos[i].worldTransform;const sk=S.sink[i]*.22;wheelG[i].position.set(t.position.x,t.position.y-sk,t.position.z);wheelG[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w);wc.push(wheelG[i].position.clone())}
+  const wc=[];for(let i=0;i<4;i++){const wi=vehicle.wheelInfos[i],ic=wi.isInContact;vehicle.updateWheelTransform(i);wi.isInContact=ic;/* 描くための計算で「地面についている」が消えないようにする */const t=wi.worldTransform;const sk=S.sink[i]*.22;wheelG[i].position.set(t.position.x,t.position.y-sk,t.position.z);wheelG[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w);wc.push(wheelG[i].position.clone())}
   for(const a of [0,1]){if(!axleM[a])continue;const p=wc[a*2].clone(),r=wc[a*2+1].clone(),d=new THREE.Vector3().subVectors(r,p).normalize();cyl(axleM[a],p.clone().addScaledVector(d,.22),r.clone().addScaledVector(d,-.22))}
   for(let i=0;i<shockM.length;i++){const ml=new THREE.Vector3(i<2?1.75:-1.55,.05,(i%2?1:-1)*.62);truckG.localToWorld(ml);const bot=wc[i].clone();bot.z+=(i%2?-1:1)*.35;cyl(shockM[i],ml,bot)}
   boxes.forEach((b,i)=>{cargoM[i].position.set(b.position.x,b.position.y,b.position.z);cargoM[i].quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)});
@@ -426,7 +441,7 @@ function hud(){g.clearRect(0,0,1280,720);const E=V.eng;
   g.textAlign='left';
   {const ks=[key.up?'↑':'',key.down?'↓':'',key.left?'←':'',key.right?'→':''].join('');g.font=`14px ${FONT}`;g.fillStyle='rgba(250,248,242,.85)';g.fillRect(1064,292,200,26);g.fillStyle='#1d232b';g.fillText(`おしているキー：${ks||'なし'}`,1074,310);
    if(S.rev){g.fillStyle='#c0392b';g.font=`bold 16px ${FONT}`;g.fillText('後退中（↑ で前へ）',1074,340)}}
-  if(S.msgT>0&&S.msg){g.font=`bold 20px ${FONT}`;const w=Math.min(1200,g.measureText(S.msg).width+44);panel(640-w/2,610,w,52);g.fillStyle='#1d232b';g.textAlign='center';g.fillText(S.msg,640,644);g.textAlign='left'}}
+  if(S.msgT>0&&S.msg){g.font=`bold 20px ${FONT}`;const w=Math.min(1200,g.measureText(S.msg).width+44);panel(640-w/2,126,w,52);g.fillStyle='#1d232b';g.textAlign='center';g.fillText(S.msg,640,160);g.textAlign='left'}}
 
 // ---------------- 入力 ----------------
 const KM={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
