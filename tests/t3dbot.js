@@ -10,7 +10,7 @@ for(const lv of (process.env.LVS||'1,2,3,4,5').split(',').map(Number)){await p.e
    if(c.x>C.hut-6){TT.key.up=0;TT.key.down=S.v>.5?1:0;TT.key.left=TT.key.right=0;continue}
    if(mode==='rough'){TT.key.up=1;const rd=TT.road(c.x,c.z),yr=S.yaw+rd.th,dy=clamp(rd.d*.22,-.2,.2);TT.key.left=yr<dy-.03?1:0;TT.key.right=yr>dy+.03?1:0;continue}
    // 先の地形を見て、通る位置を決める
-   let tz=0;for(const f of C.feats){if(f.a>c.x+14||f.b<c.x-2)continue;if(f.sd==='L')tz=Math.max(tz,f.t==='rock'?.9:1.0);if(f.sd==='R')tz=Math.min(tz,f.t==='rock'?-.9:-1.0)}
+   let tz=0,hl=0,hr=0;for(const f of C.feats){if(f.a>c.x+14||f.b<c.x-2)continue;if(f.sd==='L')hl=1;if(f.sd==='R')hr=1}tz=hl&&!hr?1:hr&&!hl?-1:0;
    const rd=TT.road(c.x,c.z),yr=S.yaw+rd.th,dy=clamp((rd.d-tz)*.22,-.2,.2);TT.key.left=yr<dy-.03?1:0;TT.key.right=yr>dy+.03?1:0;
    const hard=S.surf.some(s=>s==='mud'||s==='water')||C.feats.some(f=>(f.t==='mud'||f.t==='river'||f.t==='step')&&f.a<c.x+10&&f.b>c.x-4);
    if((hard||S.v<1.2)&&S.gear==='high')TT.gearT();if(!hard&&S.gear==='low'&&S.v>3.2&&Math.abs(S.roll)<.12)TT.gearT();
