@@ -261,16 +261,18 @@ import * as CANNON from 'cannon-es';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // ===================== 先生が数を変える表 =====================
+// 道の作り：rw＝道幅(m)、wave＝曲がりの間かく(m・小さいほど急に曲がる)、side＝道の外の地形（up＝山側の急さ、down＝谷側の急さ、dmax＝谷の深さ、canyon＝両側ががけ）
+//  walls＝山側の石垣、falls＝道を横切る滝の数、bridgeScale＝橋の長さと谷の深さの倍率、dust＝砂ぼこり、boulders＝道ばたの大岩の数、pipeline＝道ぞいのパイプライン、mudLen＝ぬかるみの長さ(m)
 // レベル：place＝モデルにした世界の道、area＝地域、info＝説明（画面に出す）、grass＝草地の色、trees＝木の多さ（1＝ふつう）、kinds＝木の種類（conifer・broad・snow）
 // bridges＝橋（wood＝木の仮設橋、susp＝吊り橋）、narrow＝せまい道の数、wide＝広い所の数、forks＝分かれ道の数、paves＝舗装した区間の数、len＝道の長さ(m)、rise＝のぼる高さ(m)、steep＝いちばん急な坂、cross＝谷側への傾きの最大、curve＝道の曲がりの大きさ(m)、bump＝凸凹の強さ、sway＝左右の高さが交互に変わる波の強さ、holes＝100mあたりのくぼみの数、
 // rut＝轍（rutD＝深さm）、step＝片側の段差（stepH＝高さm）、rock＝岩、log＝倒木、mud＝ぬかるみ、mudOne＝片側だけのぬかるみの割合、mudD＝ぬかるみの深さ(m)、river＝川（riverD＝深さm）、fr＝土のすべりにくさ
 const LEVELS=[
- {n:1,place:'国道439号',area:'アジア／日本・四国',info:'四国山地を東西に横断する国道で、徳島市から高知県四万十市まで約346kmある。対向車とすれちがうのが難しいせまい区間が多く、「酷道」とよばれる。徳島県と高知県の県境の京柱峠は、標高1123mである。',grass:[.36,.47,.25],trees:1,kinds:['conifer','broad'],name:'晴れ',bridges:['wood'],narrow:1,wide:1,forks:1,paves:1,len:300,rise:40,steep:0.16,cross:.07,curve:7,bump:1,sway:.045,holes:8,rut:2,rutD:.3,step:1,stepH:.3,rock:12,log:1,mud:0,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
- {n:2,place:'スキッパーズ・ロード',area:'オセアニア／ニュージーランド・南島',info:'クイーンズタウンの近くにある、せまく曲がりくねった未舗装の道である。ゴールドラッシュのころの1883年から1890年にかけてつくられた。ショットオーバー川の上には、1901年に完成したスキッパーズ吊り橋（長さ96m、川からの高さ91m）がかかる。',grass:[.62,.56,.37],trees:.25,kinds:['conifer'],name:'くもり',bridges:['susp'],narrow:1,wide:1,forks:1,paves:1,len:340,rise:55,steep:0.19,cross:.10,curve:8,bump:1.1,sway:.055,holes:10,rut:3,rutD:.36,step:2,stepH:.36,rock:16,log:2,mud:1,mudOne:.6,river:1,riverD:.7,fr:.95,sky:0xa9b8c4,fog:0xc9d2d8},
- {n:3,place:'ユンガス街道',area:'南アメリカ／ボリビア・アンデス山脈',info:'ラパスと、アマゾン側のユンガス地方にあるコロイコを結ぶ道である。標高約4650mのラ・クンブレ峠から、標高約1200mのコロイコまで一気に下る。がけにそった1車線の道が続き、1995年に米州開発銀行から「世界でもっとも危険な道」とよばれた。',grass:[.24,.44,.18],trees:1.4,kinds:['broad'],name:'雨',bridges:['wood','susp'],narrow:3,wide:1,forks:2,paves:1,len:380,rise:70,steep:0.22,cross:.13,curve:9,bump:1.2,sway:.065,holes:12,rut:4,rutD:.42,step:2,stepH:.42,rock:18,log:2,mud:5,mudOne:.6,river:2,riverD:.85,fr:.8,sky:0x8796a2,fog:0xa7b1b8,rain:1},
- {n:4,place:'カイバル峠',area:'アジア／パキスタン・アフガニスタン国境',info:'スピン・ガル山脈を越える峠で、標高は1070mである。パキスタンのペシャワールとアフガニスタンのカブールを結ぶ道の途中にあり、昔から南アジアと中央アジアを結ぶ交易と軍事の重要な通り道であった。まわりは乾燥した岩山である。',grass:[.66,.55,.39],trees:.12,kinds:['broad'],name:'強風',bridges:['susp','wood'],narrow:2,wide:1,forks:2,paves:1,len:420,rise:85,steep:0.25,cross:.17,curve:10,bump:1.3,sway:.07,holes:13,rut:4,rutD:.48,step:3,stepH:.48,rock:32,log:1,mud:0,mudOne:.5,river:0,riverD:.9,fr:.85,sky:0x95a7b6,fog:0xbfcad2},
- {n:5,place:'ダルトン・ハイウェイ',area:'北アメリカ／アメリカ合衆国・アラスカ州',info:'1974年、トランス・アラスカ・パイプラインの建設のためにつくられた、大部分が砂利の道（約666km）である。北極圏を通り、ブルックス山脈のアティガン峠（標高1444m）で大陸分水嶺を越えて、北極海に面したプルドー湾の油田まで続く。',grass:[.36,.42,.3],trees:.35,kinds:['snow'],name:'雪',bridges:['wood','susp'],narrow:2,wide:1,forks:2,paves:0,len:460,rise:95,steep:0.25,cross:.15,curve:10,bump:1.3,sway:.07,holes:12,rut:5,rutD:.48,step:3,stepH:.48,rock:18,log:2,mud:3,mudOne:.5,river:1,riverD:.8,fr:.55,sky:0xc2ccd6,fog:0xe6ebef,snow:1},
- {n:6,place:'コリマ街道',area:'アジア／ロシア・シベリア東部',info:'ヤクーツクの対岸と、オホーツク海に面したマガダンを結ぶ道で、長さは約2031kmある。永久凍土の上を通り、大部分は砂利道である。1932年から1953年にかけて、強制収容所の囚人によって建設された。',grass:[.38,.42,.26],trees:.8,kinds:['conifer'],name:'豪雨のあと',bridges:['susp','wood'],narrow:3,wide:1,forks:2,paves:0,len:480,rise:110,steep:.3,cross:.18,curve:11,bump:1.5,sway:.075,holes:16,rut:6,rutD:.6,step:4,stepH:.55,rock:24,log:4,mud:6,mudOne:.4,mudD:.4,river:2,riverD:1.1,fr:.75,sky:0x6f7d88,fog:0x9aa5ad,rain:1}];
+ {n:1,rw:5.6,wave:62,side:{up:1.3,down:.9,dmax:9},walls:1,place:'国道439号',area:'アジア／日本・四国',info:'四国山地を東西に横断する国道で、徳島市から高知県四万十市まで約346kmある。対向車とすれちがうのが難しいせまい区間が多く、「酷道」とよばれる。徳島県と高知県の県境の京柱峠は、標高1123mである。',grass:[.36,.47,.25],trees:1,kinds:['conifer','broad'],name:'晴れ',bridges:['wood'],narrow:1,wide:1,forks:1,paves:1,len:300,rise:40,steep:0.16,cross:.07,curve:7,bump:1,sway:.045,holes:8,rut:2,rutD:.3,step:1,stepH:.3,rock:12,log:1,mud:0,mudOne:.5,river:0,riverD:0,fr:1.0,sky:0x9cc8e8,fog:0xcfe2ee},
+ {n:2,rw:4.4,wave:60,side:{up:2.6,down:2,dmax:28},bridgeScale:1.5,place:'スキッパーズ・ロード',area:'オセアニア／ニュージーランド・南島',info:'クイーンズタウンの近くにある、せまく曲がりくねった未舗装の道である。ゴールドラッシュのころの1883年から1890年にかけてつくられた。ショットオーバー川の上には、1901年に完成したスキッパーズ吊り橋（長さ96m、川からの高さ91m）がかかる。',grass:[.62,.56,.37],trees:.25,kinds:['conifer'],name:'くもり',bridges:['susp'],narrow:1,wide:1,forks:1,paves:1,len:340,rise:55,steep:0.19,cross:.10,curve:8,bump:1.1,sway:.055,holes:10,rut:3,rutD:.36,step:2,stepH:.36,rock:16,log:2,mud:1,mudOne:.6,river:1,riverD:.7,fr:.95,sky:0xa9b8c4,fog:0xc9d2d8},
+ {n:3,rw:4.6,wave:55,side:{up:2.4,down:2.2,dmax:30},falls:3,fogNear:1,place:'ユンガス街道',area:'南アメリカ／ボリビア・アンデス山脈',info:'ラパスと、アマゾン側のユンガス地方にあるコロイコを結ぶ道である。標高約4650mのラ・クンブレ峠から、標高約1200mのコロイコまで一気に下る。がけにそった1車線の道が続き、1995年に米州開発銀行から「世界でもっとも危険な道」とよばれた。',grass:[.24,.44,.18],trees:1.4,kinds:['broad'],name:'雨',bridges:['wood','susp'],narrow:3,wide:1,forks:2,paves:1,len:380,rise:70,steep:0.22,cross:.13,curve:9,bump:1.2,sway:.065,holes:12,rut:4,rutD:.42,step:2,stepH:.42,rock:18,log:2,mud:5,mudOne:.6,river:2,riverD:.85,fr:.8,sky:0x8796a2,fog:0xa7b1b8,rain:1},
+ {n:4,rw:6.4,wave:75,side:{up:1.6,down:1.3,canyon:1},dust:1,boulders:40,place:'カイバル峠',area:'アジア／パキスタン・アフガニスタン国境',info:'スピン・ガル山脈を越える峠で、標高は1070mである。パキスタンのペシャワールとアフガニスタンのカブールを結ぶ道の途中にあり、昔から南アジアと中央アジアを結ぶ交易と軍事の重要な通り道であった。まわりは乾燥した岩山である。',grass:[.66,.55,.39],trees:.12,kinds:['broad'],name:'強風',bridges:['susp','wood'],narrow:2,wide:1,forks:2,paves:1,len:420,rise:85,steep:0.25,cross:.17,curve:10,bump:1.3,sway:.07,holes:13,rut:4,rutD:.48,step:3,stepH:.48,rock:32,log:1,mud:0,mudOne:.5,river:0,riverD:.9,fr:.85,sky:0x95a7b6,fog:0xbfcad2},
+ {n:5,rw:8.5,wave:170,side:{up:.35,down:.3,dmax:3},pipeline:1,place:'ダルトン・ハイウェイ',area:'北アメリカ／アメリカ合衆国・アラスカ州',info:'1974年、トランス・アラスカ・パイプラインの建設のためにつくられた、大部分が砂利の道（約666km）である。北極圏を通り、ブルックス山脈のアティガン峠（標高1444m）で大陸分水嶺を越えて、北極海に面したプルドー湾の油田まで続く。',grass:[.36,.42,.3],trees:.35,kinds:['snow'],name:'雪',bridges:['wood','susp'],narrow:0,wide:1,forks:2,paves:0,len:460,rise:95,steep:0.25,cross:.15,curve:10,bump:1.3,sway:.07,holes:12,rut:5,rutD:.48,step:3,stepH:.48,rock:8,log:2,mud:3,mudOne:.5,river:1,riverD:.8,fr:.55,sky:0xc2ccd6,fog:0xe6ebef,snow:1},
+ {n:6,rw:6.2,wave:130,side:{up:.22,down:.18,dmax:1.5},mudLen:[30,55],place:'コリマ街道',area:'アジア／ロシア・シベリア東部',info:'ヤクーツクの対岸と、オホーツク海に面したマガダンを結ぶ道で、長さは約2031kmある。永久凍土の上を通り、大部分は砂利道である。1932年から1953年にかけて、強制収容所の囚人によって建設された。',grass:[.38,.42,.26],trees:.8,kinds:['conifer'],name:'豪雨のあと',bridges:['susp','wood'],narrow:3,wide:1,forks:2,paves:0,len:480,rise:35,steep:.3,cross:.18,curve:11,bump:1.5,sway:.075,holes:16,rut:6,rutD:.6,step:4,stepH:.55,rock:24,log:4,mud:7,mudOne:.4,mudD:.4,river:3,riverD:1.1,fr:.75,sky:0x6f7d88,fog:0x9aa5ad,rain:1}];
 // エンジン（古いV8ディーゼル）：回転数ごとの力の割合、nm＝いちばん強い力(N·m)、boostT＝ターボが効くまでの時間(秒)、boostMin＝ターボが効く前の力の割合、pedalUp・pedalDown＝アクセルがふみこまれる・戻る速さ（1秒あたり）
 const ENGINE={idle:650,max:2700,torque:[[650,.5],[1100,.78],[1500,1],[2000,.95],[2400,.82],[2700,.6]],nm:1500,boostT:1.0,boostMin:.5,pedalUp:1.1,pedalDown:3.0,eff:.85};
 // 半クラッチ：止まりかけのとき、アクセルに合わせて回転数をここまで上げる（エンジンの回る範囲の割合）
@@ -412,7 +414,7 @@ function makeCourse(){LV=LEVELS[lvN-1];const R=rng(seed+':'+lvN),len=LV.len,L=le
   const base=new Float32Array(nb),ye=raw[len];for(let i=0;i<nb;i++)base[i]=raw[Math.min(i,len)]+(LV.rise-ye)*Math.min(i,len)/len;
   for(let k=0;k<3;k++)for(let i=1;i<nb-1;i++)base[i]=(base[i-1]+base[i]*2+base[i+1])/4;
   // 道の曲がり
-  const zc=new Float32Array(nb),cs=new Float32Array(nb),P1=100+R()*40,P2=50+R()*20,f1=R()*6.3,f2=R()*6.3;
+  const W0=LV.wave||100,zc=new Float32Array(nb),cs=new Float32Array(nb),P1=W0*(1+R()*.4),P2=W0*(.5+R()*.2),f1=R()*6.3,f2=R()*6.3;
   for(let i=0;i<nb;i++){const e=sm((i-15)/45)*sm((len-12-i)/45);zc[i]=e*LV.curve*(Math.sin(i/P1*6.283+f1)+.35*Math.sin(i/P2*6.283+f2))}
   // 先に場所を決める：分かれ道・橋・せまい道・広い所
   const zones=[],nF0=LV.forks||1,forkX=[];
@@ -420,13 +422,13 @@ function makeCourse(){LV=LEVELS[lvN-1];const R=rng(seed+':'+lvN),len=LV.len,L=le
   const zfree=(a,b)=>a>35&&b<len-35&&!zones.some(z=>b>z.a-14&&a<z.b+14);
   const pick=(lA,lB,t)=>{for(let k=0;k<80;k++){const a=Math.round(35+R()*(len-90)),b=Math.round(a+lA+R()*(lB-lA));if(zfree(a,b)){const z={a,b,t};zones.push(z);return z}}return null};
   const VW=vehWidth();const bridges=[];
-  for(const ty of (LV.bridges||[])){const BS=BRIDGE[ty],z=pick(BS.len[0],BS.len[1],'bridge');if(!z)continue;z.type=ty;z.hw=VW/2+BS.room;z.depth=BS.depth;bridges.push(z);
+  for(const ty of (LV.bridges||[])){const BS=BRIDGE[ty],bk=ty==='susp'?(LV.bridgeScale||1):1,z=pick(BS.len[0]*bk,BS.len[1]*bk,'bridge');if(!z)continue;z.type=ty;z.hw=VW/2+BS.room;z.depth=BS.depth*bk;bridges.push(z);
     // 橋の上の道はまっすぐ・一定の坂にする
     const i0=z.a-5,i1=z.b+5;for(let i=i0;i<=i1;i++){const u=(i-i0)/(i1-i0);zc[i]=lerp(zc[i0],zc[i1],u)}
     for(let i=z.a;i<=z.b;i++){const u=(i-z.a)/(z.b-z.a);base[i]=lerp(base[z.a],base[z.b],u)}}
   const narrows=[],wides=[];for(let k=0;k<(LV.narrow||0);k++){const z=pick(20,40,'narrow');if(z)narrows.push(z)}for(let k=0;k<(LV.wide||0);k++){const z=pick(12,22,'wide');if(z)wides.push(z)}
   // 道幅（半分の長さ）
-  const hw=new Float32Array(nb).fill(HALF);const shape=(z,v,r)=>{for(let i=Math.max(0,z.a-r);i<=Math.min(nb-1,z.b+r);i++){const k=sm((i-z.a+r)/r)*sm((z.b+r-i)/r);hw[i]=lerp(hw[i],v,k)}};
+  const hw=new Float32Array(nb).fill(Math.max(LV.rw||RW,VW+1.2)/2);const shape=(z,v,r)=>{for(let i=Math.max(0,z.a-r);i<=Math.min(nb-1,z.b+r);i++){const k=sm((i-z.a+r)/r)*sm((z.b+r-i)/r);hw[i]=lerp(hw[i],v,k)}};
   for(const z of wides)shape(z,ROADW.wide,6);for(const z of narrows)shape(z,Math.max(1.2,VW/2+ROADW.narrow),6);for(const z of bridges)shape(z,z.hw,5);
   for(let i=0;i<nb;i++){const dz=(zc[Math.min(nb-1,i+1)]-zc[Math.max(0,i-1)])/2;cs[i]=1/Math.sqrt(1+dz*dz)}
   let zmin=1e9,zmax=-1e9;for(let i=0;i<nb;i++){zmin=Math.min(zmin,zc[i]);zmax=Math.max(zmax,zc[i])}
@@ -436,7 +438,8 @@ function makeCourse(){LV=LEVELS[lvN-1];const R=rng(seed+':'+lvN),len=LV.len,L=le
   const side=()=>R()<.5?'L':'R',zs=sd=>sd==='L'?-1:1;
   const place=(n,lenA,lenB,mk,sdf)=>{for(let k=0;k<n;k++)for(let t=0;t<60;t++){const sd=sdf?sdf():side(),a=30+R()*(len-70),b=a+lenA+R()*(lenB-lenA);if(!free(a,b,sd))continue;take(a,b,sd);feats.push(mk(a,b,sd));break}};
   place(LV.river,9,13,(a,b)=>({t:'river',a,b,d:LV.riverD,wl:Math.min(base[Math.floor(a)],base[Math.ceil(b)])-.12}),()=>'both');
-  place(LV.mud,16,28,(a,b,sd)=>({t:'mud',a,b,sd,z0:sd==='both'?-HALF:sd==='L'?-HALF:-.2,z1:sd==='both'?HALF:sd==='L'?.2:HALF,d:LV.mudD||.22}),()=>R()<LV.mudOne?side():'both');
+  place(LV.falls||0,5,7,(a,b)=>({t:'river',a,b,d:.22,fall:1,wl:Math.min(base[Math.floor(a)],base[Math.ceil(b)])-.12}),()=>'both');
+  place(LV.mud,(LV.mudLen||[16,28])[0],(LV.mudLen||[16,28])[1],(a,b,sd)=>({t:'mud',a,b,sd,z0:sd==='both'?-HALF:sd==='L'?-HALF:-.2,z1:sd==='both'?HALF:sd==='L'?.2:HALF,d:LV.mudD||.22}),()=>R()<LV.mudOne?side():'both');
   place(LV.rut,14,26,(a,b,sd)=>({t:'rut',a,b,sd,z:zs(sd),w:.95,d:LV.rutD*(.85+R()*.3)}));
   place(LV.step,8,14,(a,b,sd)=>({t:'step',a,b,sd,z0:sd==='L'?-HALF-1:-.1,z1:sd==='L'?.1:HALF+.3,h:LV.stepH*(.85+R()*.3)}));
   for(let k=0;k<LV.rock;k++){const sd=side(),x=30+R()*(len-70);if(used.some(u=>x>u.a-3&&x<u.b+3&&u.side!=='L'&&u.side!=='R'))continue;const r=.35+R()*.45;feats.push({t:'rock',a:x-r*1.4,b:x+r*1.4,sd,x,z:zs(sd)*(.3+R()*1.6),r:r*1.4,h:(.12+R()*.2)*LV.bump})}
@@ -489,8 +492,9 @@ function H(x,z){let h=Hd(x,dOf(x,z));const B=forkAt(x);if(B){const d2=B.dOf(x,z)
 function bumps(x,z,amp){return amp*(.07*Math.sin(x*1.13+z*.9)*Math.sin(x*.41-z*1.7)+.04*Math.sin(x*2.3+z*3.1)*Math.sin(x*1.7-z*.8)+.02*Math.sin(x*3.9+1.3)*Math.sin(z*3.3+x*.5))}
 const paveAt=x=>C.paves&&C.paves.find(p=>x>p.a&&x<p.b);
 function Hd(x,z){let h=baseAt(x);const hw=hwAt(x),t=crossAt(x),cz=clamp(z,-hw,hw);h-=t*cz;
-  if(z<-hw){const d=-z-hw;h+=d*1.05+Math.min(d,2)*.3*Math.sin(x*.21+z*.7)}
-  else if(z>hw){const d=z-hw;h-=Math.min(d*1.1,7.5)-.15*Math.sin(x*.33+z)}
+  const SD=LV.side||{up:1.05,down:1.1,dmax:7.5};
+  if(z<-hw){const d=-z-hw,sh=SD.sh??1.2;h+=(d<sh?d*.22:sh*.22+(d-sh)*SD.up)+Math.min(d,2)*.3*Math.sin(x*.21+z*.7)}
+  else if(z>hw){const d=z-hw;if(SD.canyon){const sh=SD.sh??1.2;h+=(d<sh?d*.22:sh*.22+(d-sh)*SD.down)}if(SD.canyon)h+=Math.min(d,2)*.3*Math.sin(x*.27-z*.5);else h-=Math.min(d*SD.down,SD.dmax)-.15*Math.sin(x*.33+z)}
   // 橋の下の谷
   {const B=bridgeAt(x);if(B){const u=(x-B.a)/(B.b-B.a);h-=B.depth*sm(u/.14)*sm((1-u)/.14)*(1+.08*Math.sin(z*.7))}}
   // 道の凸凹（いくつもの波を重ねる）。舗装した区間の道は平ら
@@ -628,6 +632,30 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);
      else im=new THREE.InstancedMesh(new THREE.ConeGeometry(.3,1,7).translate(0,.5,0),new THREE.MeshLambertMaterial({color:LV.snow?0x4d6b55:0x2f5a34}),list.length);
      list.forEach((t,i)=>{t.im=im;t.ii=i;treeMat(t,false)});im.castShadow=true;im.receiveShadow=true;terrainGroup.add(im);C.treeM[k]=im;
      if(uh){const hi=new THREE.InstancedMesh(uh.geo,new THREE.MeshLambertMaterial({vertexColors:true}),TREE_LOD.n);hi.count=0;hi.castShadow=true;hi.receiveShadow=true;hi.frustumCulled=false;terrainGroup.add(hi);C.treeHi[k]=hi}}}
+  // ===== 舞台ごとの景色（見た目だけ） =====
+  C.fallM=[];
+  {const hwF=x=>hwAt(x);
+   // 山側の石垣（国道439号）と、谷側のガードレール
+   if(LV.walls){const wm=new THREE.MeshLambertMaterial({color:0x8f918a}),pm=new THREE.MeshLambertMaterial({color:0xe8e8e2});const segs=[],posts=[];
+     for(let x=14;x<C.len-10;x+=4){if(C.bridges.some(z=>x>z.a-6&&x<z.b+6)||C.forks.some(B=>x>B.xa-4&&x<B.xb+4))continue;if(((x*7)|0)%5===0)continue;segs.push(x);if(((x/4)|0)%2===0)posts.push(x)}
+     const wg=new THREE.BoxGeometry(4.1,1,.5),wI=new THREE.InstancedMesh(wg,wm,segs.length),mm=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
+     segs.forEach((x,i)=>{const d=-hwF(x)-.35,z=wz(x,d),h=2+((x*13)%3)*.4,y=H(x,z);q.setFromAxisAngle(Y,-headAt(x));mm.compose(new THREE.Vector3(x,y+h/2-.3,z),q,new THREE.Vector3(1,h,1));wI.setMatrixAt(i,mm)});wI.castShadow=wI.receiveShadow=true;terrainGroup.add(wI);
+     const pg=new THREE.BoxGeometry(.12,.9,.12),pI=new THREE.InstancedMesh(pg,pm,posts.length),rg=new THREE.BoxGeometry(4,.32,.06),rI=new THREE.InstancedMesh(rg,pm,posts.length);
+     posts.forEach((x,i)=>{const d=hwF(x)+.25,z=wz(x,d),y=H(x,z);q.setFromAxisAngle(Y,-headAt(x));mm.compose(new THREE.Vector3(x,y+.45,z),q,new THREE.Vector3(1,1,1));pI.setMatrixAt(i,mm);mm.compose(new THREE.Vector3(x+2,y+.7,wz(x+2,d)),q,new THREE.Vector3(1,1,1));rI.setMatrixAt(i,mm)});terrainGroup.add(pI,rI)}
+   // 道を横切る滝（ユンガス街道）
+   for(const f of C.feats.filter(f=>f.fall)){const x=(f.a+f.b)/2,d=-hwF(x)-.6,z=wz(x,d),y0=H(x,z)-.3,hh=14;
+     const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');for(let i=0;i<70;i++){g.fillStyle=`rgba(255,255,255,${.25+Math.random()*.6})`;g.fillRect(Math.random()*64,Math.random()*256,2+Math.random()*3,30+Math.random()*80)}
+     const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,3);const m=new THREE.Mesh(new THREE.PlaneGeometry(f.b-f.a,hh),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,color:0xdde8f0}));
+     m.position.set(x,y0+hh/2,z-1.2);m.rotation.y=-headAt(x);m.rotation.x=-.35;terrainGroup.add(m);C.fallM.push(tx)}
+   // 道ばたの大岩（カイバル峠）
+   if(LV.boulders){const R4=rng(seed+'bld'),bI=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xa48d6d,flatShading:true}),LV.boulders),mm=new THREE.Matrix4(),q=new THREE.Quaternion();
+     for(let i=0;i<LV.boulders;i++){const x=10+R4()*(C.len-10),sd=R4()<.5?-1:1,d=sd*(hwF(x)+2+R4()*7),z=wz(x,d),s=.8+R4()*2.2;q.setFromEuler(new THREE.Euler(R4()*3,R4()*3,R4()*3));mm.compose(new THREE.Vector3(x,H(x,z)+s*.3,z),q,new THREE.Vector3(s*1.2,s*.8,s));bI.setMatrixAt(i,mm)}bI.castShadow=bI.receiveShadow=true;terrainGroup.add(bI)}
+   // 道ぞいのパイプライン（ダルトン・ハイウェイ）
+   if(LV.pipeline){const pts=[],sup=[];for(let x=-10;x<C.len+40;x+=6){const d=hwF(Math.max(0,x))+6+1.2*Math.sin(x*.05),z=wz(Math.max(0,x),d),y=H(x,z)+1.6;pts.push(new THREE.Vector3(x,y,z));sup.push([x,y,z])}
+     for(let k=0;k<3;k++)for(let i=1;i<pts.length-1;i++)pts[i].y=(pts[i-1].y+pts[i].y*2+pts[i+1].y)/4;
+     const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length*3,.6,10,false),new THREE.MeshLambertMaterial({color:0xb9bec2}));tube.castShadow=true;terrainGroup.add(tube);
+     const sI=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,1,.25),new THREE.MeshLambertMaterial({color:0x6d6a63}),pts.length*2),mm=new THREE.Matrix4();
+     pts.forEach((p,i)=>{for(const o of [-.9,.9]){const gy=H(p.x,p.z+o),hh=Math.max(.3,p.y-.6-gy);mm.compose(new THREE.Vector3(p.x,gy+hh/2,p.z+o),new THREE.Quaternion(),new THREE.Vector3(1,hh,1));sI.setMatrixAt(i*2+(o>0?1:0),mm)}});terrainGroup.add(sI)}}
   // 倒木（3Dデータ）
   {const logs=[...C.feats,...C.forks.flatMap(B=>B.feats)].filter(f=>f.t==='log');logs.forEach((f,i)=>{const o=propObj(ASSET.logs[i%ASSET.logs.length],Math.min(4,f.z1-f.z0+.6));if(!o)return;
     const dm=(f.z0+f.z1)/2,x=f.x,z=fwz(f,x,dm),y=fHd(f,x,dm)-f.h*.35;o.position.set(x,y,z);o.rotation.y=(o.userData.len==='x'?Math.PI/2:0)-(f.road?f.road.headAt(x):headAt(x));terrainGroup.add(o)})}
@@ -833,9 +861,9 @@ function puff(p,v,col,size,life,alpha){let s=parts.find(q=>q.l<=0);if(!s){if(par
   s.m.visible=true;s.m.position.copy(p);s.v=v.clone();s.l=s.L=life;s.sz=size;s.a=alpha;s.m.material.color.set(col);s.grow=col===0x5a3d22||col===0xdbe9f2?.4:2.2}
 function partsTick(dt){for(const s of parts){if(s.l<=0)continue;s.l-=dt;if(s.l<=0){s.m.visible=false;continue}const t=1-s.l/s.L;s.m.position.addScaledVector(s.v,dt);
   if(s.grow<1)s.v.y-=9*dt;else{s.v.y+=.3*dt;s.v.x+=.4*dt;s.v.multiplyScalar(1-.6*dt)}s.m.scale.setScalar(s.sz*(1+t*s.grow));s.m.material.opacity=s.a*(1-t)}}
-let wx;function weatherInit(){if(wx){scene.remove(wx);wx=null}if(!LV.rain&&!LV.snow)return;const n=LV.snow?900:1100,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(Math.random()-.5)*40;
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));wx=new THREE.Points(g,new THREE.PointsMaterial({color:LV.snow?0xffffff:0xaebfcc,size:LV.snow?.14:.06,transparent:true,opacity:.8,depthWrite:false}));scene.add(wx)}
-function weatherTick(dt){if(!wx)return;const a=wx.geometry.attributes.position,c=chassis.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(LV.snow?2:16),x=a.getX(i)+dt*(LV.snow?.8:.5);if(y<-6)y+=26;a.setXYZ(i,x,y,a.getZ(i))}a.needsUpdate=true;wx.position.set(c.x+6,c.y+6,c.z)}
+let wx;function weatherInit(){if(wx){scene.remove(wx);wx=null}if(!LV.rain&&!LV.snow&&!LV.dust)return;const n=LV.dust?500:LV.snow?900:1100,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=(Math.random()-.5)*40;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));wx=new THREE.Points(g,new THREE.PointsMaterial({color:LV.dust?0xcdb48c:LV.snow?0xffffff:0xaebfcc,size:LV.dust?.12:LV.snow?.14:.06,transparent:true,opacity:LV.dust?.45:.8,depthWrite:false}));scene.add(wx)}
+function weatherTick(dt){if(C&&C.fallM)for(const t of C.fallM)t.offset.y+=dt*1.6;if(!wx)return;const a=wx.geometry.attributes.position,c=chassis.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(LV.dust?.4:LV.snow?2:16),x=a.getX(i)+dt*(LV.dust?7:LV.snow?.8:.5);if(y<-6)y+=26;if(x>20)x-=40;a.setXYZ(i,x,y,a.getZ(i))}a.needsUpdate=true;wx.position.set(c.x+6,c.y+6,c.z)}
 
 // ---------------- 音（エンジンを電子音で作る） ----------------
 let AC,eng=null,muted=false;try{muted=localStorage.getItem('truckMute')==='1'}catch(e){}
@@ -877,7 +905,7 @@ async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'�
   hidden.clear();wsel=null;makeCourse();buildTerrain();buildVehicle(6);chassis.addEventListener('collide',onCollide);weatherInit();winch=null;
   cableLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));cableLine.visible=false;scene.add(cableLine);
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
-  scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,40,190);
+  scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,LV.fogNear?14:40,LV.fogNear?85:190);
   S={t:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:V.trans?'high':'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
   cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);fresh=true;V.nItems=S0items.length;if(mode==='veh'&&nav)vSpec(Object.keys(VEHICLES)[nav.i]);say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
 

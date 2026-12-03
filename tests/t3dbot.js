@@ -1,7 +1,7 @@
 // 3D版を自動で走らせる。MODE=care（低速・アクセル加減・よける・デフロック・ウインチ）／MODE=rough（高速でふみっぱなし）
 const {open}=require('./t3d.js');
 (async()=>{const {b,p,errs}=await open();await p.evaluate(l=>window.LIMIT=l,+(process.env.LIMIT||150000));const mode=process.env.MODE||'care';if(process.env.TRACE)await p.evaluate(()=>window.TRACE=1);
-if(process.env.VEH)await p.evaluate(k=>TT.setVeh(k),process.env.VEH);
+if(process.env.VEH)await p.evaluate(k=>TT.setVeh(k),process.env.VEH);if(process.env.SEED)await p.evaluate(s=>{TT.seed=s},process.env.SEED);
 for(const lv of (process.env.LVS||'1,2,3,4,5').split(',').map(Number)){await p.evaluate(([lv,mode])=>{TT.lv=lv;TT.seed=window.SEED||'a1';return TT.reset().then(()=>{if(mode==='rough')TT.gearT()})},[lv,mode]);
  const r=await p.evaluate(async mode=>{const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const t0=performance.now(),log=[];let stuck=0,maxRoll=0,lastX=0,lastT=0,ev=[];
   while(performance.now()-t0<(window.LIMIT||150000)){await new Promise(r=>setTimeout(r,40));const S=TT.S,c=TT.chassis.position,C=TT.C;if(S.done)break;
