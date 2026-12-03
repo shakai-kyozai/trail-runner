@@ -13,7 +13,7 @@ for(const lv of (process.env.LVS||'1,2,3,4,5').split(',').map(Number)){await p.e
    let tz=0;for(const f of C.feats){if(f.a>c.x+14||f.b<c.x-2)continue;if(f.sd==='L')tz=Math.max(tz,f.t==='rock'?.9:1.0);if(f.sd==='R')tz=Math.min(tz,f.t==='rock'?-.9:-1.0)}
    const rd=TT.road(c.x,c.z),yr=S.yaw+rd.th,dy=clamp((rd.d-tz)*.22,-.2,.2);TT.key.left=yr<dy-.03?1:0;TT.key.right=yr>dy+.03?1:0;
    const hard=S.surf.some(s=>s==='mud'||s==='water')||C.feats.some(f=>(f.t==='mud'||f.t==='river'||f.t==='step')&&f.a<c.x+10&&f.b>c.x-4);
-   if(hard&&S.gear==='high')TT.gearT();if(!hard&&S.gear==='low'&&S.v>3.2&&Math.abs(S.roll)<.12)TT.gearT();
+   if((hard||S.v<1.2)&&S.gear==='high')TT.gearT();if(!hard&&S.gear==='low'&&S.v>3.2&&Math.abs(S.roll)<.12)TT.gearT();
    const anyMud=S.surf.some(s=>s==='mud'),sp=S.spin.some(x=>x);if(sp&&(anyMud||Math.abs(S.v)<1)&&!S.lock){TT.lockT();window._lk=S.t}if(S.lock&&!anyMud&&!sp&&S.t-(window._lk||0)>6)TT.lockT();
    const vt=hard?2.2:(S.gear==='high'?5.5:3.6),spinning=S.spin.some(x=>x);TT.key.up=(S.v<vt&&!(spinning&&S.pedal>.5))?1:0;TT.key.down=S.v>vt+1.5?1:0;
    if(TT.winch&&S.v>1.2&&S.t-(window._wt||0)>4)TT.doWinch();
