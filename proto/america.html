@@ -74,7 +74,7 @@ const BUYERS=[
  {id:'feed',name:'肥育場',use:'肉牛のえさ',x:175,z:108,price:4.20,swing:.15}];
 const BUSHEL_KG=25.4;// トウモロコシ1ブッシェルの重さ(kg)
 // 積む所・おろす所
-const ZONES={bin:{x:-120,z:24,name:'農場の穀物倉庫'},shed:{x:-137,z:30,name:'農場の機械小屋'},hay:{x:-88,z:42,name:'農場の干し草置き場'},feedlot:{x:175,z:104,name:'肥育場'},farmC:{x:-72,z:30,name:'ワード農場の機械置き場'},neighbor:{x:22,z:52,name:'となりの農場'},coop:{x:95,z:-152,name:'農業資材店'},yard:{x:75,z:-207,name:'鉄道の資材置き場'},school:{x:12,z:-150,name:'学校の工事現場'}};
+const ZONES={bin:{x:-120,z:24,name:'農場の穀物倉庫'},shed:{x:-137,z:30,name:'農場の機械小屋'},hay:{x:-88,z:42,name:'農場の干し草置き場'},feedlot:{x:175,z:104,name:'肥育場'},farmC:{x:-72,z:30,name:'ワード農場の機械置き場'},farmT:{x:-45,z:15,name:'ワード農場の作業機置き場'},n1gate:{x:72,z:80,name:'となりの農家の畑'},neighbor:{x:22,z:52,name:'となりの農場'},coop:{x:95,z:-152,name:'農業資材店'},yard:{x:75,z:-207,name:'鉄道の資材置き場'},school:{x:12,z:-150,name:'学校の工事現場'}};
 // 荷物：kg＝1つの重さ、size＝大きさ(m)
 const ITEMS={bale:{name:'干し草ロール',kg:450,size:[1.3,1.6,1.6],color:0xd9c27a,cyl:1},fert:{name:'肥料の袋（パレット）',kg:500,size:[1.1,.9,1.1],color:0xe9e2cf},cement:{name:'セメントの袋（パレット）',kg:800,size:[1.1,.8,1.1],color:0xb9b6ae},lumber:{name:'木材の束',kg:900,size:[5.2,.55,.9],color:0xd2a46a},steel:{name:'屋根の鉄板の束',kg:700,size:[4,.35,1.1],color:0x9aa3ab}};
 // 仕事：pay＝報酬（ドル）。stage＝学校の工事の何段階目か
@@ -82,6 +82,7 @@ const JOBS=[
  {id:'grain',at:'farm',kind:'grain',name:'トウモロコシの出荷',vehicle:'truck',t:12,text:'農場の穀物倉庫でトウモロコシ12tを積みます。3つの買い手から1つを選んで運び、売ります。重いので、重さ制限のある橋は通れません。'},
  {id:'hay',at:'farm',kind:'cargo',name:'干し草ロールを肥育場へ',vehicle:'flatbed',from:'hay',to:'feedlot',item:'bale',n:6,pay:800,text:'農場の干し草ロールを、肥育場の牛のえさとして届けます。丸い荷物なので、坂や曲がり角で転がり落ちやすくなります。'},
  {id:'move',at:'combine',kind:'drive',name:'大型機械の回送',vehicle:'combine',pay:900,text:'コンバインを、となりの農場まで運転して運びます。刈り取り部のはばは6.6mあり、道はば（6m）より広いので、看板や柵に当てないように走ります。'},
+ {id:'tow',at:'tractor',kind:'tow',name:'作業機の回送',vehicle:'tractor',pay:1000,text:'大型トラクターで、土を耕す作業機（カルチベーター）を引いて運びます。引いている作業機は、曲がるときに内側を通るので、看板や柵に当てないように大回りします。'},
  {id:'fert',at:'coop',kind:'cargo',name:'肥料の配達',vehicle:'flatbed',from:'coop',to:'shed',item:'fert',n:6,pay:700,text:'町の農業資材店で肥料を積み、農場の機械小屋へ届けます。急ブレーキをかけると、パレットが前にすべります。'},
  {id:'school1',at:'school',kind:'cargo',name:'学校の工事（1）セメント',vehicle:'flatbed',from:'yard',to:'school',item:'cement',n:6,pay:900,stage:1,text:'鉄道で届いたセメントを、町の学校の工事現場へ運びます。新しい校舎の土台をつくります。'},
  {id:'school2',at:'school',kind:'cargo',name:'学校の工事（2）木材',vehicle:'flatbed',from:'yard',to:'school',item:'lumber',n:4,pay:1000,stage:2,text:'鉄道で届いた木材を、工事現場へ運びます。長い荷物なので、曲がり角で振られて落ちやすくなります。'},
@@ -105,21 +106,25 @@ const VEHS={
  car:{name:'四輪駆動車',mass:1900,cap:0,maxV:20,engine:9000,steer:.6,color:0xd9a441},
  truck:{name:'穀物トラック',mass:8500,cap:15,maxV:15,engine:26000,steer:.5,color:0x3f6f9a},
  flatbed:{name:'平ボディのトラック',mass:7000,cap:8,maxV:15,engine:22000,steer:.5,color:0x5d8a4e},
+ tractor:{name:'大型トラクター',mass:9000,cap:0,maxV:8,engine:34000,steer:.6,color:0x2f6b3a},
  combine:{name:'コンバイン',mass:15000,cap:9,maxV:7,cutV:3.5,header:6.6,engine:42000,steer:.7,color:0xd9a441}};
 const BUILD=[
- {t:'house',x:-145,z:-2,rot:0},{t:'barn',x:-92,z:2,rot:0},{t:'bin',x:-100,z:30},{t:'bin',x:-100,z:18},{t:'shed',x:-156,z:30,rot:0},
+ {t:'house',x:-145,z:-2,rot:0},{t:'barn',x:-92,z:2,rot:0},{t:'stave',x:-78,z:-6},{t:'bin',x:-100,z:30},{t:'bin',x:-100,z:18},{t:'shed',x:-156,z:30,rot:0},
  {t:'elevator',x:150,z:-228},{t:'canopy',x:150,z:-203},{t:'ethanol',x:-110,z:-228},{t:'canopy',x:-110,z:-203},
  {t:'store',x:95,z:-165},{t:'church',x:96,z:-130},{t:'house',x:62,z:-130,rot:3.14},{t:'house',x:62,z:-160,rot:3.14},{t:'house',x:16,z:-176,rot:0},{t:'house',x:-10,z:-176,rot:0},{t:'tower',x:115,z:-145},{t:'oldschool',x:-14,z:-140},
  {t:'house',x:20,z:40,rot:3.14},{t:'barn',x:2,z:34,rot:1.57}];
 const RAIL={z:-240,cars:6,carX:130};
 const TURBINES=[[-235,-40],[225,10],[228,228],[-232,232],[0,226],[230,-120]];
 // 車の見た目のファイル：file＝proto/veh/am の中の名前、len＝車の長さ(m)、rot＝前を向かせる回転、dy＝上下のずれ(m)
-const MODELS={combine:{file:'combine',len:9,rot:0,dy:0,dx:1.66},car:{file:'car',len:4.5,rot:Math.PI,dy:0},truck:{file:'graintruck',len:8.2,rot:0,dy:0},flatbed:{file:'flatbed',len:7.4,rot:Math.PI/2,dy:0},npctruck:{file:'npctruck',len:8,rot:Math.PI/2,dy:0},pickup:{file:'pickup',len:4.8,rot:Math.PI/2,dy:0}};
+const MODELS={combine:{file:'combine',len:9,rot:0,dy:0,dx:1.66},car:{file:'car',len:4.5,rot:Math.PI,dy:0},truck:{file:'graintruck',len:8.2,rot:0,dy:0},flatbed:{file:'flatbed',len:7.4,rot:Math.PI/2,dy:0},npctruck:{file:'npctruck',len:8,rot:Math.PI/2,dy:0},pickup:{file:'pickup',len:4.8,rot:Math.PI/2,dy:0},police:{file:'police',len:4.8,rot:Math.PI/2,dy:0},
+ tractor:{file:'tractor',len:6.5,rot:Math.PI/2,dy:0},plow:{file:'plow',len:5.5,rot:Math.PI/2,dy:0},
+ // 建物：len＝いちばん長い辺(m)、H＝高さ(m)（どちらかで大きさを決める）
+ b_house:{file:'bld/house',len:10,rot:0},b_barn:{file:'bld/barn',len:22,rot:0},b_bin:{file:'bld/grainbin',len:8.6,rot:0},b_elevator:{file:'bld/elevator',H:36,rot:Math.PI/2},b_tower:{file:'bld/watertower',H:30,rot:0},b_shed:{file:'bld/garage',len:16,rot:0},b_stave:{file:'bld/stave',H:15,rot:0}};
 // 車の見た目の車輪の位置（タイヤを回すため）：x＝前後(m)、r＝半径、z＝左右
-const NPC_WHEELS={npctruck:{x:[-2.43,-.73,2.37],r:.54,z:1.05},pickup:{x:[-1.25,1.48],r:.49,z:.95}};
+const NPC_WHEELS={npctruck:{x:[-2.43,-.73,2.37],r:.54,z:1.05},pickup:{x:[-1.25,1.48],r:.49,z:.95},police:{x:[-1.48,1.3],r:.38,z:.85}};
 // 道を走るほかの車：kind＝見た目、pts＝走る道すじ、back＝はしで折り返す、v＝速さ(m/秒)
 const TRAFFIC_ROUTES=[{kind:'npctruck',pts:[[-245,-190],[245,-190]],v:11,s:0},{kind:'pickup',pts:[[245,-190],[-245,-190]],v:10,s:150},{kind:'npctruck',pts:[[245,-190],[-245,-190]],v:11,s:400},{kind:'pickup',pts:[[-245,-190],[245,-190]],v:12,s:260},
- {kind:'pickup',pts:[[40,-186],[40,240]],back:1,v:9,s:60},{kind:'npctruck',pts:[[-240,60],[240,60]],back:1,v:8,s:120},{kind:'pickup',pts:[[240,60],[-240,60]],back:1,v:8,s:300}];
+ {kind:'police',pts:[[40,-186],[40,240]],back:1,v:9,s:60},{kind:'npctruck',pts:[[-240,60],[240,60]],back:1,v:8,s:120},{kind:'pickup',pts:[[240,60],[-240,60]],back:1,v:8,s:300}];
 // 問題：place＝その場所に初めて着いたときに出る
 const QUIZ=[
  {place:'farm',q:'アメリカで、トウモロコシや大豆の栽培がさかんな、五大湖の南に広がる地域を何といいますか。',c:['コーンベルト','グレートプレーンズ','サンベルト','シリコンバレー']},
@@ -183,7 +188,7 @@ const GL=new GLTFLoader(),MODEL_CACHE={};
 const FILE_CACHE={};const loadFile=f=>FILE_CACHE[f]||(FILE_CACHE[f]=new Promise(res=>GL.load(`veh/am/${f}.glb`,res,undefined,()=>res(null))));
 function loadModel(id){const M=MODELS[id];if(!MODEL_CACHE[id])MODEL_CACHE[id]=loadFile(M.file).then(g=>{if(!g)return null;const src=(M.node?g.scene.getObjectByName(M.node):g.scene).clone();
   src.traverse(m=>{if(m.isMesh){const map=m.material.map;m.material=new THREE.MeshLambertMaterial({map,color:map?0xffffff:m.material.color});m.castShadow=true;m.receiveShadow=true}});
-  const inner=new THREE.Group();inner.add(src);const sz=new THREE.Box3().setFromObject(inner).getSize(new THREE.Vector3());inner.scale.setScalar(M.len/Math.max(sz.x,sz.z));inner.rotation.y=M.rot;
+  const inner=new THREE.Group();inner.add(src);const sz=new THREE.Box3().setFromObject(inner).getSize(new THREE.Vector3());inner.scale.setScalar(M.H?M.H/sz.y:M.len/Math.max(sz.x,sz.z));inner.rotation.y=M.rot;
   const holder=new THREE.Group();holder.add(inner);holder.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(holder),c=b2.getCenter(new THREE.Vector3());inner.position.set(-c.x,-b2.min.y,-c.z);return holder});return MODEL_CACHE[id]}
 function useModel(A,id){loadModel(id).then(h=>{if(!h)return;const m=h.clone();m.position.set(MODELS[id].dx||0,-(A.rMax+.45)+MODELS[id].dy,0);const pile=A.g.userData.pile;A.g.children.slice().forEach(c=>{if(c!==pile)A.g.remove(c)});A.g.add(m)})}
 const COL={grass:[[.62,.7,.39],[.58,.67,.36],[.66,.72,.42],[.7,.7,.42]],soil:[[.5,.4,.28],[.46,.37,.26]],mud:[[.5,.42,.3]],bank:[[.6,.58,.42]],water:[[.42,.36,.27]],sh:[[.72,.66,.47],[.69,.63,.45]]};
@@ -232,14 +237,16 @@ function place(obj,x,z,rot,hx,hy,hz){const y=H(x,z);obj.position.set(x,y-.15,z);
 function cylBody(x,z,r,h){const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Cylinder(r,r,h,10));b.position.set(x,H(x,z)+h/2,z);b.hard=1;world.addBody(b)}
 function bin(r,h){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),lam(0xc9ccce));c.position.y=h/2;g.add(c);const cn=new THREE.Mesh(new THREE.ConeGeometry(r+.3,r*.6,16),lam(0xb7babd));cn.position.y=h+r*.3;g.add(cn);for(let k=1;k<h;k+=1.6){const rr=new THREE.Mesh(new THREE.CylinderGeometry(r+.05,r+.05,.12,16),lam(0xa9acae));rr.position.y=k;g.add(rr)}return g}
 const SCHOOL={};
+function swapModel(obj,id,rot){loadModel(id).then(h=>{if(!h)return;obj.clear();const m=h.clone();m.rotation.y=rot||0;obj.add(m)})}/* 建物の見た目を3Dモデルに置きかえる（ぶつかる形は四角のまま） */
 for(const B of BUILD){const {x,z}=B,rot=B.rot||0;
-  if(B.t==='house')place(gable(9,8,3.4,0xf4f0e6,0x5d6670),x,z,rot,4.5,1.7,4);
-  else if(B.t==='barn'){const g=gable(14,22,6,0xb5483a,0x5a4a44);place(g,x,z,rot,7,3,11)}
-  else if(B.t==='shed'){const g=gable(16,12,4.5,0x9aa3a8,0x7d858a);const d=new THREE.Mesh(new THREE.BoxGeometry(.1,3.6,8),lam(0x4a4f53));d.position.set(8.05,1.8,0);g.add(d);place(g,x,z,rot,8,2.25,6)}
-  else if(B.t==='bin'){place(bin(4,8),x,z,0);cylBody(x,z,4,8)}
+  if(B.t==='house'){const o=place(gable(9,8,3.4,0xf4f0e6,0x5d6670),x,z,rot,4.5,1.7,4);swapModel(o,'b_house')}
+  else if(B.t==='stave'){const o=place(bin(3,14),x,z,0);cylBody(x,z,3,15);swapModel(o,'b_stave')}
+  else if(B.t==='barn'){const g=gable(14,22,6,0xb5483a,0x5a4a44);place(g,x,z,rot,7,3,11);swapModel(g,'b_barn')}
+  else if(B.t==='shed'){const g=gable(16,12,4.5,0x9aa3a8,0x7d858a);const d=new THREE.Mesh(new THREE.BoxGeometry(.1,3.6,8),lam(0x4a4f53));d.position.set(8.05,1.8,0);g.add(d);place(g,x,z,rot,8,2.25,6);swapModel(g,'b_shed')}
+  else if(B.t==='bin'){const o=place(bin(4,8),x,z,0);cylBody(x,z,4,8);swapModel(o,'b_bin')}
   else if(B.t==='elevator'){const g=new THREE.Group(),cm=lam(0xe3ddd0);for(const [dx,dz] of [[-5,-4],[5,-4],[-5,4],[5,4],[-15,-4],[-15,4]]){const c=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,30,16),cm);c.position.set(dx,15,dz);g.add(c)}
     const hd=new THREE.Mesh(new THREE.BoxGeometry(8,42,8),cm);hd.position.set(13,21,0);g.add(hd);const tp=new THREE.Mesh(new THREE.BoxGeometry(32,3,10),lam(0xcfc8b8));tp.position.set(-1,31.5,0);g.add(tp);
-    const pl=plate(['穀物エレベーター'],512,96,'#7a3b28','#fff',14,2.6);pl.position.set(-5,26,8.7);g.add(pl);place(g,x,z,0);staticBox(x-5,H(x,z)+15,z,15,15,9);staticBox(x+13,H(x,z)+21,z,4,21,4)}
+    const pl=plate(['穀物エレベーター'],512,96,'#7a3b28','#fff',14,2.6);pl.position.set(-5,26,8.7);g.add(pl);place(g,x,z,0);staticBox(x-5,H(x,z)+15,z,15,15,9);staticBox(x+13,H(x,z)+21,z,4,21,4);swapModel(g,'b_elevator')}
   else if(B.t==='ethanol'){const g=new THREE.Group(),tm=lam(0xe8eaec);for(const [dx,dz,r,h] of [[-14,0,5,12],[-3,0,5,12],[12,-2,3,20]]){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),tm);c.position.set(dx,h/2,dz);g.add(c)}
     const bd=new THREE.Mesh(new THREE.BoxGeometry(12,9,10),lam(0x8fa3b0));bd.position.set(14,4.5,4);g.add(bd);const st=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,24,8),lam(0x9a9a9a));st.position.set(19,12,8);g.add(st);
     const pl=plate(['エタノール工場'],512,96,'#2f6f4a','#fff',12,2.2);pl.position.set(14,7,9.1);g.add(pl);place(g,x,z,0);staticBox(x-8.5,H(x,z)+6,z,11.5,6,5.5);staticBox(x+14,H(x,z)+4.5,z+4,6,4.5,5);cylBody(x+12,z-2,3,20)}
@@ -250,7 +257,7 @@ for(const B of BUILD){const {x,z}=B,rot=B.rot||0;
   else if(B.t==='church'){const g=gable(10,16,5,0xf6f3ec,0x6e5a4e);const st=new THREE.Mesh(new THREE.BoxGeometry(3.4,9,3.4),lam(0xf6f3ec));st.position.set(0,4.5,8.5);g.add(st);const sp=new THREE.Mesh(new THREE.ConeGeometry(2.6,6,4),lam(0x6e5a4e));sp.position.set(0,12,8.5);sp.rotation.y=Math.PI/4;g.add(sp);place(g,x,z,0,5,2.5,8)}
   else if(B.t==='oldschool'){const g=gable(14,9,4,0xd9c7a8,0x7a5a46);place(g,x,z,0,7,2,4.5)}
   else if(B.t==='tower'){const g=new THREE.Group(),lm=lam(0xb8c4cc);for(const [dx,dz] of [[-2.5,-2.5],[2.5,-2.5],[-2.5,2.5],[2.5,2.5]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,22,6),lm);l.position.set(dx,11,dz);g.add(l)}
-    const tk=new THREE.Mesh(new THREE.SphereGeometry(5.5,14,10),lam(0xdbe3e8));tk.position.y=26;tk.scale.y=.8;g.add(tk);const pl=plate(['ヘイズ'],256,96,'#dbe3e8','#3f6f9a',6,2.2);pl.position.set(0,26,5.6);g.add(pl);place(g,x,z,0);cylBody(x,z,3.2,22)}}
+    const tk=new THREE.Mesh(new THREE.SphereGeometry(5.5,14,10),lam(0xdbe3e8));tk.position.y=26;tk.scale.y=.8;g.add(tk);const pl=plate(['ヘイズ'],256,96,'#dbe3e8','#3f6f9a',6,2.2);pl.position.set(0,26,5.6);g.add(pl);place(g,x,z,0);cylBody(x,z,3.2,22);swapModel(g,'b_tower')}}
 // 学校の工事現場（運んだ資材で、土台 → 壁 → 屋根と建っていく）
 {const S=ZONES.school,x=S.x-2,z=S.z+16,y=H(x,z),g=new THREE.Group();g.position.set(x,y-.1,z);scene.add(g);
  const sign=plate(['新しい校舎の工事現場'],512,96,'#fff','#a65d45',6,1.1);sign.position.set(-12,2,9);g.add(sign);const pst=new THREE.Mesh(new THREE.BoxGeometry(.15,1.6,.15),lam(0x6b4a2e));pst.position.set(-12,.8,9);g.add(pst);
@@ -347,7 +354,8 @@ const BARRIERS=[];{const Cb=BRIDGES.find(b=>b.R.id==='C');for(const s of [-1,1])
   const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Box(new CANNON.Vec3(3,1,.2)));b.position.set(40,-99,z);b.hard=1;world.addBody(b);BARRIERS.push({g,b,z})}}
 function setClosed(on){for(const B of BARRIERS){B.g.visible=on;B.b.position.y=on?H(40,B.z)+1:-99}}
 // ================= 車 =================
-const SPEC={car:{...VEHS.car,box:[[0,.3,0,2.1,.45,.9],[-.3,1.05,0,1.5,.4,.85]],wheels:[[1.39,-.88,.42],[1.39,.88,.42],[-1.13,-.88,.42],[-1.13,.88,.42]],drive:[0,1,2,3],sf:[0,1],sr:[]},
+const SPEC={tractor:{...VEHS.tractor,box:[[.8,.75,0,1.6,.55,.85],[-.3,2.0,0,.9,.9,.85]],wheels:[[2.06,-.95,.66],[2.06,.95,.66],[-.33,-1.1,.88],[-.33,1.1,.88]],drive:[0,1,2,3],sf:[0,1],sr:[]},
+  car:{...VEHS.car,box:[[0,.3,0,2.1,.45,.9],[-.3,1.05,0,1.5,.4,.85]],wheels:[[1.39,-.88,.42],[1.39,.88,.42],[-1.13,-.88,.42],[-1.13,.88,.42]],drive:[0,1,2,3],sf:[0,1],sr:[]},
   truck:{...VEHS.truck,box:[[0,.35,0,4,.5,1.25],[2.9,1.35,0,1.1,.9,1.2]],wheels:[[2.77,-1.12,.67],[2.77,1.12,.67],[-1.35,-1.12,.67],[-1.35,1.12,.67],[-2.86,-1.12,.67],[-2.86,1.12,.67]],drive:[2,3,4,5],sf:[0,1],sr:[]},
   flatbed:{...VEHS.flatbed,box:[[0,.45,0,4,.5,1.25],[2.1,1.45,0,1.4,.9,1.2],[.7,1.55,0,.08,.6,1.2]],wheels:[[2.69,-1.1,.71],[2.69,1.1,.71],[-1.73,-1.1,.71],[-1.73,1.1,.71]],drive:[2,3],sf:[0,1],sr:[]},
   combine:{...VEHS.combine,box:[[-.45,.9,0,2.4,1.1,1.6],[1.6,2.6,0,1.0,.8,1.3]],wheels:[[1.0,-1.6,.97],[1.0,1.6,.97],[-1.89,-1.35,.85],[-1.89,1.35,.85]],drive:[0,1],sf:[],sr:[2,3]}};
@@ -371,14 +379,22 @@ function buildVehicle(id,x,z,yaw){const S=SPEC[id],rMax=Math.max(...S.wheels.map
     const head=new THREE.Group();const hb=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,S.header),lam(0x8f9396));head.add(hb);for(let k=-S.header/2+.4;k<S.header/2;k+=.76){const sn=new THREE.Mesh(new THREE.ConeGeometry(.3,1.2,4).rotateZ(-Math.PI/2),paint);sn.position.set(.9,-.2,k);head.add(sn)}head.position.set(4,-.55,0);g.add(head);
     const aug=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,5.5,8).rotateX(Math.PI/2),lam(0x8f9396));aug.position.set(-1.4,3.2,-3.6);aug.visible=false;g.add(aug);g.userData.aug=aug}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
-  const wheels=veh.wheelInfos.map(w=>{const r=w.radius*1.04,wg=makeTire(r,id==='combine'?.75:id==='car'?.42:.5,{combine:0xd9a441,car:0xd8d2c2,truck:0xe8e2d0,flatbed:0xe8e2d0}[id]);scene.add(wg);return wg});
+  const wheels=veh.wheelInfos.map(w=>{const r=w.radius*1.04,wg=makeTire(r,id==='combine'?.75:id==='tractor'?.7:id==='car'?.42:.5,{combine:0xd9a441,car:0xd8d2c2,truck:0xe8e2d0,flatbed:0xe8e2d0,tractor:0xe3c22a}[id]);scene.add(wg);return wg});
   const A={id,S,chassis:ch,veh,g,wheels,load:0,steer:0,cargo:[],rMax};if(MODELS[id])useModel(A,id);ch.addEventListener('collide',e=>hit(A,e));return A}
 function setLoad(A,t){A.load=clamp(t,0,A.S.cap);A.chassis.mass=A.S.mass+A.load*1000;A.chassis.updateMassProperties();const p=A.g.userData.pile;if(!p)return;p.visible=A.load>.05;const f=A.load/A.S.cap;if(A.id==='truck'){p.scale.y=Math.max(.05,f*2.2);p.position.y=.5+f*1.1}else{p.scale.y=Math.max(.1,f);p.position.y=2.5+f*.4}}
 const totalT=A=>A.chassis.mass/1000+A.cargo.filter(c=>!c.lost).reduce((s,c)=>s+c.kg/1000,0);
 let lastCrash=0;function hit(A,e){const o=e.body;if(o.prop&&!o.prop.broken){if(Math.abs(e.contact.getImpactVelocityAlongNormal())>1.2||A.chassis.velocity.length()>2)setTimeout(()=>breakProp(o),0);return}
   if(o.hard&&T-lastCrash>1.5){const rv=Math.abs(e.contact.getImpactVelocityAlongNormal());if(rv>3.5){lastCrash=T;const c=Math.round(COST.crash*rv/4);addMoney(-c,'修理代');say(`強くぶつかりました。修理代 ${c} ドル`,2.5)}}}
 // ================= 遊びの進み方 =================
-const V=[buildVehicle('truck',-128,36,Math.PI/2),buildVehicle('flatbed',-138,6,0),buildVehicle('combine',-72,30,Math.PI),buildVehicle('car',-120,66,0)];let ci=3;const cur=()=>V[ci],VBY=id=>V.find(A=>A.id===id);
+const V=[buildVehicle('truck',-128,36,Math.PI/2),buildVehicle('flatbed',-138,6,0),buildVehicle('combine',-72,30,Math.PI),buildVehicle('car',-120,66,0),buildVehicle('tractor',-45,15,0)];let ci=3;
+const cur=()=>V[ci],VBY=id=>V.find(A=>A.id===id);
+// ---- 作業機（トラクターが引く）：2つの車輪と後ろの円盤で地面に立ち、前の連結部でトラクターにつながる ----
+const PLOW=(()=>{const Tr=VBY('tractor'),b=new CANNON.Body({mass:2500,material:mV});b.allowSleep=false;b.addShape(new CANNON.Box(new CANNON.Vec3(1.6,.4,1.5)),new CANNON.Vec3(-.4,.35,0));b.addShape(new CANNON.Box(new CANNON.Vec3(.9,.12,.12)),new CANNON.Vec3(1.9,.05,0));
+  const veh=new CANNON.RaycastVehicle({chassisBody:b,indexRightAxis:2,indexUpAxis:1,indexForwardAxis:0});for(const [px,pz,r] of [[1.04,-1.25,.43],[1.04,1.25,.43],[-1.9,0,.4]])veh.addWheel({radius:r,directionLocal:new CANNON.Vec3(0,-1,0),suspensionStiffness:40,suspensionRestLength:.45,frictionSlip:1.2,dampingRelaxation:2.4,dampingCompression:4.4,maxSuspensionForce:1e7,rollInfluence:.05,axleLocal:new CANNON.Vec3(0,0,1),chassisConnectionPointLocal:new CANNON.Vec3(px,r-.43,pz),maxSuspensionTravel:.3,customSlidingRotationalSpeed:-30,useCustomSlidingRotationalSpeed:true});
+  veh.addToWorld(world);const g=new THREE.Group();const pm=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.2,3),lam(0xb5483a));pm.position.y=.4;g.add(pm);scene.add(g);loadModel('plow').then(h=>{if(!h)return;g.clear();const m=h.clone();m.position.y=-(.43+.45);g.add(m)});
+  const tires=veh.wheelInfos.slice(0,2).map(w=>{const t=makeTire(w.radius*1.04,.32,0xd8d2c2);scene.add(t);return t});const P={body:b,veh,g,tires};
+  const attach=()=>{const tf=new CANNON.Vec3();Tr.chassis.pointToWorldFrame(new CANNON.Vec3(-3.25-2.7,-.33+.03,0),tf);b.position.copy(tf);b.position.y+=.3;b.quaternion.copy(Tr.chassis.quaternion);b.velocity.setZero();b.angularVelocity.setZero()};attach();
+  const c=new CANNON.PointToPointConstraint(Tr.chassis,new CANNON.Vec3(-3.25,-.33,0),b,new CANNON.Vec3(2.7,-.03,0));c.collideConnected=false;world.addConstraint(c);P.attach=attach;Tr.trailer=P;return P})();
 let mode='start',T=0,money=0,day=1,binT=30,q=null,lastSave=0,radio=RADIO[0],prices={},job=null,dayLog=[],schoolStage=0,seen={},done={};const key={};
 let msg='',msgT=0;const say=(s,t=3)=>{msg=s;msgT=t};
 function addMoney(v,why){money+=v;dayLog.push([why,v])}
@@ -391,11 +407,12 @@ addEventListener('keydown',e=>{key[e.code]=1;if(mode==='quiz'&&/Digit[1-4]/.test
   if(mode==='play'||mode==='map'){if(e.code==='KeyM')toggleMap();if(mode!=='play')return;if(e.code==='KeyE')switchV();if(e.code==='KeyZ'){zoom=(zoom+1)%3;say(['カメラ：近い','カメラ：ふつう','カメラ：遠い'][zoom],1.2)}if(e.code==='KeyR')respawn()}});addEventListener('keyup',e=>{key[e.code]=0});
 function switchV(){let best=null,bd=1e9;for(const A of V){if(A===cur())continue;const d=A.chassis.position.distanceTo(cur().chassis.position);if(d<bd){bd=d;best=A}}if(bd<12){ci=V.indexOf(best);say(`${cur().S.name}に乗りかえました。`,2)}else say(`いちばん近い車（${best.S.name}）まで ${Math.round(bd)} m あります。12 m 以内なら乗りかえられます。`,3)}
 function respawn(){const c=cur().chassis.position;let best=null,bd=1e9;for(const R of ROADS)for(const p of R.P){if(p.inR)continue;const d=Math.hypot(p.x-c.x,p.z-c.z);if(d<bd){bd=d;best=p}}const R=best.r,k=R.P.indexOf(best),n=R.P[Math.min(R.P.length-1,k+1)],a=R.P[Math.max(0,k-1)];
-  const ch=cur().chassis;ch.position.set(best.x,best.h+2.2,best.z);ch.velocity.setZero();ch.angularVelocity.setZero();ch.quaternion.setFromEuler(0,-Math.atan2(n.z-a.z,n.x-a.x),0);T+=20;say('近くの道にもどしました（20秒かかりました）。',2.5)}
+  placeV(cur(),best.x,best.z,-Math.atan2(n.z-a.z,n.x-a.x));T+=20;say('近くの道にもどしました（20秒かかりました）。',2.5)}
 function toggleMap(){if(mode==='map'){mode='play';$('paperWrap').hidden=true}else{mode='map';$('paperWrap').hidden=false;drawPaper()}}
 // ---- 仕事の掲示板 ----
 const nextField=()=>FIELDS.find(F=>F.harvest&&F.left/F.n>.1);
-function available(at){return JOBS.filter(J=>{if(at&&J.at!==at&&!(J.at==='combine'&&at===combineAt()))return false;if(J.kind==='grain')return binT>=J.t;if(J.stage)return J.stage===schoolStage+1;return true})}
+function available(at){return JOBS.filter(J=>{if(at&&J.at!==at&&!(J.at==='combine'&&at===combineAt())&&!(J.at==='tractor'&&at===tractorAt()))return false;if(J.kind==='grain')return binT>=J.t;if(J.stage)return J.stage===schoolStage+1;return true})}
+const tractorAt=()=>{const c=VBY('tractor').chassis.position;return Math.hypot(c.x-ZONES.farmT.x,c.z-ZONES.farmT.z)<40?'farm':'neighbor'};
 const combineAt=()=>moveTarget()===ZONES.neighbor?'farm':'neighbor';
 let boardAt='farm';function openBoard(at){if(at)boardAt=at;const BD=BOARDS.find(b=>b.id===boardAt);mode='board';$('bTitle').textContent=`${day}日目　仕事の掲示板（${BD.name}）`;$('bRadio').innerHTML=`<b>朝のラジオ</b>　${radio.text}${harvestNews?'<br>'+harvestNews:''}`;
   $('bPrice').innerHTML=`<b>きょうのトウモロコシの買い取り値段</b>（1ブッシェル＝${BUSHEL_KG}kg）<table class="price">${BUYERS.map(B=>`<tr><td>${B.name}</td><td>${prices[B.id]?prices[B.id].toFixed(2)+' ドル（1tで '+Math.round(pricePerT(prices[B.id]))+' ドル）':'きょうは買い取りなし'}</td><td class="note">${B.use}</td></tr>`).join('')}</table><p class="note">農場の穀物倉庫にあるトウモロコシ：${binT.toFixed(1)} t</p>`;
@@ -403,12 +420,12 @@ let boardAt='farm';function openBoard(at){if(at)boardAt=at;const BD=BOARDS.find(
   $('bJobs').querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>takeJob(b.dataset.j));$('sBoard').hidden=false}
 function closeBoard(){$('sBoard').hidden=true;mode='play';boardShut=T}
 let boardShut=-99;
-function placeV(A,x,z,yaw){const c=A.chassis;c.position.set(x,H(x,z)+A.rMax+1.2,z);c.velocity.setZero();c.angularVelocity.setZero();c.quaternion.setFromEuler(0,yaw,0)}
-function jobText(J){if(J.kind==='drive'){const Z=moveTarget();return `${Z.name}へ。${J.text}`}return J.text}
+function placeV(A,x,z,yaw){const c=A.chassis;c.position.set(x,H(x,z)+A.rMax+1.2,z);c.velocity.setZero();c.angularVelocity.setZero();c.quaternion.setFromEuler(0,yaw,0);if(A.trailer)A.trailer.attach()}
+function jobText(J){if(J.kind==='drive'){const Z=moveTarget();return `${Z.name}へ。${J.text}`}if(J.kind==='tow')return `${tractorAt()==='farm'?ZONES.n1gate.name:ZONES.farmT.name}へ。${J.text}`;return J.text}
 const moveTarget=()=>{const c=VBY('combine').chassis.position;return Math.hypot(c.x-ZONES.farmC.x,c.z-ZONES.farmC.z)<40?ZONES.neighbor:ZONES.farmC};
-function takeJob(id){const J=JOBS.find(j=>j.id===id);job={...J,state:0};if(J.kind==='drive'){job.to=moveTarget()===ZONES.neighbor?'neighbor':'farmC';job.dmg=0}const A=VBY(J.vehicle),BD=BOARDS.find(b=>b.id===boardAt);
-  if(J.kind!=='drive'&&A.chassis.position.distanceTo(new CANNON.Vec3(BD.spawn.x,A.chassis.position.y,BD.spawn.z))>30){clearCargo(A);setLoad(A,0);placeV(A,BD.spawn.x,BD.spawn.z,BD.spawn.yaw)}ci=V.indexOf(A);closeBoard();
-  const hint=J.kind==='drive'?`コンバインに乗りました。${ZONES[job.to].name}の黄色い線まで運びます。`:J.kind==='grain'?'穀物トラックに乗りました。農場の穀物倉庫の黄色い線の上で止まると、積みこみます。':`平ボディのトラックに乗りました。${ZONES[J.from].name}の黄色い線の上で止まると、荷物を積みます。`;say(hint+'　M キーで紙の地図を見られます。',6)}
+function takeJob(id){const J=JOBS.find(j=>j.id===id);job={...J,state:0};if(J.kind==='drive'){job.to=moveTarget()===ZONES.neighbor?'neighbor':'farmC';job.dmg=0}if(J.kind==='tow')job.to=tractorAt()==='farm'?'n1gate':'farmT';const A=VBY(J.vehicle),BD=BOARDS.find(b=>b.id===boardAt);
+  if(J.kind!=='drive'&&J.kind!=='tow'&&A.chassis.position.distanceTo(new CANNON.Vec3(BD.spawn.x,A.chassis.position.y,BD.spawn.z))>30){clearCargo(A);setLoad(A,0);placeV(A,BD.spawn.x,BD.spawn.z,BD.spawn.yaw)}ci=V.indexOf(A);closeBoard();
+  const hint=J.kind==='tow'?`大型トラクターに乗りました。作業機を引いて、${ZONES[job.to].name}の黄色い線まで運びます。`:J.kind==='drive'?`コンバインに乗りました。${ZONES[job.to].name}の黄色い線まで運びます。`:J.kind==='grain'?'穀物トラックに乗りました。農場の穀物倉庫の黄色い線の上で止まると、積みこみます。':`平ボディのトラックに乗りました。${ZONES[J.from].name}の黄色い線の上で止まると、荷物を積みます。`;say(hint+'　M キーで紙の地図を見られます。',6)}
 // ---- 積む所・おろす所の目印 ----
 const ZMARK={};for(const [k,Z] of Object.entries({...ZONES,...Object.fromEntries(BUYERS.map(B=>[B.id,B]))})){if(['elev','eth'].includes(k))continue;const m=new THREE.Mesh(new THREE.BoxGeometry(3.2,.08,10),new THREE.MeshLambertMaterial({color:0xe6c12f}));const vertical=['bin','yard'].includes(k)||k==='feed';m.rotation.y=vertical?0:Math.PI/2;m.position.set(Z.x,Hvis(Z.x,Z.z)+.2,Z.z);scene.add(m);ZMARK[k]=m}
 const inZone=(A,Z,r=6)=>Math.hypot(A.chassis.position.x-Z.x,A.chassis.position.z-Z.z)<r&&Math.abs(vSpeed(A))<.8;
@@ -427,6 +444,8 @@ const tPerCell=F=>YIELD.tPerHa*F.cell*F.cell/10000;let harvestMsgT=0,cropMsgT=0,
 function work(dt){const A=cur(),c=A.chassis.position,v=vSpeed(A),Cb=VBY('combine'),Tk=VBY('truck'),Fb=VBY('flatbed');
   {const p=new CANNON.Vec3();let n=0;for(const W of V){if(W.chassis.velocity.length()<.5)continue;const pts=W.id==='combine'?[[4.6,-4],[4.6,0],[4.6,4],[0,0]]:[[2,-.9],[2,.9],[-2,-.9],[-2,.9],[0,0]];for(const [lx,lz] of pts){W.chassis.pointToWorldFrame(new CANNON.Vec3(lx,0,lz),p);const F=fieldAt(p.x,p.z);if(F&&cutCell(F,p.x,p.z))n++}}
     if(n){lostCells+=n;if(T>cropMsgT){cropMsgT=T+6;say('畑の中を走って、作物をつぶしています。弁償代がかかります。',3);addMoney(-Math.min(300,n*3),'作物の弁償代')}}}
+  if(job&&job.kind==='tow'&&inZone(VBY('tractor'),ZONES[job.to],9)){finishJob(job.pay,`作業機を${ZONES[job.to].name}まで運びました。`)}
+  {const up=new CANNON.Vec3();PLOW.body.vectorToWorldFrame(new CANNON.Vec3(0,1,0),up);if(up.y<.35&&T>(PLOW.flipT||0)){PLOW.flipT=T+6;say('作業機がたおれました。R キーで、トラクターと作業機を道にもどせます。',4)}}
   if(job&&job.kind==='drive'&&inZone(Cb,ZONES[job.to],7)){finishJob(job.pay,`コンバインを${ZONES[job.to].name}まで運びました。`)}
   // 農場の穀物倉庫
   if(inZone(Tk,ZONES.bin)){if(job&&job.kind==='grain'&&!job.state&&Tk.load<job.t){const t=Math.min(dt*1.5,job.t-Tk.load,binT);setLoad(Tk,Tk.load+t);binT-=t;if(Tk.load>=job.t-.01){job.state=1;say('積みこみが終わりました。紙の地図で、買い手までの道を確かめましょう。荷物と車で約'+totalT(Tk).toFixed(1)+'tあります。',5)}else if(msgT<=0)say('積みこみ中…',1)}}
@@ -505,7 +524,7 @@ const PAPER=(()=>{const LW=400,W=MW+LW+PAD*2,Hh=MW+PAD*2+60,c=document.createEle
 function drawPaper(){const pc=$('paper');if(pc.width!==PAPER.width){pc.width=PAPER.width;pc.height=PAPER.height}const x=pc.getContext('2d');x.drawImage(PAPER,0,0);
   // 赤ペンの書きこみ（引き受けた仕事）
   x.strokeStyle='rgba(200,40,30,.85)';x.fillStyle='rgba(200,40,30,.92)';x.lineWidth=4;x.font='bold 24px "BIZ UDPGothic",sans-serif';const circ=(wx,wz,r,t)=>{const [px,pz]=P(wx,wz);x.beginPath();x.ellipse(px,pz,r,r*.75,0,0,7);x.stroke();if(t)x.fillText(t,px+r+4,pz+8)};
-  if(job){if(job.kind==='drive'){const Z=ZONES[job.to];circ(Z.x,Z.z,26,'ここへ')}
+  if(job){if(job.kind==='drive'||job.kind==='tow'){const Z=ZONES[job.to];circ(Z.x,Z.z,26,'ここへ')}
     else if(job.kind==='grain'){circ(ZONES.bin.x,ZONES.bin.z,22,'積む');for(const B of BUYERS)circ(B.x,B.z,26,prices[B.id]?prices[B.id].toFixed(2)+'ドル':'休み')}
     else{const Z0=ZONES[job.from],Z1=ZONES[job.to];circ(Z0.x,Z0.z,24,'積む');circ(Z1.x,Z1.z,24,'届ける')}}
   if(radio.id==='closed'){const Cb=BRIDGES.find(b=>b.R.id==='C'),[px,pz]=P(Cb.mx,Cb.mz);x.lineWidth=5;x.beginPath();x.moveTo(px-20,pz-20);x.lineTo(px+20,pz+20);x.moveTo(px+20,pz-20);x.lineTo(px-20,pz+20);x.stroke();x.fillText('きょう通行止め',px-90,pz-28)}}
@@ -536,10 +555,11 @@ let last=performance.now(),acc=0,tn=0;function loop(now){const dt=Math.min(.1,(n
   if(mode!=='quiz'&&mode!=='board'&&mode!=='done'){drive(dt);trafficTick(dt);cattleTick(dt);acc+=dt;while(acc>1/60){world.step(1/60);acc-=1/60}}
   if(mode==='play'){T+=dt;work(dt);if((tn=(tn+1)%10)===0)treeTick(cur().chassis.position);if(T-lastSave>15){lastSave=T;save()}}
   for(const A of V){const c=A.chassis.position,q2=A.chassis.quaternion;A.g.position.set(c.x,c.y,c.z);A.g.quaternion.set(q2.x,q2.y,q2.z,q2.w);A.veh.wheelInfos.forEach((w,i)=>{A.veh.updateWheelTransform(i);const t=w.worldTransform;A.wheels[i].position.set(t.position.x,t.position.y,t.position.z);A.wheels[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w)})}
+  {const Pl=PLOW,Tr=VBY('tractor'),stop=!(cur()===Tr&&mode==='play'&&(key.KeyW||key.ArrowUp||key.KeyS||key.ArrowDown));Pl.veh.wheelInfos.forEach((w,i)=>Pl.veh.setBrake(stop&&Math.abs(vSpeed(Tr))<.8?400:0,i));const c=Pl.body.position,q2=Pl.body.quaternion;Pl.g.position.set(c.x,c.y,c.z);Pl.g.quaternion.set(q2.x,q2.y,q2.z,q2.w);Pl.tires.forEach((t,i)=>{Pl.veh.updateWheelTransform(i);const w=Pl.veh.wheelInfos[i].worldTransform;t.position.set(w.position.x,w.position.y,w.position.z);t.quaternion.set(w.quaternion.x,w.quaternion.y,w.quaternion.z,w.quaternion.w)})}
   cargoTick();for(const r of ROTORS)r.rotation.x+=dt*.9;
   for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i];d.t-=dt;d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(d.t<0){world.removeBody(d.b);scene.remove(d.m);DEBRIS.splice(i,1)}}
   if(msgT>0)msgT-=dt;if(!window.CAMFREE)camTick(dt);if(!window.NORENDER){renderer.render(scene,camera);hud()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.TT={V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},FIELDS,ROADS,BRIDGES,BUYERS,ZONES,H,road,surf,vSpeed,get q(){return q},answerOK(){if(q)answer(q.ch.indexOf(q.Q.c[0]))},get money(){return money},get T(){return T},get day(){return day},get job(){return job},get binT(){return binT},get schoolStage(){return schoolStage},get radio(){return radio},set radioId(v){radio=RADIO.find(r=>r.id===v);setClosed(v==='closed')},
-  THREE,TRAFFIC,CANNON,world,loadCargo:(id,item,n)=>loadCargo(VBY(id),{item,n}),  takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,setLoad,totalT,camera,scene,ready:true};
+  PLOW,THREE,TRAFFIC,CANNON,world,loadCargo:(id,item,n)=>loadCargo(VBY(id),{item,n}),  takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,setLoad,totalT,camera,scene,ready:true};
 </script></body></html>
