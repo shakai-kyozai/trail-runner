@@ -6,7 +6,7 @@ export default {
  arrive:'フィヨルドの奥の村に着きました。崖ぞいの道は細く、落ちないように注意します。M キーで紙の地図を開きましょう。',
  biome:'alpine',elev:0,contour:5,seed:91,treeMul:.8,
  terrain:{base:20,amp:10,scale:.006,detail:3,rough:.5,
-  canyons:[{pts:[[-250,25],[-150,15],[-60,30],[40,15],[120,30]],depth:40,w:75}],
+  canyons:[{pts:[[-250,25],[-150,15],[-60,30],[40,15],[120,30]],depth:40,w:62}],
   peaks:[{x:-120,z:-150,h:80,r:120,sharp:1},{x:60,z:-170,h:90,r:120,sharp:1},{x:-100,z:180,h:70,r:110,sharp:1},{x:100,z:170,h:75,r:110,sharp:1},{x:220,z:0,h:60,r:90,sharp:1}],
   sea:{dir:'w',at:400,wave:0}},
  rivers:[{name:'氷河の川',pts:[[200,-60],[160,0],[130,25],[110,30]],width:8,depth:1.2,valley:4,valleyW:24}],

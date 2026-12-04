@@ -38,6 +38,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
  <button id="mBack">運転にもどる</button>
  <button class="sub" id="mMap">紙の地図を開く</button>
  <button class="sub" id="mTex"></button>
+ <button class="sub" id="mMini"></button>
  <button class="sub" id="mCam"></button>
  <button class="sub" id="mRoad">近くの道にもどる</button>
  <button class="sub" id="mList">記録してステージの一覧へ</button>
@@ -164,11 +165,35 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(B.sky);scene.fog=
 const camera=new THREE.PerspectiveCamera(34,1,1,1400);
 scene.add(new THREE.HemisphereLight(0xf6f1e4,0x8f8a70,1.05));const sun=new THREE.DirectionalLight(0xffe4bc,2.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:400});sun.shadow.bias=-.0005;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
 const hc=$('hud'),g2=hc.getContext('2d');
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();hc.width=w*devicePixelRatio;hc.height=h*devicePixelRatio}
+// ---- ミニチュア風の仕上げ：画面の上下をぼかし（ティルトシフト）、色を少しあざやかにして四すみを暗くする。Esc のメニューで切りかえ ----
+let MINI=true;try{MINI=localStorage.getItem('trail-runner-mini')!=='0'}catch(e){}
+const PPQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),PPS=new THREE.Scene(),PPC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);PPS.add(PPQ);PPQ.frustumCulled=false;
+const ppRT=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,...o});let RT0=null,RT1=null,RT2=null;
+const PPV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const BLUR=new THREE.ShaderMaterial({uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:PPV,depthTest:false,depthWrite:false,
+  fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec4 c=texture2D(t,vUv)*.2270;c+=(texture2D(t,vUv+d*1.385)+texture2D(t,vUv-d*1.385))*.3162;c+=(texture2D(t,vUv+d*3.231)+texture2D(t,vUv-d*3.231))*.0703;gl_FragColor=c;}'});
+const COMP=new THREE.ShaderMaterial({uniforms:{tS:{value:null},tB:{value:null},fy:{value:.45},band:{value:.2}},vertexShader:PPV,depthTest:false,depthWrite:false,
+  fragmentShader:`uniform sampler2D tS,tB;uniform float fy,band;varying vec2 vUv;void main(){vec3 s=texture2D(tS,vUv).rgb,b=texture2D(tB,vUv).rgb;
+   float m=smoothstep(band,band+.3,abs(vUv.y-fy));vec3 c=mix(s,b,m);
+   float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.14);c*=vec3(1.03,1.,.96);
+   vec2 q=vUv-.5;q.x*=1.3;c*=mix(.8,1.,smoothstep(.75,.3,length(q)));gl_FragColor=vec4(c,1.);
+   #include <colorspace_fragment>
+  }`});
+function ppSize(){const w=renderer.domElement.width,h=renderer.domElement.height;for(const r of [RT0,RT1,RT2])r&&r.dispose();RT0=ppRT(w,h,{samples:4});RT1=ppRT(w>>1,h>>1);RT2=ppRT(w>>1,h>>1)}
+function render(){if(!MINI){renderer.render(scene,camera);return}if(!RT0)ppSize();
+  renderer.setRenderTarget(RT0);renderer.render(scene,camera);
+  const tx=1/RT1.width,ty=1/RT1.height;PPQ.material=BLUR;
+  BLUR.uniforms.t.value=RT0.texture;BLUR.uniforms.d.value.set(tx*1.6,0);renderer.setRenderTarget(RT1);renderer.render(PPS,PPC);
+  BLUR.uniforms.t.value=RT1.texture;BLUR.uniforms.d.value.set(0,ty*1.6);renderer.setRenderTarget(RT2);renderer.render(PPS,PPC);
+  BLUR.uniforms.t.value=RT2.texture;BLUR.uniforms.d.value.set(tx*3.2,0);renderer.setRenderTarget(RT1);renderer.render(PPS,PPC);
+  BLUR.uniforms.t.value=RT1.texture;BLUR.uniforms.d.value.set(0,ty*3.2);renderer.setRenderTarget(RT2);renderer.render(PPS,PPC);
+  PPQ.material=COMP;COMP.uniforms.tS.value=RT0.texture;COMP.uniforms.tB.value=RT2.texture;renderer.setRenderTarget(null);renderer.render(PPS,PPC)}
+function setMini(on){MINI=on;try{localStorage.setItem('trail-runner-mini',on?'1':'0')}catch(e){}}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(RT0)ppSize();camera.aspect=w/h;camera.updateProjectionMatrix();hc.width=w*devicePixelRatio;hc.height=h*devicePixelRatio}
 const lam=(color,o={})=>new THREE.MeshLambertMaterial({color,flatShading:true,...o});
 function mergeG(list){const pos=[];for(const g of list){const n=g.index?g.toNonIndexed():g;pos.push(...n.attributes.position.array)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 // ---- 地面と道の質感（テクスチャ）：絵をその場で作る。Esc のメニューで切りかえ ----
-let TEXON=true;try{TEXON=localStorage.getItem('trail-runner-tex')!=='0'}catch(e){}
+let TEXON=false;try{TEXON=localStorage.getItem('trail-runner-tex')==='1'}catch(e){}
 const TEXMATS=[];/* [mesh, 色だけの材質, テクスチャの材質] */
 function makeTex(kind,seed){const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),R=rng('tx'+kind+seed),im=c.createImageData(N,N),L=new Float32Array(N*N);
   const vn=(f,o)=>{/* 値ノイズ（つながる） */const g=new Float32Array(f*f);for(let i=0;i<g.length;i++)g[i]=R();return (x,y)=>{const X=x*f/N,Y=y*f/N,x0=Math.floor(X),y0=Math.floor(Y),tx=X-x0,ty=Y-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),G=(a,b)=>g[((a%f+f)%f)*f+((b%f+f)%f)];return lerp(lerp(G(x0,y0),G(x0+1,y0),sx),lerp(G(x0,y0+1),G(x0+1,y0+1),sx),sy)-.5}};
@@ -212,7 +237,7 @@ function setTex(on){TEXON=on;try{localStorage.setItem('trail-runner-tex',on?'1':
   const soil=B.soil,pal={grass:B.grass,soil:[soil,soil.map(c=>c*.92)],mud:[soil.map(c=>c*.75)],bank:[B.grass[0].map((c,k)=>lerp(c,B.rock[k],.45))],rock:[B.rock,B.rock.map(c=>c*.92)],sand:[B.sand,B.sand.map(c=>c*.95)],snow:[[.95,.96,.98],[.9,.92,.95]],water:[soil.map(c=>c*.6)],paddy:[[.42,.58,.4],[.38,.55,.38]],sh:[B.soil.map((c,k)=>lerp(c,B.grass[0][k],.35))]};
   for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);
     for(const tri of [[a,c,b],[b,c,d]]){const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3,cz=(tri[0][2]+tri[1][2]+tri[2][2])/3;let sf=surf(cx,cz);if(ROADKIND[sf])sf='sh';const pl=pal[sf]||pal.grass,c0=pl[Math.floor(R()*pl.length)],k=.94+R()*.1;
-      const td=TIDOF[sf]??0;for(const v of tri){pos.push(...v);col.push(c0[0]*k,c0[1]*k,c0[2]*k);tid.push(td)}}}
+      const td=TIDOF[sf]??0;const cy=(tri[0][1]+tri[1][1]+tri[2][1])/3,cav=cy-(H(cx+7,cz)+H(cx-7,cz)+H(cx,cz+7)+H(cx,cz-7))/4,ao=clamp(1+cav*.035,.78,1.1);for(const v of tri){pos.push(...v);col.push(c0[0]*k*ao,c0[1]*k*ao,c0[2]*k*ao);tid.push(td)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('tid',new THREE.Float32BufferAttribute(tid,1));g.computeVertexNormals();
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m);regTex(m,{})}
 {let lo=1e9;for(let i=0;i<HG.length;i+=7)lo=Math.min(lo,HG[i]);const m=new THREE.Mesh(new THREE.BoxGeometry(MAP.size+8,30,MAP.size+8),lam(0x7b5d40));m.position.y=lo-15.6;scene.add(m)}
@@ -232,10 +257,62 @@ for(const R of ROADS){const K=ROADKIND[R.kind],pr=rprio(R),sk=p=>p.cross==='brid
 // 鉄道
 for(const RL of S.rails||[]){const P=spline(RL.pts,3,false).map(([x,z],i,a)=>({x,z,s:i*3}));for(const p of P)p.h=H(p.x,p.z);ribbon(P,0,4.2,0x9a9188,.1);ribbon(P,-.75,.14,0x5c5650,.32);ribbon(P,.75,.14,0x5c5650,.32)}
 // 水（川・海）
-const waterMat=lam(S.water||0x5fa9b4,{transparent:true,opacity:.86,side:THREE.DoubleSide});
-for(const R of RIVERS){const pos=[],idx=[];let n=0;const P=R.P;for(let i=0;i<P.length;i++){const p=P[i],q=P[Math.min(P.length-1,i+1)],a=P[Math.max(0,i-1)],dx=q.x-a.x,dz=q.z-a.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,w=R.width/2+1.6;pos.push(p.x-nx*w,p.w,p.z-nz*w,p.x+nx*w,p.w,p.z+nz*w);if(i)idx.push(n-2,n,n-1,n-1,n,n+1);n+=2}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();scene.add(new THREE.Mesh(g,waterMat))}
-if(TR.sea){const g=new THREE.PlaneGeometry(MAP.size,MAP.size,1,1).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,waterMat);m.position.y=-.25;scene.add(m)}
+/* 水：空を映す反射・日の光の照り返し・岸の白い波・流れる向きに動く水面（川） */
+/* 水の色は地域の雰囲気に合わせる：[川の浅い所, 川の深い所, 海の浅い所, 海の深い所]。S.water があればそれを混ぜる */
+const WPAL={rainforest:[0xa89458,0x5e6a3a,0x86c8b4,0x2f7a84],savanna:[0xb09c64,0x6a6c44,0x8ccab8,0x34808c],desert:[0x8aa284,0x41705f,0x92d2c2,0x2f8294],
+ alpine:[0xa6d6cf,0x4a8f98,0x6ea7a6,0x24505e],taiga:[0x86a6a2,0x34565c,0x7aa0a0,0x284a54],temperate:[0x92b8a6,0x44727a,0x8ab8b0,0x33667a],
+ mediterranean:[0x9cb8a0,0x527c70,0x92d6d2,0x2c74a0],highland:[0x9cbaa8,0x527c80,0x8ab6b0,0x35677a],outback:[0xb4946e,0x7c5c40,0x92ccc0,0x2f7c8c],
+ prairie:[0x9aa88e,0x52705e,0x8ab8ae,0x36687a],loess:[0xc2a272,0x8c6c42,0x8ab8ae,0x36687a],tropicalisland:[0x90c8b0,0x3f7f74,0x8fe2d2,0x2588aa]};
+const WP=(WPAL[S.biome]||WPAL.temperate).map(c=>{const k=new THREE.Color(c);if(S.water)k.lerp(new THREE.Color(S.water),.35);return k.lerp(new THREE.Color(B.sky),.08)});
+const skyC=new THREE.Color(B.sky);
+const waterU={uTime:{value:0},uSun:{value:new THREE.Vector3(70,70,35).normalize()},uSkyTop:{value:skyC.clone().lerp(new THREE.Color(0x7fb6e0),.55)},uSkyHor:{value:skyC.clone().lerp(new THREE.Color(0xffffff),.2)},uWind:{value:new THREE.Vector2(.8,.6)}};
+const WVS=`attribute float aDepth;attribute vec3 aFlow;attribute vec2 aDir;varying float vDepth;varying vec3 vFlow;varying vec2 vDir;varying vec3 vWP;
+#include <fog_pars_vertex>
+void main(){vec4 wp=modelMatrix*vec4(position,1.);vWP=wp.xyz;vDepth=aDepth;vFlow=aFlow;vDir=aDir;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`;
+const WFS=`uniform float uTime,uRiver;uniform vec3 uSun,uSkyTop,uSkyHor,uShallow,uDeep;uniform vec2 uWind;varying float vDepth;varying vec3 vFlow;varying vec2 vDir;varying vec3 vWP;
+#include <fog_pars_fragment>
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),u.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),u.x),u.y);}
+vec2 P(){/* 波の模様の座標。川は流れにそって流す */
+ if(uRiver>.5)return vec2(vFlow.x-uTime*1.6,vFlow.y);
+ vec2 w=normalize(uWind);return vec2(dot(vWP.xz,w)-uTime*1.1,dot(vWP.xz,vec2(-w.y,w.x)));}
+float hgt(vec2 p){return .55*ns(p*vec2(.22,.32))+.28*ns(p*vec2(.55,.7)+vec2(uTime*.2,0.))+.15*ns(p*1.3-vec2(0.,uTime*.4))+(uRiver>.5?0.:.25*sin(p.x*.45));}
+void main(){vec2 p=P();float e=.25,h0=hgt(p),gx=(hgt(p+vec2(e,0.))-h0)/e,gy=(hgt(p+vec2(0.,e))-h0)/e;
+ vec2 g;if(uRiver>.5){vec2 d=normalize(vDir),n2=vec2(-d.y,d.x);g=d*gx+n2*gy;}else{vec2 w=normalize(uWind);g=w*gx+vec2(-w.y,w.x)*gy;}
+ float amp=uRiver>.5?.3+.5*vFlow.z:.28;vec3 N=normalize(vec3(-g.x*amp,1.,-g.y*amp));
+ float dep=max(vDepth,0.);vec3 col=mix(uShallow,uDeep,smoothstep(.2,4.5,dep));
+ col*=.78+.3*max(dot(N,uSun),0.);
+ vec3 V=normalize(cameraPosition-vWP),R=reflect(-V,N);R.y=abs(R.y);
+ vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.55));float fr=(uRiver>.5?.03:.06)+(uRiver>.5?.2:.55)*pow(1.-max(dot(N,V),0.),4.);col=mix(col,sky,fr);
+ float sp=pow(max(dot(R,uSun),0.),400.);col+=vec3(1.,.95,.85)*sp*1.6;
+ float gl=step(.993,ns(vWP.xz*.9+uTime*.5))*step(.75,dot(R,uSun));col+=vec3(.9)*gl*.6;
+ /* 岸の白い波：岸に向かって動く帯 */
+ float nn=ns(vWP.xz*.35+uTime*.15);float shore=(1.-smoothstep(.0,.12+.14*nn,dep))*step(.5,fract(nn*3.+uTime*.2))*.9+(1.-smoothstep(0.,.06,dep))*.5;
+ float band=step(.62,fract(dep*1.6-uTime*.45+nn*.6))*smoothstep(.12,.3,dep)*(1.-smoothstep(.3,1.2,dep));
+ float foam=max(shore,band*.75);
+ if(uRiver>.5){float st=smoothstep(.78,.82,ns(vec2(p.x*.2,p.y*2.4)))*(.3+.7*vFlow.z);foam=max(foam,st*.7);foam=max(foam,vFlow.z*step(.6,ns(p*vec2(.6,1.6))));}
+ col=mix(col,vec3(.96,.98,1.),clamp(foam,0.,1.)*.9);
+ float a=mix(.72,.95,smoothstep(0.,2.5,dep));a=max(a,foam*.95);
+ gl_FragColor=vec4(col,a);
+#include <fog_fragment>
+}`;
+function waterMat(river){const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRiver:{value:river?1:0}}]);Object.assign(u,waterU,{uRiver:{value:river?1:0},uShallow:{value:river?WP[0]:WP[2]},uDeep:{value:river?WP[1]:WP[3]}});
+  return new THREE.ShaderMaterial({uniforms:u,vertexShader:WVS,fragmentShader:WFS,transparent:true,fog:true,depthWrite:false,side:THREE.DoubleSide})}
+const WMR=waterMat(true),WMS=waterMat(false);
+for(const R of RIVERS){if(R.dry||(R.depth??1)<.5)continue;/* かれ川は水をかかない */const pos=[],dep=[],flw=[],dir=[],idx=[],K=6,P=R.P;let n=0;
+  for(let i=0;i<P.length;i++){const p=P[i],q=P[Math.min(P.length-1,i+1)],a=P[Math.max(0,i-1)],dx=q.x-a.x,dz=q.z-a.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,w=R.width/2+1.6,
+      st=clamp((Math.abs(q.w-a.w)/(Math.hypot(q.x-a.x,q.z-a.z)||1)-.06)*3,0,1),s0=i*2;
+    for(let k=0;k<=K;k++){const t=-1+2*k/K,x=p.x+nx*w*t,z=p.z+nz*w*t;pos.push(x,p.w,z);dep.push(p.w-Hvis(x,z));flw.push(s0*.5,t*w*.5,st);dir.push(dx/L,dz/L)}
+    if(i)for(let k=0;k<K;k++){const a0=n-(K+1)+k,b0=n+k;idx.push(a0,b0,a0+1,a0+1,b0,b0+1)}n+=K+1}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aDepth',new THREE.Float32BufferAttribute(dep,1));g.setAttribute('aFlow',new THREE.Float32BufferAttribute(flw,3));g.setAttribute('aDir',new THREE.Float32BufferAttribute(dir,2));g.setIndex(idx);
+  const m=new THREE.Mesh(g,WMR);m.renderOrder=2;scene.add(m)}
+if(TR.sea){const st=4,N=Math.round(MAP.size/st)+1,pos=[],dep=[],flw=[],dir=[],idx=[];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=i*st-HALF,z=j*st-HALF;pos.push(x,-.25,z);dep.push(-.25-Hvis(x,z));flw.push(0,0,0);dir.push(1,0)}
+  for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++){const a=i*N+j;if(dep[a]<-3&&dep[a+1]<-3&&dep[a+N]<-3&&dep[a+N+1]<-3)continue;idx.push(a,a+1,a+N,a+1,a+N+1,a+N)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aDepth',new THREE.Float32BufferAttribute(dep,1));g.setAttribute('aFlow',new THREE.Float32BufferAttribute(flw,3));g.setAttribute('aDir',new THREE.Float32BufferAttribute(dir,2));g.setIndex(idx);
+  const m=new THREE.Mesh(g,WMS);m.renderOrder=2;scene.add(m)}
 // ================= 物理 =================
 const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=10;world.allowSleep=true;
 const mG=new CANNON.Material('g'),mV=new CANNON.Material('v'),mP=new CANNON.Material('p'),mC=new CANNON.Material('c');
@@ -311,7 +388,7 @@ function landmark(L){L=clearOfRoad(L);const x=L.x,z=L.z,y=L.y??H(x,z),g=new THRE
 const ANIM=[];
 // 村・町の家を自動で並べる
 const HOUSES=[];for(const p of PLACES){const R=rng('pl'+p.id),n=p.n??({town:12,village:7,farm:2,camp:3,mine:0,port:0,factory:0,market:5}[p.type]??4),style=p.style||S.style||'gable';let made=0;
-  for(let t=0;t<n*30&&made<n;t++){const a=R()*6.28,rr=8+R()*(p.r-4),x=p.x+Math.cos(a)*rr,z=p.z+Math.sin(a)*rr;if(road(x,z).d<5.5)continue;const rv=river(x,z);if(rv&&rv.d<rv.R.width/2+6)continue;if(slopeAt(x,z)>.35)continue;if(HOUSES.some(h=>Math.hypot(h.x-x,h.z-z)<10))continue;if(fieldAt(x,z))continue;if(TR.sea&&seaDist(x,z)>-8)continue;
+  for(let t=0;t<n*30&&made<n;t++){const a=R()*6.28,rr=8+R()*(p.r-4),x=p.x+Math.cos(a)*rr,z=p.z+Math.sin(a)*rr;if(road(x,z).d<5.5)continue;if(TR.sea&&H(x,z)<.6)continue;const rv=river(x,z);if(rv&&rv.d<rv.R.width/2+6)continue;if(slopeAt(x,z)>.35)continue;if(HOUSES.some(h=>Math.hypot(h.x-x,h.z-z)<10))continue;if(fieldAt(x,z))continue;if(TR.sea&&seaDist(x,z)>-8)continue;
     const rot=-p.ang+(R()<.5?0:Math.PI/2);const obj=STYLE[style](R);obj.position.set(x,0,z);const bb=bbOf(obj),sz=bb.getSize(new THREE.Vector3());place(obj,x,z,rot,sz.x/2*.9,sz.y/2,sz.z/2*.9);HOUSES.push({x,z});BLD.push({x,z,t:'house'});made++}
   for(const L of p.landmarks||[])landmark({...L,x:p.x+(L.dx||0),z:p.z+(L.dz||0)})}
 for(const L of S.landmarks||[])landmark(L);
@@ -344,7 +421,7 @@ const TREEK={conifer:{t:[.25,.35,2],c:()=>mergeG([new THREE.ConeGeometry(2.4,4.5
 const TREES=[];{const R=rng('t'+SID),kinds=Object.entries(B.trees),tot=kinds.reduce((a,[,w])=>a+w,0),N=Math.round(2600*B.density*(S.treeMul??1));
   const pick=()=>{let r=R()*tot;for(const [k,w] of kinds){if((r-=w)<0)return k}return kinds[0][0]};
   for(let i=0;i<N*4&&TREES.length<N;i++){const x=(R()*2-1)*(HALF-6),z=(R()*2-1)*(HALF-6);const g=fbm(x*.012+9,z*.012-3);if(g<(S.treeThreshold??-.15))continue;const rd=road(x,z);if(rd.d<4)continue;const rv=river(x,z);if(rv&&rv.d<rv.R.width/2+2.5)continue;if(fieldAt(x,z))continue;
-    if(PLACES.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+2))continue;if(TR.sea&&seaDist(x,z)>-6)continue;const h=H(x,z);if(B.snow&&h>B.snow+6)continue;if(slopeAt(x,z)>1.1)continue;TREES.push({x,z,k:pick(),y:h,s:.8+R()*.55,c:R()})}}
+    if(PLACES.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+2))continue;if(TR.sea&&seaDist(x,z)>-6)continue;const h=H(x,z);if(TR.sea&&h<.6)continue;if(B.snow&&h>B.snow+6)continue;if(slopeAt(x,z)>1.1)continue;TREES.push({x,z,k:pick(),y:h,s:.8+R()*.55,c:R()})}}
 for(const [k,K] of Object.entries(TREEK)){const list=TREES.filter(t=>t.k===k);if(!list.length)continue;const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(K.t[0],K.t[1],K.t[2],6).translate(0,K.t[2]/2,0),lam(k==='birch'?0xe8e4dc:0x6e4e36),list.length),cr=new THREE.InstancedMesh(K.c(),lam(0xffffff),list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
   const cols=k==='cactus'?[0x5a8a4a]:k==='conifer'&&B.snow?[0x2f5a3a,0x3a6a44,0x284e33]:B.leaf;
   list.forEach((t,i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),t.c*6.28);m.compose(new THREE.Vector3(t.x,t.y-.1,t.z),q,new THREE.Vector3(t.s,t.s*(.9+t.c*.3),t.s));tr.setMatrixAt(i,m);cr.setMatrixAt(i,m);c.setHex(cols[Math.floor(t.c*cols.length)]);if(k==='eucalyptus')c.setHex(0x8a9a7a);if(k==='olive')c.setHex(0x8a9a6a);cr.setColorAt(i,c)});
@@ -403,10 +480,10 @@ function switchV(){let best=null,bd=1e9;for(const A of V){if(A===cur())continue;
 function placeV(A,x,z,yaw){const c=A.chassis;c.position.set(x,H(x,z)+A.rMax+1.3,z);c.velocity.setZero();c.angularVelocity.setZero();c.quaternion.setFromEuler(0,yaw,0)}
 function respawn(){const c=cur().chassis.position;let best=null,bd=1e9;for(const R of ROADS)for(const p of R.P){if(p.cross)continue;const d=Math.hypot(p.x-c.x,p.z-c.z);if(d<bd){bd=d;best=p}}const R=best.r,k=R.P.indexOf(best),n=R.P[Math.min(R.P.length-1,k+1)],a=R.P[Math.max(0,k-1)];clearCargo(cur());if(job&&job.kind==='cargo')job.state=0;placeV(cur(),best.x,best.z,-Math.atan2(n.z-a.z,n.x-a.x));T+=20;say('近くの道にもどしました（20秒かかりました）。荷物を積み直す必要があります。',3)}
 const CAMN=['近い','ふつう','遠い'];
-function menuLabels(){$('mTex').textContent='地面の表示：'+(TEXON?'質感あり（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
+function menuLabels(){$('mMini').textContent='ミニチュア風の見た目：'+(MINI?'あり（切りかえる）':'なし（切りかえる）');$('mTex').textContent='地面の表示：'+(TEXON?'質感あり（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
 function openMenu(){mode='menu';for(const k in key)key[k]=0;$('mInfo').textContent=`${S.area}　${S.name}　${day}日目　お金 ${money} ドル`+(job?`　仕事中：${job.name}`:'');menuLabels();$('sMenu').hidden=false}
 function closeMenu(){$('sMenu').hidden=true;mode='play'}
-$('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mTex').onclick=()=>{setTex(!TEXON);menuLabels()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};
+$('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mTex').onclick=()=>{setTex(!TEXON);menuLabels()};$('mMini').onclick=()=>{setMini(!MINI);menuLabels()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};
 $('mRoad').onclick=()=>{closeMenu();respawn()};$('mList').onclick=()=>{save();location.href='stages.html'};
 function toggleMap(){if(mode==='map'){mode='play';$('paperWrap').hidden=true}else{mode='map';$('paperWrap').hidden=false;drawPaper()}}
 // ---- 荷物 ----
@@ -548,8 +625,8 @@ let last=performance.now(),acc=0,tn=0;function loop(now){const dt=Math.min(.1,(n
   if(mode!=='quiz'&&mode!=='board'&&mode!=='done'&&mode!=='menu'){drive(dt);trafficTick(dt);acc+=dt;while(acc>1/60){world.step(1/60);acc-=1/60}}
   if(mode==='play'){T+=dt;work(dt);if((tn=(tn+1)%10)===0)treeTick(cur().chassis.position);if(T-lastSave>15){lastSave=T;save()}}
   for(const A of V){const c=A.chassis.position,q2=A.chassis.quaternion;A.g.position.set(c.x,c.y,c.z);A.g.quaternion.set(q2.x,q2.y,q2.z,q2.w);A.veh.wheelInfos.forEach((w,i)=>{A.veh.updateWheelTransform(i);const t=w.worldTransform;A.wheels[i].position.set(t.position.x,t.position.y,t.position.z);A.wheels[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w)})}
-  cargoTick();for(const f of ANIM)f(dt);
-  if(msgT>0)msgT-=dt;if(!window.CAMFREE)camTick(dt);if(!window.NORENDER){renderer.render(scene,camera);hud()}requestAnimationFrame(loop)}
+  cargoTick();for(const f of ANIM)f(dt);waterU.uTime.value+=dt;
+  if(msgT>0)msgT-=dt;if(!window.CAMFREE)camTick(dt);if(!window.NORENDER){render();hud()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.TT={setTex,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
+window.TT={setTex,setMini,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
 </script></body></html>
