@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界の州を運ぶ ステージの一覧</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{--ink:#2b2a26;--paper:#f6f1e4;--line:#d8cfb8;--accent:#b4532a}
+html,body{margin:0;background:#e6ebe0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink)}
+header{padding:22px max(16px,env(safe-area-inset-left,0px)) 6px;max-width:1100px;margin:auto}
+h1{font-size:24px;margin:0 0 6px}
+header p{margin:0;font-size:14px;line-height:1.7}
+main{max-width:1100px;margin:auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 40px}
+h2{font-size:18px;margin:26px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+a.card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+a.card:hover{border-color:var(--accent)}
+.card b{font-size:15px}
+.card span{font-size:13px;line-height:1.6;color:#5a5546}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:#7a7360}
+.stars{color:var(--accent);letter-spacing:2px}
+.saved{color:#3a7a3a}
+</style></head><body>
+<header><h1>世界の州を運ぶ ステージの一覧</h1>
+<p>各州の6つの地域を、トラックで荷物を運びながらめぐります。地域を選ぶと、その地域の地図から始まります。「道のけわしさ」は、坂やつづら折り、川の浅瀬などの多さのめやすです。</p></header>
+<main id="list"></main>
+<script>
+/* ステージの一覧（先生が書きかえる表）
+   id：stages フォルダのファイル名（.js をのぞく）。file を書いた行は、そのファイルを開く
+   けわしさ：1〜3
+   テーマ：一覧に出る短い説明 */
+const AREAS=['アジア州','ヨーロッパ州','アフリカ州','北アメリカ州','南アメリカ州','オセアニア州'];
+const STAGES=[
+ ['アジア州','as-nepal','ネパール・ヒマラヤの谷',3,'深い谷とつり橋、山の斜面の段々畑'],
+ ['アジア州','as-bali','インドネシア・火山のふもとの棚田',2,'火山のふもとの棚田と海ぞいの村'],
+ ['アジア州','as-assam','インド・アッサムの茶畑',1,'雨の多い丘の茶畑と大きな川'],
+ ['アジア州','as-loess','中国・黄土高原',3,'雨でけずられた谷が続く黄色い台地'],
+ ['アジア州','as-arabia','サウジアラビア・砂漠の油田',2,'砂丘の中の油田とパイプライン'],
+ ['アジア州','as-malaysia','マレーシア・油やしの農園',1,'熱帯の油やし農園と工場'],
+ ['ヨーロッパ州','eu-alps','スイス・アルプスの峠道',3,'雪の峠をこえるつづら折りと山の牧場'],
+ ['ヨーロッパ州','eu-fjord','ノルウェー・フィヨルドの崖道',3,'氷河がけずった深い入り江と崖の道'],
+ ['ヨーロッパ州','eu-paris','フランス・小麦畑の丘',1,'なだらかな丘に広がる小麦畑'],
+ ['ヨーロッパ州','eu-andalusia','スペイン・オリーブの丘',2,'乾いた夏の丘のオリーブ畑と白い村'],
+ ['ヨーロッパ州','eu-rhine','ドイツ・ライン川の谷',2,'川の港とぶどう畑の斜面、製鉄所'],
+ ['ヨーロッパ州','eu-siberia','ロシア・シベリアのタイガ',2,'針葉樹の森の林業と冷たい川'],
+ ['アフリカ州','af-cocoa','コートジボワール・カカオの森',2,'熱帯の森のカカオ農家と港、村の学校づくり'],
+ ['アフリカ州','af-kenya','ケニア・大地溝帯の崖',3,'高原の茶園から崖を下ってサバナへ'],
+ ['アフリカ州','af-ethiopia','エチオピア高原のコーヒー',3,'深い谷で切りさかれた高原のコーヒー'],
+ ['アフリカ州','af-sahara','サハラ砂漠のオアシス',2,'砂丘と岩の砂漠、オアシスのなつめやし'],
+ ['アフリカ州','af-copper','ザンビア・銅山の町',2,'露天掘りの銅山と鉄道'],
+ ['アフリカ州','af-nile','エジプト・ナイル川の緑の帯',1,'砂漠の中の細長い灌漑農地'],
+ ['北アメリカ州','america','アイオワのとうもろこし農場',1,'大型機械で収穫する広い畑と穀物エレベーター','america.html'],
+ ['北アメリカ州','na-plains','グレートプレーンズの円い畑',1,'センターピボットの円い畑と小麦'],
+ ['北アメリカ州','na-rockies','カナダ・ロッキー山脈の林業',3,'急な山道で丸太を製材所へ'],
+ ['北アメリカ州','na-canyon','アリゾナの峡谷',3,'台地をけずった峡谷と崖ぞいの道'],
+ ['北アメリカ州','na-california','カリフォルニアの果樹園',2,'乾いた盆地の果樹園とぶどう畑'],
+ ['北アメリカ州','na-mexico','メキシコ高原の鉱山町',3,'サボテンの高原と山の鉱山町'],
+ ['南アメリカ州','sa-yungas','ボリビア・ユンガスの崖の道',3,'高原から谷底へ、崖をけずった細い道'],
+ ['南アメリカ州','sa-amazon','ブラジル・アマゾンの川と森',2,'熱帯林の中の川の港と浅瀬'],
+ ['南アメリカ州','sa-pampa','アルゼンチン・パンパの牧場',1,'草原の大牧場と港の穀物倉庫'],
+ ['南アメリカ州','sa-atacama','チリ・アタカマ砂漠の銅山',3,'深い露天掘りと海岸の崖を下る道'],
+ ['南アメリカ州','sa-andes','ペルー・アンデスの高地',3,'高い峠をこえる道と段々畑のじゃがいも'],
+ ['南アメリカ州','sa-cerrado','ブラジル・セラードの大豆畑',1,'台地に広がる大豆畑と赤い土'],
+ ['オセアニア州','oc-pilbara','オーストラリア・ピルバラの鉄山',2,'赤い台地の露天掘りと鉄道'],
+ ['オセアニア州','oc-outback','オーストラリア内陸の羊の牧場',1,'かれ川と風車の井戸がある大牧場'],
+ ['オセアニア州','oc-nz','ニュージーランド南島の高原牧場',3,'石の河原をわたり、山の牧場へ登る'],
+ ['オセアニア州','oc-queensland','クイーンズランドのさとうきび畑',1,'海ぞいのさとうきび畑と製糖工場'],
+ ['オセアニア州','oc-png','パプアニューギニア高地',3,'けわしい山の村とつり橋、小さな飛行場'],
+ ['オセアニア州','oc-fiji','フィジーの島',2,'火山の島のさとうきびとリゾート'],
+];
+const saved=id=>{try{return !!localStorage.getItem(id==='america'?'trail-runner-america-v2':'trail-runner-stage-'+id)}catch(e){return false}};
+const L=document.getElementById('list');
+for(const A of AREAS){const h=document.createElement('h2');h.textContent=A;L.append(h);const g=document.createElement('div');g.className='grid';L.append(g);
+ for(const [a,id,name,k,theme,file] of STAGES.filter(s=>s[0]===A)){const c=document.createElement('a');c.className='card';c.href=file||('stage.html#'+id);
+  c.innerHTML=`<b></b><span></span><div class="meta"><span class="stars"></span><span class="saved"></span></div>`;
+  c.querySelector('b').textContent=name;c.querySelector('span').textContent=theme;
+  c.querySelector('.stars').textContent='道のけわしさ '+'★'.repeat(k)+'☆'.repeat(3-k);c.querySelector('.saved').textContent=saved(id)?'続きあり':'';g.append(c)}}
+</script>
+</body></html>

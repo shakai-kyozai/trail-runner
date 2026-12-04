@@ -1,0 +1,29 @@
+// 北アメリカ州：グレートプレーンズのセンターピボットと小麦
+export default {
+ id:'na-plains',area:'北アメリカ州',name:'グレートプレーンズの円い畑',mapTitle:'グレートプレーンズの農場（架空の地図）',
+ intro:['ロッキー山脈の東に広がるグレートプレーンズは、雨が少ない乾燥した大平原です。地下水をくみ上げ、長いアームで円をえがくように水をまくセンターピボットで、小麦やとうもろこしを作っています。',
+  '平らに見える大平原も、川がけずった谷や崖があり、雨のあとは土の道がぬかるみます。'],
+ arrive:'大平原の道に着きました。M キーで紙の地図を開き、穀物エレベーターの場所をたしかめましょう。',
+ biome:'prairie',elev:700,contour:2,seed:191,
+ terrain:{base:12,amp:5,scale:.005,detail:1,rough:.2,canyons:[{pts:[[-250,-60],[-120,-30],[0,-70],[120,-40],[250,-80]],depth:16,w:60},{pts:[[60,250],[80,150],[40,60],[0,-70]],depth:10,w:40}]},
+ rivers:[{name:'谷の川',pts:[[-250,-60],[-120,-30],[0,-70],[120,-40],[250,-80]],width:9,depth:1.2,valley:0,valleyW:20}],
+ roads:[
+  {id:'A',name:'州道',kind:'asphalt',pts:[[-248,150],[0,150],[248,150]]},
+  {id:'B',name:'南北の道',kind:'gravel',pts:[[-120,150],[-120,-248]],smooth:false,bridgeLimit:12,bridgeStyle:'wood'},
+  {id:'C',name:'東の道',kind:'gravel',pts:[[150,150],[150,-248]],smooth:false},
+  {id:'D',name:'谷を下る道',kind:'dirt',pts:[[-120,-140],[-60,-140],[-10,-110],[0,-75],[20,-20],[40,40],[100,80],[150,80]],ford:'ford'}],
+ places:[
+  {id:'elev',name:'穀物エレベーター',x:0,z:170,type:'factory',n:0,landmarks:[{type:'silo',dx:-10,dz:16,n:5},{type:'tower',dx:40,dz:18}]},
+  {id:'farmw',name:'西の農場',x:-140,z:-200,type:'farm',style:'gable',n:3,landmarks:[{type:'silo',dx:-20,dz:0,n:2}]},
+  {id:'farme',name:'東の農場',x:170,z:-180,type:'farm',style:'gable',n:3},
+  {id:'town',name:'平原の町',x:-200,z:170,type:'town',style:'gable',n:10,landmarks:[{type:'church',dx:20,dz:12}]}],
+ fields:[{crop:'wheat',x0:-240,x1:-140,z0:-140,z1:-80,cell:3},{crop:'wheat',x0:-100,x1:-20,z0:40,z1:120,cell:3},{crop:'corn',x0:170,x1:240,z0:-140,z1:-80,cell:3},{crop:'wheat',x0:170,x1:240,z0:0,z1:120,cell:3}],
+ landmarks:[{type:'pivot',x:-60,z:-210,r:45},{type:'pivot',x:60,z:-200,r:45},{type:'pivot',x:-190,z:40,r:45},{type:'pivot',x:210,z:-230,r:30}],
+ items:{wheat:{name:'小麦の袋（パレット）',kg:700,size:[1.1,.8,1.1],color:0xd8c080}},
+ jobs:[
+  {name:'西の農場の小麦をエレベーターへ',from:'farmw',to:'elev',bulk:1,t:12,bulkName:'小麦',color:0xd8c080,pay:1100,text:'収穫した小麦をダンプトラックで運びます。木の橋は重さ12tまでなので、満載のときは別の道を考えます。'},
+  {name:'東の農場のとうもろこしをエレベーターへ',from:'farme',to:'elev',bulk:1,t:12,bulkName:'とうもろこし',color:0xe0b44e,pay:1100,text:'東の農場から、まっすぐな砂利道を北へ走ります。'},
+  {name:'小麦の種を西の農場へ',from:'town',to:'farmw',item:'wheat',n:6,pay:900,text:'秋にまく小麦の種を、町から西の農場へ届けます。'}],
+ traffic:[{road:'A',kind:'npctruck',v:12},{road:'A',kind:'pickup',v:12,s:300}],
+ radio:[{id:'sunny',text:'乾いた晴れの日です。風が強く吹いています。'},{id:'rain',text:'雷雨のあとで、土の道がぬかるんでいます。'},{id:'closed',text:'南北の道の木の橋は、点検のため通れません。',closed:'南北の道'}],
+ start:{x:-240,z:150,yaw:0}};

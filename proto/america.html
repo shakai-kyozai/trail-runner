@@ -29,7 +29,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
  <p>五大湖の南に広がるコーンベルトの、小さな町の運送屋として働きます。秋は収穫の季節です。町や農場をまわって、それぞれの場所の掲示板から仕事を1つ引き受け、農場・穀物エレベーター・エタノール工場・肥育場・工事現場のあいだで荷物を運びます。転がる干し草ロール、長い木材、はばの広いコンバインなど、運びにくい荷物を落とさず、壊さずに届けます。</p>
  <p>仕事を1つ終えると、次の日になります。毎朝のラジオで、その日の道路や値段のようすが分かります。紙の地図で道を読み、橋の重さ制限や通行止めをさけて走ります。</p>
  <p class="note">操作：W・S（↑↓）前進・後退　A・D（←→）ハンドル　スペース ブレーキ　M 紙の地図　Z カメラの距離　E 近くの車に乗りかえる　R 近くの道にもどる<br>この試作の町・農場・道の名前は架空です。収穫量や値段は、実際の値に近い数字にしています。</p>
- <button id="bNew">はじめから</button><button id="bCont" class="sub" hidden>続きから</button>
+ <button id="bNew">はじめから</button><button id="bCont" class="sub" hidden>続きから</button><button id="bMenu" class="sub" onclick="location.href='stages.html'">ステージの一覧</button>
 </div></section>
 <section class="scr" id="sBoard" hidden><div class="card"><h2 id="bTitle"></h2><div class="radio" id="bRadio"></div><div id="bPrice"></div><div id="bJobs"></div><button class="sub" id="bClose">閉じる</button></div></section>
 <section class="scr" id="sDone" hidden><div class="card"><h2 id="dTitle"></h2><div id="dBody"></div><button id="dNext">次の日へ</button></div></section>
@@ -218,8 +218,8 @@ const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadph
 const mG=new CANNON.Material('g'),mV=new CANNON.Material('v'),mP=new CANNON.Material('p'),mC=new CANNON.Material('c');
 world.addContactMaterial(new CANNON.ContactMaterial(mV,mG,{friction:.3,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mP,mG,{friction:.6,restitution:.05}));world.addContactMaterial(new CANNON.ContactMaterial(mP,mV,{friction:.4,restitution:.05}));
 world.addContactMaterial(new CANNON.ContactMaterial(mC,mV,{friction:CARGO.grip,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mG,{friction:.7,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mC,{friction:.6,restitution:0}));
-{const CH=64;for(let gx0=0;gx0<N1-1;gx0+=CH)for(let gz0=0;gz0<N1-1;gz0+=CH){const nx=Math.min(CH,N1-1-gx0)+1,nz=Math.min(CH,N1-1-gz0)+1,data=[];
-  for(let i=0;i<nx;i++){const row=[];for(let j=0;j<nz;j++)row.push(HG[(gx0+i)*N1+(gz0+nz-1-j)]);data.push(row)}
+{const CH=64;for(let gx0=0;gx0<N1-1;gx0+=CH)for(let gz0=0;gz0<N1-1;gz0+=CH){/* cannon-es の高さの面は正方形でないと当たり判定に穴があくので、地図の外まで広げて正方形にする */const nx=CH+1,nz=CH+1,data=[],cl=v=>Math.min(N1-1,v);
+  for(let i=0;i<nx;i++){const row=[];for(let j=0;j<nz;j++)row.push(HG[cl(gx0+i)*N1+cl(gz0+nz-1-j)]);data.push(row)}
   const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Heightfield(data,{elementSize:1}));b.position.set(gx0-HALF,0,gz0+nz-1-HALF);b.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(b)}}
 const staticBox=(x,y,z,hx,hy,hz,rot=0)=>{const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)));b.position.set(x,y,z);b.quaternion.setFromEuler(0,rot,0);b.hard=1;world.addBody(b);return b};
 const BRIDGES=[];for(const R of ROADS){if(R.bridge===undefined)continue;const pts=R.P.filter(p=>p.inR);if(pts.length<2)continue;const a=pts[0],b=pts.at(-1),len=Math.hypot(b.x-a.x,b.z-a.z)+.5,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,my=pts.reduce((s,p)=>s+p.h,0)/pts.length,ang=Math.atan2(b.z-a.z,b.x-a.x),w=R.hw*2+.6;

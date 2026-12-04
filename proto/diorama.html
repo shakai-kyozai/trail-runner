@@ -166,8 +166,8 @@ const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadph
 const mG=new CANNON.Material('g'),mT=new CANNON.Material('t'),mC=new CANNON.Material('c');
 world.addContactMaterial(new CANNON.ContactMaterial(mT,mG,{friction:.3,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mT,{friction:.6,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mG,{friction:.7,restitution:0}));
 // 地面：64×64 ます目ごとに区切る（cannon-es の Heightfield は正方形に近いほうが安全）
-{const CH=64;for(let gx0=0;gx0<N1-1;gx0+=CH)for(let gz0=0;gz0<N1-1;gz0+=CH){const nx=Math.min(CH,N1-1-gx0)+1,nz=Math.min(CH,N1-1-gz0)+1,data=[];
-  for(let i=0;i<nx;i++){const row=[];for(let j=0;j<nz;j++)row.push(HG[(gx0+i)*N1+(gz0+nz-1-j)]);data.push(row)}
+{const CH=64;for(let gx0=0;gx0<N1-1;gx0+=CH)for(let gz0=0;gz0<N1-1;gz0+=CH){/* cannon-es の高さの面は正方形でないと当たり判定に穴があくので、地図の外まで広げて正方形にする */const nx=CH+1,nz=CH+1,data=[],cl=v=>Math.min(N1-1,v);
+  for(let i=0;i<nx;i++){const row=[];for(let j=0;j<nz;j++)row.push(HG[cl(gx0+i)*N1+cl(gz0+nz-1-j)]);data.push(row)}
   const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Heightfield(data,{elementSize:MAP.phys}));b.position.set(gx0-HALF,0,gz0+nz-1-HALF);b.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(b)}}
 // 木の幹：車の近くの木だけ、ぶつかる形を置く（軽くするため）
 for(const t of TREES){const k=tkey(t.x,t.z);(TGRID.get(k)||TGRID.set(k,[]).get(k)).push(t)}
