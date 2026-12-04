@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>トレイルランナー ジオラマ試作</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{--ink:#2d3436;--sub:#5f6b6d;--card:#fffdf7;--acc:#e8742c;--edge:#e2d8c3}
+html,body{margin:0;height:100%;background:#cfe6ef;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink);overflow:hidden}
+#stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none}
+.scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(240,234,220,.55);backdrop-filter:blur(3px)}
+.card{background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:0 10px 30px rgba(80,60,30,.18);padding:1.6em 2em;max-width:52em;width:calc(100% - 4em)}
+.card h1{margin:0 0 .2em;font-size:1.7em}.card h2{margin:0 0 .6em;font-size:1.25em}.card p{line-height:1.7;margin:.4em 0}
+.routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em;margin:1em 0}
+.rt{border:2px solid var(--edge);border-radius:12px;padding:.7em .8em;background:#fff}.rt b{display:block;font-size:1.05em;margin-bottom:.3em}.rt i{display:inline-block;width:.9em;height:.9em;border-radius:3px;margin-right:.4em;vertical-align:-.1em}
+.rt ul{margin:.3em 0 0;padding-left:1.1em;font-size:.92em;line-height:1.6}
+button{font:inherit;font-weight:700;font-size:1.05em;padding:.6em 1.6em;border-radius:999px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+.q button{display:block;width:100%;text-align:left;margin:.4em 0;background:#fff;color:var(--ink);border:2px solid var(--edge);border-radius:10px;font-weight:400}
+.q button:hover{border-color:var(--acc)}.note{color:var(--sub);font-size:.9em}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas>
+<section class="scr" id="sStart"><div class="card">
+ <h1>ジオラマ試作：道を選んで運ぶ</h1>
+ <p>ギニア湾岸の農園から、港へカカオ豆を運びます。出発地から港までは、性格のちがう3本の道があります。右上の地図を見て、通る道を自分で決めます。道の外も走れますが、森や急な坂、深い川はこえられません。</p>
+ <div class="routes" id="rlist"></div>
+ <p class="note">操作：↑↓（W・S）前進・後退　←→（A・D）ハンドル　スペース ブレーキ　R 道にもどる　M 地図を大きくする</p>
+ <button id="bGo">出発する</button>
+</div></section>
+<section class="scr q" id="sQ" hidden><div class="card"><h2 id="qT"></h2><p id="qQ" style="font-weight:700"></p><div id="qC"></div><p class="note" id="qN"></p></div></section>
+<section class="scr" id="sEnd" hidden><div class="card"><h1 id="eT"></h1><div id="eB"></div><button id="bAgain">もう一度</button></div></section>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+// ================= 先生が変えられる表 =================
+// 地図：size＝一辺(m)、vis＝見た目の地面のます目(m)、phys＝ぶつかる地面のます目(m)。下の表の位置（道の点・山・場所・川）は、480m の設計図の上の座標で、size に合わせて広げる
+const MAP={size:960,vis:3,phys:1};const K=MAP.size/480;
+// 道：name＝名前、kind＝路面（asphalt 舗装・gravel 砂利・dirt 土）、hw＝道幅の半分(m)、col＝地図の色、pts＝通る点（x：東が＋、z：南が＋）、
+//  bridge＝川をわたる所（limit＝重さの制限 t、なければ制限なし）、ford＝浅瀬でわたる、info＝出発前に見せる説明
+const ROUTES=[
+ {id:'A',name:'幹線道路（大回り）',kind:'asphalt',hw:3.6,col:'#8f9aa6',pts:[[-185,175],[-120,165],[-40,150],[40,138],[110,112],[150,70],[168,30],[172,-10],[178,-60],[180,-110],[172,-165]],bridge:{limit:0},
+  info:['舗装されていて走りやすい','いちばん遠回り','町に調査ポイントが2か所']},
+ {id:'B',name:'山越えの近道',kind:'gravel',hw:2.6,col:'#c9b48a',pts:[[-185,175],[-175,120],[-150,70],[-130,30],[-115,-15],[-95,-60],[-70,-100],[-30,-130],[30,-150],[100,-165],[172,-165]],bridge:{limit:4},
+  info:['いちばん短い','急な坂と岩がある','木の橋は重さ4tまで']},
+ {id:'C',name:'浅瀬の農道',kind:'dirt',hw:2.8,col:'#c98f5b',pts:[[-185,175],[-130,140],[-80,112],[-40,85],[-5,55],[15,20],[30,-20],[60,-60],[100,-105],[140,-140],[172,-165]],ford:1,
+  info:['村を通る中くらいの道','川の浅瀬とぬかるみ','倒木と調査ポイントがある']}];
+// 川：中心の線 z＝c＋a1・sin(x/w1)＋a2・sin(x/w2)、width＝川幅(m)、deep＝深い所の深さ(m)、shallow＝浅瀬の深さ(m)
+const RIVER={c:10,a1:16,w1:55,a2:7,w2:21,width:22,deep:2.6,shallow:.5};
+// 山：x・z＝中心、r＝広がり(m)、h＝高さ(m)
+const HILLS=[{x:-80,z:-95,r:75,h:30},{x:70,z:-70,r:55,h:14},{x:-175,z:10,r:45,h:12},{x:110,z:170,r:50,h:8},{x:-20,z:185,r:60,h:7}];
+// 調査ポイント：route＝道、t＝道の始まりからの割合（0〜1）、side＝道の左右(-1・1)
+const SURVEY=[{route:'A',t:.38,side:1,place:'町の市場'},{route:'A',t:.55,side:-1,place:'町の倉庫'},{route:'C',t:.33,side:1,place:'村の集荷所'},{route:'B',t:.7,side:1,place:'峠の展望台'}];
+const BLOCKS=[{route:'C',t:.2}];
+// 場所：出発地・届け先・町・村
+const PLACES=[{id:'S',name:'カカオ農園（出発）',x:-192,z:183},{id:'D',name:'サン・ペドロ港（届け先）',x:183,z:-178},{id:'T',name:'町',x:122,z:96},{id:'V',name:'村',x:-62,z:104}];
+const REWARD={base:4000,perKg:8,survey:1500,timeBonus:{sec:360,yen:3000}};
+const QUIZ=[
+ {q:'カカオの生産量が世界でいちばん多い国はどこですか。',c:['コートジボワール','ブラジル','インドネシア','エクアドル'],p:'教科書 p.85'},
+ {q:'特定の農産物や鉱産資源の輸出にたよる経済を何といいますか。',c:['モノカルチャー経済','市場経済','計画経済','循環型経済'],p:'教科書 p.85'},
+ {q:'ギニア湾岸のように、一年中暑く雨の多い気候を何といいますか。',c:['熱帯雨林気候','サバナ気候','砂漠気候','地中海性気候'],p:'教科書 p.32'},
+ {q:'植民地時代にヨーロッパの人々が開いた、輸出用の作物をつくる大農園を何といいますか。',c:['プランテーション','オアシス','フィヨルド','ポルダー'],p:'教科書 p.85'},
+ {q:'生産者の生活を支えるため、適正な価格で取り引きするしくみを何といいますか。',c:['フェアトレード','関税','ODA','APEC'],p:'教科書 p.87'},
+ {q:'アフリカの多くの国々の国境線に直線が多いのは、なぜですか。',c:['植民地時代に、ヨーロッパの国々が緯線・経線などを使って境界を引いたから','川や山脈にそって引いたから','砂漠が広がっているから','条約で一直線と決まっているから'],p:'教科書 p.83'}];
+// 車：maxV＝いちばん速い速さ(m/秒)
+const VEH={mass:1800,len:4.6,w:2.1,wheelR:.55,engine:5200,brake:90,steer:.55,cargoN:8,cargoKg:70,maxV:9};
+// ================= ここまで =================
+for(const R of ROUTES)R.pts=R.pts.map(([x,z])=>[x*K,z*K]);for(const m of HILLS){m.x*=K;m.z*=K;m.r*=K;m.h*=Math.sqrt(K)}for(const p of PLACES){p.x*=K;p.z*=K}Object.assign(RIVER,{c:RIVER.c*K,a1:RIVER.a1*K,w1:RIVER.w1*K,a2:RIVER.a2*K,w2:RIVER.w2*K});
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function rng(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function vh(i,j){let h=(i*374761393+j*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function vn(x,z){const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return lerp(lerp(vh(i,j),vh(i+1,j),u),lerp(vh(i,j+1),vh(i+1,j+1),u),v)*2-1}
+const fbm=(x,z)=>vn(x,z)*.6+vn(x*2.1+7,z*2.1-3)*.28+vn(x*4.3-2,z*4.3+5)*.12;
+const HALF=MAP.size/2,riverZ=x=>RIVER.c+RIVER.a1*Math.sin(x/RIVER.w1)+RIVER.a2*Math.sin(x/RIVER.w2);
+const seaD=(x,z)=>(x-z)-360*K;// 北東の海（正なら海の中）
+// ---- 自然の地形 ----
+function natural(x,z){let h=2.2*fbm(x*.012,z*.012)+.6*fbm(x*.06,z*.06);
+  for(const m of HILLS){const d=Math.hypot(x-m.x,z-m.z)/m.r;h+=m.h*Math.exp(-d*d*2.2)*(1+.12*fbm(x*.05,z*.05))}
+  const dr=Math.abs(z-riverZ(x));h-=2.2*Math.exp(-Math.pow(dr/45,2));
+  const e=Math.max(Math.abs(x),Math.abs(z))-(HALF-22);if(e>0&&seaD(x,z)<-30)h+=e*1.1+e*e*.06;// 地図のはしの山
+  if(h<.6)h=.6+(h-.6)*.15;// 低い所は平らな野原にする（川岸が水より高くなるように）
+  const sd=seaD(x,z);if(sd>-25)h=lerp(h,-3.5,sm((sd+25)/30));
+  return h}
+// ---- 道：点を曲線にして2mごとに並べ、高さをなめらかにする ----
+function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;return[.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]}
+const RD=[];// 道の点 {x,z,h,s,r(道),bridge}
+for(const R of ROUTES){const P=R.pts,raw=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)],n=Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/1);for(let k=0;k<n;k++)raw.push(cr(p0,p1,p2,p3,k/n))}raw.push(P[P.length-1]);
+  const pts=[raw[0]];let acc=0;for(let i=1;i<raw.length;i++){acc+=Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]);if(acc>=2){pts.push(raw[i]);acc=0}}
+  R.P=pts.map((p,i)=>({x:p[0],z:p[1]}));let s=0;R.P.forEach((p,i)=>{if(i)s+=Math.hypot(p.x-R.P[i-1].x,p.z-R.P[i-1].z);p.s=s});R.len=s;
+  // 川をわたる所
+  R.P.forEach(p=>{p.inR=Math.abs(p.z-riverZ(p.x))<RIVER.width/2+2});
+  // 高さ：自然の地形をなめらかにする → 川をわたる所の高さを決める → 坂の急さをおさえる
+  const nh=R.P.map(p=>natural(p.x,p.z)),sg=6,out=nh.map((_,i)=>{let a=0,w=0;for(let k=-sg*2;k<=sg*2;k++){const j=clamp(i+k,0,nh.length-1),q=Math.exp(-k*k/(2*sg*sg));a+=nh[j]*q;w+=q}return a/w}),fix=R.P.map(()=>0);
+  for(let i=0;i<out.length;i++)if(R.P[i].inR){let j=i;while(j<out.length&&R.P[j].inR)j++;const bank=Math.max(out[Math.max(0,i-1)],out[Math.min(out.length-1,j)]),y=R.ford?-RIVER.shallow+.05:Math.max(bank,1)+.3;for(let k=i;k<j;k++){out[k]=y;fix[k]=1}i=j}
+  const gm=R.kind==='gravel'?.3:R.kind==='dirt'?.28:.16;for(let t=0;t<4;t++){for(let i=1;i<out.length;i++)if(!fix[i])out[i]=clamp(out[i],out[i-1]-gm,out[i-1]+gm);for(let i=out.length-2;i>=0;i--)if(!fix[i])out[i]=clamp(out[i],out[i+1]-gm,out[i+1]+gm)}
+  R.P.forEach((p,i)=>{p.h=out[i];p.r=R;RD.push(p)})}
+// 道の影響を、1mのます目に書きこむ（いちばん近い道までの距離と、その道の高さ）
+const N1=MAP.size/MAP.phys+1,DI=new Float32Array(N1*N1).fill(99),DH=new Float32Array(N1*N1),DR=new Int8Array(N1*N1).fill(-1);
+for(const R of ROUTES){const ri=ROUTES.indexOf(R);for(let i=1;i<R.P.length;i++){const a=R.P[i-1],b=R.P[i],rad=R.hw+14;
+  const x0=Math.floor((Math.min(a.x,b.x)-rad+HALF)),x1=Math.ceil((Math.max(a.x,b.x)+rad+HALF)),z0=Math.floor((Math.min(a.z,b.z)-rad+HALF)),z1=Math.ceil((Math.max(a.z,b.z)+rad+HALF));
+  const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1;
+  for(let gx=Math.max(0,x0);gx<=Math.min(N1-1,x1);gx++)for(let gz=Math.max(0,z0);gz<=Math.min(N1-1,z1);gz++){const x=gx-HALF,z=gz-HALF,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t)-R.hw,q=gx*N1+gz;
+    if(d<DI[q]){DI[q]=d;DH[q]=lerp(a.h,b.h,t);DR[q]=ri}}}}
+const road=(x,z)=>{const gx=clamp(Math.round(x+HALF),0,N1-1),gz=clamp(Math.round(z+HALF),0,N1-1),q=gx*N1+gz;return {d:DI[q],h:DH[q],r:DR[q]}};
+// ---- 最終の地形の高さ ----
+const FORDX=ROUTES.filter(R=>R.ford).flatMap(R=>R.P.filter(p=>p.inR).map(p=>p.x));
+function riverBed(x,z,h){const dr=Math.abs(z-riverZ(x)),w=RIVER.width/2;if(dr>w+4)return h;const fordNear=FORDX.some(fx=>Math.abs(fx-x)<14);
+  const deep=fordNear?RIVER.shallow:RIVER.deep,bed=-deep-.3*Math.cos(Math.min(1,dr/w)*Math.PI/2);return dr<w?Math.min(h,bed):lerp(Math.min(h,bed),h,sm((dr-w)/4))}
+function Hraw(x,z){let h=natural(x,z);h=riverBed(x,z,h);const r=road(x,z);if(r.r>=0&&r.d<14){const R=ROUTES[r.r];const onBridge=R.bridge&&Math.abs(z-riverZ(x))<RIVER.width/2;const bw=clamp(3+Math.abs(h-r.h)*1.6,3,14);/* 高さの差が大きいほど、なだらかな土手にする */if(!onBridge&&r.d<bw){const w=1-sm(r.d/bw);h=lerp(h,r.h,w)}}return h}
+// 地面の高さの表（1mごと）を先に作る
+const HG=new Float32Array(N1*N1);for(let gx=0;gx<N1;gx++)for(let gz=0;gz<N1;gz++)HG[gx*N1+gz]=Hraw(gx-HALF,gz-HALF);
+function H(x,z){const fx=clamp(x+HALF,0,N1-1.001),fz=clamp(z+HALF,0,N1-1.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return lerp(lerp(HG[i*N1+j],HG[(i+1)*N1+j],u),lerp(HG[i*N1+j+1],HG[(i+1)*N1+j+1],u),v)}
+function surf(x,z){const r=road(x,z);if(r.r>=0&&r.d<0)return ROUTES[r.r].kind;const dr=Math.abs(z-riverZ(x));if(dr<RIVER.width/2&&H(x,z)<-.1)return 'water';if(seaD(x,z)>-8)return 'sand';
+  if(dr<RIVER.width/2+16&&fbm(x*.08,z*.08)>.05)return 'mud';const sl=Math.abs(H(x+1,z)-H(x-1,z))/2+Math.abs(H(x,z+1)-H(x,z-1))/2;return sl>.55?'rock':'grass'}
+const SURF={asphalt:1.15,gravel:.95,dirt:.9,grass:.8,mud:.45,rock:.85,sand:.6,water:.5};
+// 路面ごとの出せる速さ（1＝いちばん速い）
+const SURFV={asphalt:1,gravel:.8,dirt:.75,grass:.55,mud:.3,rock:.4,sand:.5,water:.3};let curSurf='asphalt';
+// ================= 3D =================
+const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe4ebe2);scene.fog=new THREE.Fog(0xe4ebe2,240,620);
+const camera=new THREE.PerspectiveCamera(34,1,1,1200);
+scene.add(new THREE.HemisphereLight(0xf4f0e4,0x9a8f6a,1.05));const sun=new THREE.DirectionalLight(0xffe7c4,2.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:300});sun.shadow.bias=-.0005;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();hc.width=w*devicePixelRatio;hc.height=h*devicePixelRatio}
+// ---- 地面（見た目）：平らな面ごとに色をつける、ジオラマ風 ----
+// 色：彩度をおさえた明るい色（道の下の地面は、道の帯のふちに見える路肩の色）
+const SHOULDER=[[.74,.68,.47],[.7,.65,.45]];
+const COL={grass:[[.58,.72,.38],[.53,.68,.35],[.63,.75,.42],[.6,.7,.36]],rock:[[.66,.62,.55],[.6,.57,.51]],sand:[[.93,.86,.66]],mud:[[.55,.44,.3]],water:[[.5,.42,.3]],asphalt:SHOULDER,gravel:SHOULDER,dirt:SHOULDER};
+const ROADC={asphalt:0x7d8186,gravel:0xd9c9a0,dirt:0xc79a68},TRACKC={asphalt:0xf3efe2,gravel:0xb9a57c,dirt:0xa77b4e};
+{const S=MAP.vis,N=Math.round(MAP.size/S)+1,pos=[],col=[];const R=rng('ground');
+  const P=(i,j)=>{const x=i*S-HALF,z=j*S-HALF;return [x,H(x,z),z]};
+  for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);
+    for(const tri of [[a,c,b],[b,c,d]]){const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3,cz=(tri[0][2]+tri[1][2]+tri[2][2])/3,sf=surf(cx,cz),pal=COL[sf],c0=pal[Math.floor(R()*pal.length)],k=.94+R()*.1,hk=clamp(1+(tri[0][1]+tri[1][1]+tri[2][1])/3*.008,.85,1.15);
+      for(const v of tri){pos.push(...v);col.push(c0[0]*k*hk,c0[1]*k*hk,c0[2]*k*hk)}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m)}
+// 見た目の地面（3mの三角形）の上の高さ
+function Hvis(x,z){const S=MAP.vis,fx=clamp((x+HALF)/S,0,MAP.size/S-.001),fz=clamp((z+HALF)/S,0,MAP.size/S-.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>H(a*S-HALF,b*S-HALF);
+  const a=g(i,j),b=g(i+1,j),c=g(i,j+1),d=g(i+1,j+1);return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
+// 道の帯：地面の三角形とは別に、なめらかな帯で道をかく。砂利・土の道にはわだち、舗装には中央線
+{function ribbon(R,off,w,color,dy,dash){const pos=[],idx=[],K2=Math.max(1,Math.ceil(w/1.5));let n=0,run=0;const P=R.P;
+  for(let i=0;i<P.length;i++){const p=P[i],q=P[Math.min(P.length-1,i+1)],o=P[Math.max(0,i-1)],dx=q.x-o.x,dz=q.z-o.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;
+    const skip=(R.bridge&&p.inR)||(dash&&Math.floor(p.s/4)%2);if(skip){run=0;continue}
+    for(let k=0;k<=K2;k++){const t=off-w/2+w*k/K2,x=p.x+nx*t,z=p.z+nz*t;pos.push(x,Math.max(Hvis(x,z),Hvis(x+.7,z),Hvis(x-.7,z),Hvis(x,z+.7),Hvis(x,z-.7))+dy,z)}
+    if(run)for(let k=0;k<K2;k++){const a=n-(K2+1)+k,b=n+k;idx.push(a,b,a+1,a+1,b,b+1)}n+=K2+1;run=1}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2-dy*20,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m)}
+ for(const R of ROUTES){ribbon(R,0,R.hw*2,ROADC[R.kind],.08);if(R.kind==='asphalt')ribbon(R,0,.18,TRACKC.asphalt,.11,1);else for(const sd of [-1,1])ribbon(R,sd*.95,.45,TRACKC[R.kind],.11)}}
+// 台座（ジオラマの土台）
+{const g=new THREE.BoxGeometry(MAP.size+8,16,MAP.size+8);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x8b6b4a}));m.position.y=-12.2;scene.add(m)}
+// 水：川と海
+const waterMat=new THREE.MeshLambertMaterial({color:0x62b4b9,transparent:true,opacity:.82,flatShading:true,side:THREE.DoubleSide});
+{const pos=[],idx=[];let n=0;for(let x=-HALF;x<=HALF;x+=4){const z=riverZ(x);for(const s of [-1,1]){pos.push(x,-.25+.05*Math.sin(x*.3+s),z+s*(RIVER.width/2+3))}if(x>-HALF){idx.push(n-2,n,n-1,n-1,n,n+1)}n+=2}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();scene.add(new THREE.Mesh(g,waterMat))}
+{const g=new THREE.PlaneGeometry(MAP.size,MAP.size,40,40);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,waterMat);m.position.y=-.3;m.userData.sea=1;scene.add(m);const P=g.attributes.position;for(let i=0;i<P.count;i++){if(seaD(P.getX(i),P.getZ(i))<-40)P.setY(i,-9)}g.computeVertexNormals()}
+// ---- 木：丸いかたまりの木（見た目）と、車の近くだけぶつかる形 ----
+const TREES=[];{const R=rng('trees');for(let i=0;i<9000&&TREES.length<2400;i++){const x=(R()*2-1)*(HALF-8),z=(R()*2-1)*(HALF-8);const f=fbm(x*.018+4,z*.018-7);if(f<.05)continue;const r=road(x,z);if(r.r>=0&&r.d<6)continue;
+  if(Math.abs(z-riverZ(x))<RIVER.width/2+5||seaD(x,z)>-12)continue;const sl=Math.abs(H(x+1,z)-H(x-1,z));if(sl>1.2)continue;if(nearPlace(x,z,26))continue;TREES.push({x,z,y:H(x,z),s:.8+R()*.6,c:R()})}}
+function nearPlace(x,z,r){return PLACES.some(p=>Math.hypot(p.x-x,p.z-z)<r)}
+{const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,2.4,6).translate(0,1.2,0),new THREE.MeshLambertMaterial({color:0x8a5a3a,flatShading:true}),TREES.length);
+ const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.9,0).translate(0,3.6,0),new THREE.MeshLambertMaterial({flatShading:true}),TREES.length);
+ const m=new THREE.Matrix4(),q=new THREE.Quaternion(),cc=[new THREE.Color(0x5b8f45),new THREE.Color(0x77a352),new THREE.Color(0x4c7c3e),new THREE.Color(0x93ab55)];
+ TREES.forEach((t,i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),t.c*6.28);m.compose(new THREE.Vector3(t.x,t.y-.1,t.z),q,new THREE.Vector3(t.s,t.s*(.9+t.c*.3),t.s));trunk.setMatrixAt(i,m);crown.setMatrixAt(i,m);crown.setColorAt(i,cc[Math.floor(t.c*4)])});
+ trunk.castShadow=crown.castShadow=true;crown.receiveShadow=true;scene.add(trunk,crown)}
+// ================= 物理 =================
+const TGRID=new Map(),tkey=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20);
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=10;
+const mG=new CANNON.Material('g'),mT=new CANNON.Material('t'),mC=new CANNON.Material('c');
+world.addContactMaterial(new CANNON.ContactMaterial(mT,mG,{friction:.3,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mT,{friction:.6,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(mC,mG,{friction:.7,restitution:0}));
+// 地面：64×64 ます目ごとに区切る（cannon-es の Heightfield は正方形に近いほうが安全）
+{const CH=64;for(let gx0=0;gx0<N1-1;gx0+=CH)for(let gz0=0;gz0<N1-1;gz0+=CH){const nx=Math.min(CH,N1-1-gx0)+1,nz=Math.min(CH,N1-1-gz0)+1,data=[];
+  for(let i=0;i<nx;i++){const row=[];for(let j=0;j<nz;j++)row.push(HG[(gx0+i)*N1+(gz0+nz-1-j)]);data.push(row)}
+  const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Heightfield(data,{elementSize:MAP.phys}));b.position.set(gx0-HALF,0,gz0+nz-1-HALF);b.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(b)}}
+// 木の幹：車の近くの木だけ、ぶつかる形を置く（軽くするため）
+for(const t of TREES){const k=tkey(t.x,t.z);(TGRID.get(k)||TGRID.set(k,[]).get(k)).push(t)}
+const TPOOL=Array.from({length:48},()=>{const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Cylinder(.35,.35,4,6));b.position.set(0,-99,0);world.addBody(b);return b});
+function treeTick(){const c=chassis.position,near=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=TGRID.get((Math.floor(c.x/20)+i)+','+(Math.floor(c.z/20)+j));if(a)near.push(...a)}
+  near.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z));TPOOL.forEach((b,i)=>{const t=near[i];if(t)b.position.set(t.x,t.y+2,t.z);else b.position.set(0,-99,0)})}
+// 橋
+const BRIDGES=[];for(const R of ROUTES){if(!R.bridge)continue;const pts=R.P.filter(p=>p.inR);if(pts.length<2)continue;const a=pts[0],b=pts[pts.length-1],len=Math.hypot(b.x-a.x,b.z-a.z)+.5,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,my=a.h,ang=Math.atan2(b.z-a.z,b.x-a.x),w=R.hw*2+(R.bridge.limit?0:1);
+  const body=new CANNON.Body({mass:0,material:mG});body.addShape(new CANNON.Box(new CANNON.Vec3(len/2,.25,w/2)));body.position.set(mx,my-.25,mz);body.quaternion.setFromEuler(0,-ang,0);world.addBody(body);
+  const g=new THREE.Group(),wood=!!R.bridge.limit,dk=new THREE.Mesh(new THREE.BoxGeometry(len,.5,w),new THREE.MeshLambertMaterial({color:wood?0xb98552:0xb7b9b6,flatShading:true}));dk.castShadow=dk.receiveShadow=true;g.add(dk);
+  for(const s of [-1,1]){const rl=new THREE.Mesh(new THREE.BoxGeometry(len,.15,.15),new THREE.MeshLambertMaterial({color:wood?0x7a5232:0xe07a3a}));rl.position.set(0,1,s*w/2);g.add(rl);for(let k=-len/2;k<=len/2;k+=3){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,1,.16),rl.material);p.position.set(k,.5,s*w/2);g.add(p)}}
+  if(wood){const leg=new THREE.MeshLambertMaterial({color:0x6b4a2e});for(let k=-len/2+3;k<len/2-2;k+=5)for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.35,4,.35),leg);p.position.set(k,-2.2,s*(w/2-.3));g.add(p)}}
+  g.position.set(mx,my-.25,mz);g.rotation.y=-ang;scene.add(g);BRIDGES.push({R,body,g,a,b,limit:R.bridge.limit,mx,mz,len,broken:0})}
+// ---- 場所（出発地・届け先・町・村） ----
+
+function house(x,z,rot,w,d,hh,wall,roof){const g=new THREE.Group(),y=H(x,z);const b=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),new THREE.MeshLambertMaterial({color:wall,flatShading:true}));b.position.y=hh/2;b.castShadow=b.receiveShadow=true;g.add(b);
+  const rf=new THREE.Mesh(new THREE.CylinderGeometry(.01,w*.75,hh*.7,4,1).rotateY(Math.PI/4).scale(1,1,d/w),new THREE.MeshLambertMaterial({color:roof,flatShading:true}));rf.position.y=hh+hh*.35;rf.castShadow=true;g.add(rf);g.position.set(x,y-.1,z);g.rotation.y=rot;scene.add(g);
+  const body=new CANNON.Body({mass:0,material:mG});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,hh/2,d/2)));body.position.set(x,y+hh/2,z);body.quaternion.setFromEuler(0,rot,0);world.addBody(body)}
+{const R=rng('houses');const walls=[0xf3e3c3,0xe9c9a8,0xf6efe3,0xdbe7d0,0xf0d3c7],roofs=[0xc4543d,0x8a5a3a,0x6f8fa6,0xb86a3c];
+ for(const p of PLACES){const n=p.id==='T'?9:p.id==='V'?5:p.id==='S'?3:0;for(let k=0;k<n;k++){for(let t=0;t<20;t++){const a=R()*6.28,r=10+R()*18,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,rr=road(x,z);if(rr.r>=0&&rr.d<3)continue;if(Math.abs(z-riverZ(x))<RIVER.width/2+4)continue;house(x,z,R()*6.28,4+R()*3,4+R()*2,3+R()*1.5,walls[Math.floor(R()*walls.length)],roofs[Math.floor(R()*roofs.length)]);break}}}
+ // 港：岸壁・クレーン・コンテナ
+ {const p=PLACES[1],y=H(p.x,p.z),g=new THREE.Group();const q=new THREE.Mesh(new THREE.BoxGeometry(26,2,12),new THREE.MeshLambertMaterial({color:0xbfbcb4}));q.position.set(10,y-.8,-8);g.add(q);
+  const cc=[0xd2553c,0x3f7fb0,0xe4b23c,0x5aa06a];for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(6,2.6,2.6),new THREE.MeshLambertMaterial({color:cc[i%4],flatShading:true}));c.position.set(2+(i%3)*6.5,y+1.3+(i>2?2.6:0),-14);c.castShadow=true;g.add(c)}
+  const cr=new THREE.MeshLambertMaterial({color:0xe8a23a});for(const [a,b,c,d,e,f] of [[18,8,-3,.8,16,.8],[18,8,-13,.8,16,.8],[18,16.4,-8,.9,.9,14],[18,16.4,-14,10,.9,.9]]){const m=new THREE.Mesh(new THREE.BoxGeometry(d,e,f),cr);m.position.set(a,y+b,c);m.castShadow=true;g.add(m)}
+  scene.add(g)}
+ // 農園：カカオの袋の山と小屋
+ {const p=PLACES[0];house(p.x-12,p.z+2,.4,6,5,3,0xf3e3c3,0x8a5a3a)}}
+// 届け先の目印
+const goal=new THREE.Mesh(new THREE.TorusGeometry(5,.35,8,40),new THREE.MeshBasicMaterial({color:0xe8742c}));goal.rotation.x=Math.PI/2;{const p=ROUTES[0].P[ROUTES[0].P.length-1];goal.position.set(p.x,p.h+.4,p.z);goal.userData.p=p}scene.add(goal);
+// ---- 岩（山越えの道に多い）----
+const ROCKS=[];{const R=rng('rocks');const B=ROUTES[1];for(let i=0;i<34;i++){const p=B.P[Math.floor((.25+R()*.6)*B.P.length)],side=R()<.5?-1:1,off=R()*(B.hw+5)*side,k=B.P.indexOf(p),q=B.P[Math.min(B.P.length-1,k+1)],ang=Math.atan2(q.z-p.z,q.x-p.x),x=p.x-Math.sin(ang)*off,z=p.z+Math.cos(ang)*off,r=Math.abs(off)<B.hw?.2+R()*.16:.5+R()*.9;/* 道の上の岩は乗りこえられる小さいもの、道の外は大きい */ROCKS.push({x,z,r})}
+ for(let i=0;i<40;i++){const x=(R()*2-1)*(HALF-20),z=(R()*2-1)*(HALF-20),rr=road(x,z);if(rr.r>=0&&rr.d<5)continue;if(Math.abs(z-riverZ(x))<RIVER.width/2+4)continue;ROCKS.push({x,z,r:.6+R()*1.2})}
+ const mat=new THREE.MeshLambertMaterial({color:0xa8a39a,flatShading:true});for(const k of ROCKS){const g=new THREE.DodecahedronGeometry(k.r,0);const m=new THREE.Mesh(g,mat);const y=H(k.x,k.z);m.position.set(k.x,y+k.r*.35,k.z);m.scale.set(1.2,.8,1);m.rotation.y=k.x;m.castShadow=m.receiveShadow=true;scene.add(m);
+  const b=new CANNON.Body({mass:0,material:mG});const sh=new CANNON.Sphere(k.r*.95);sh.collisionFilterGroup=k.r*.8<VEH.wheelR*.6?1:3;/* タイヤの6割より低い岩は乗りこえる（タイヤが乗り上げる）。高い岩はタイヤが止まる */b.addShape(sh);b.position.set(k.x,y+k.r*.35-k.r*.15,k.z);b.rock=1;world.addBody(b)}}
+// ---- 道をふさぐ倒木 ----
+const BLK=[];for(const bl of BLOCKS){const R=ROUTES.find(r=>r.id===bl.route),k=Math.floor(bl.t*R.P.length),p=R.P[k],q=R.P[k+1],ang=Math.atan2(q.z-p.z,q.x-p.x),len=R.hw*2+3,r=.6;
+  const body=new CANNON.Body({mass:0,material:mG});body.addShape(new CANNON.Cylinder(r,r,len,10));body.position.set(p.x,p.h+r*.5,p.z);body.quaternion.setFromVectors(new CANNON.Vec3(0,1,0),new CANNON.Vec3(-Math.sin(ang),0,Math.cos(ang)));world.addBody(body);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8),new THREE.MeshLambertMaterial({color:0x8a5a3a,flatShading:true}));m.position.copy(body.position);m.quaternion.copy(body.quaternion);m.castShadow=true;scene.add(m);
+  const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,0),new THREE.MeshLambertMaterial({color:0x5f9e4a,flatShading:true}));cr.position.set(p.x-Math.sin(ang)*(len/2+.5),p.h+1.2,p.z+Math.cos(ang)*(len/2+.5));scene.add(cr);
+  BLK.push({x:p.x,z:p.z,body,m,cr,ang,done:0})}
+// ---- 調査ポイント（看板と旗） ----
+const SV=SURVEY.map((s,i)=>{const R=ROUTES.find(r=>r.id===s.route),k=Math.floor(s.t*R.P.length),p=R.P[k],q=R.P[k+1],ang=Math.atan2(q.z-p.z,q.x-p.x),off=(R.hw+2.2)*s.side,x=p.x-Math.sin(ang)*off,z=p.z+Math.cos(ang)*off,y=H(x,z),g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,3.2,6),new THREE.MeshLambertMaterial({color:0x6b4a2e}));post.position.y=1.6;g.add(post);
+  const c=document.createElement('canvas');c.width=256;c.height=128;const x2=c.getContext('2d');x2.fillStyle='#fffaf0';x2.fillRect(0,0,256,128);x2.strokeStyle='#e8742c';x2.lineWidth=10;x2.strokeRect(5,5,246,118);x2.fillStyle='#2d3436';x2.font='bold 34px "BIZ UDPGothic",sans-serif';x2.textAlign='center';x2.fillText('調査ポイント',128,58);x2.font='bold 26px "BIZ UDPGothic",sans-serif';x2.fillText(s.place,128,100);
+  const bd=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));bd.position.y=2.6;bd.rotation.y=Math.PI/2-.5*s.side;g.add(bd);/* 看板は、道を来る車のほうに向ける */
+  const fl=new THREE.Mesh(new THREE.ConeGeometry(.5,1.2,4),new THREE.MeshLambertMaterial({color:0xe8742c}));fl.position.y=4;g.add(fl);g.position.set(x,y,z);g.rotation.y=-ang;scene.add(g);return {...s,x,z,g,fl,done:0,i}});
+// 看板（道の分かれ目）
+// ================= 車（仮の形：ジオラマに合う、丸みのあるトラック） =================
+let chassis,vehicle,truck,wheels=[],cargo=[];
+function buildTruck(x,z,yaw){chassis=new CANNON.Body({mass:VEH.mass,material:mT});chassis.addShape(new CANNON.Box(new CANNON.Vec3(VEH.len/2,.42,VEH.w/2)),new CANNON.Vec3(0,.1,0));chassis.addShape(new CANNON.Box(new CANNON.Vec3(.75,.5,VEH.w/2-.1)),new CANNON.Vec3(1.2,.95,0));
+  for(const [px,pz,hx,hz] of [[-.95,VEH.w/2,1.3,.06],[-.95,-VEH.w/2,1.3,.06],[-2.25,0,.06,VEH.w/2]])chassis.addShape(new CANNON.Box(new CANNON.Vec3(hx,.3,hz)),new CANNON.Vec3(px,.8,pz));// 荷台のあおり
+  chassis.position.set(x,H(x,z)+1.6,z);chassis.quaternion.setFromEuler(0,yaw,0);chassis.angularDamping=.2;
+  vehicle=new CANNON.RaycastVehicle({chassisBody:chassis,indexRightAxis:2,indexUpAxis:1,indexForwardAxis:0});
+  const wo={radius:VEH.wheelR,directionLocal:new CANNON.Vec3(0,-1,0),suspensionStiffness:32,suspensionRestLength:.45,frictionSlip:1.4,dampingRelaxation:2.3,dampingCompression:4.4,maxSuspensionForce:1e6,rollInfluence:.04,axleLocal:new CANNON.Vec3(0,0,1),chassisConnectionPointLocal:new CANNON.Vec3(),maxSuspensionTravel:.35,customSlidingRotationalSpeed:-30,useCustomSlidingRotationalSpeed:true};
+  for(const [px,pz] of [[1.5,-.95],[1.5,.95],[-1.5,-.95],[-1.5,.95]]){wo.chassisConnectionPointLocal=new CANNON.Vec3(px,-.15,pz);vehicle.addWheel(wo)}
+  // タイヤの丸み（岩にだけ当たる球）：タイヤより低い岩には乗り上げる
+  [[1.5,-.95],[1.5,.95],[-1.5,-.95],[-1.5,.95]].forEach(([px,pz])=>{const sh=new CANNON.Sphere(VEH.wheelR*.95);sh.collisionFilterGroup=4;sh.collisionFilterMask=2;chassis.addShape(sh,new CANNON.Vec3(px,-.6,pz))});
+  vehicle.addToWorld(world);
+  // 見た目
+  truck=new THREE.Group();const paint=new THREE.MeshLambertMaterial({color:0xe8742c,flatShading:true}),dark=new THREE.MeshLambertMaterial({color:0x3b3f44,flatShading:true}),glass=new THREE.MeshLambertMaterial({color:0xbfe3ef});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(VEH.len,.6,VEH.w),dark);body.position.y=.1;truck.add(body);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,VEH.w-.1),paint);cab.position.set(1.2,.95,0);truck.add(cab);const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.55,VEH.w-.4),glass);win.position.set(2.01,1.15,0);truck.add(win);
+  const hood=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,VEH.w-.1),paint);hood.position.set(2.0,.55,0);truck.add(hood);
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.6,.12,VEH.w),paint);bed.position.set(-.95,.46,0);truck.add(bed);for(const [px,pz,w,d] of [[-.95,VEH.w/2,2.6,.1],[-.95,-VEH.w/2,2.6,.1],[-2.25,0,.1,VEH.w]]){const s=new THREE.Mesh(new THREE.BoxGeometry(w,.5,d),paint);s.position.set(px,.75,pz);truck.add(s)}
+  truck.traverse(o=>{if(o.isMesh){o.castShadow=true}});scene.add(truck);
+  const wg=new THREE.CylinderGeometry(VEH.wheelR,VEH.wheelR,.45,12).rotateX(Math.PI/2),hub=new THREE.CylinderGeometry(.22,.22,.47,8).rotateX(Math.PI/2);
+  wheels=vehicle.wheelInfos.map(()=>{const g=new THREE.Group();const t=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:0x2b2b2b,flatShading:true}));const h=new THREE.Mesh(hub,new THREE.MeshLambertMaterial({color:0xf1e6c8}));g.add(t,h);t.castShadow=true;scene.add(g);return g});
+  // 荷物（カカオ豆の袋）
+  const bag=new THREE.MeshLambertMaterial({color:0xc9a777,flatShading:true});cargo=[];for(let i=0;i<VEH.cargoN;i++){const lx=-1.7+(i%4)*.55,lz=i<4?-.45:.45;const b=new CANNON.Body({mass:VEH.cargoKg,material:mC});b.addShape(new CANNON.Box(new CANNON.Vec3(.25,.2,.38)));
+    const w=new CANNON.Vec3();chassis.pointToWorldFrame(new CANNON.Vec3(lx,.75,lz),w);b.position.copy(w);b.quaternion.copy(chassis.quaternion);world.addBody(b);const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.76),bag);m.castShadow=true;scene.add(m);cargo.push({b,m,lost:0})}}
+// ================= 遊びの進み方 =================
+let mode='start',T=0,money=0,svOk=0,wait=0,q=null,lastSafe=null;const key={};
+addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='KeyR'&&mode==='play')respawn();if(e.code==='KeyM')bigMap=!bigMap;if(q&&/Digit[1-4]/.test(e.code))answer(+e.code.slice(5)-1)});addEventListener('keyup',e=>{key[e.code]=0});
+let bigMap=false;
+$('rlist').innerHTML=ROUTES.map(R=>`<div class="rt"><b><i style="background:${R.col}"></i>${R.name}</b>約${Math.round(R.len/10)*10} m<ul>${R.info.map(s=>`<li>${s}</li>`).join('')}</ul></div>`).join('');
+$('bGo').onclick=()=>{$('sStart').hidden=true;mode='play'};$('bAgain').onclick=()=>location.reload();
+function respawn(){if(!lastSafe)return;const p=lastSafe;chassis.position.set(p.x,p.h+1.6,p.z);chassis.velocity.setZero();chassis.angularVelocity.setZero();chassis.quaternion.setFromEuler(0,-p.ang,0);T+=15;say('道にもどしました（15秒かかりました）。')}
+let msg='',msgT=0;const say=(s,t=3)=>{msg=s;msgT=t};
+function ask(ev){const Q=QUIZ[Math.floor(Math.random()*QUIZ.length)],ch=[...Q.c].sort(()=>Math.random()-.5);q={ev,Q,ch};$('qT').textContent=ev.title;$('qQ').textContent=Q.q;$('qN').textContent=ev.note;
+  $('qC').innerHTML=ch.map((c,i)=>`<button data-i="${i}">${i+1}　${c}</button>`).join('');$('qC').querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));$('sQ').hidden=false;mode='quiz'}
+function answer(i){if(!q)return;const ok=q.ch[i]===q.Q.c[0],ev=q.ev,right=q.Q.c[0],pg=q.Q.p;$('sQ').hidden=true;mode='play';q=null;if(ok){ev.ok();say(ev.okText,3.5)}else{ev.ng();say(`まちがいです。正しい答えは「${right}」（${pg}）。${ev.ngText}`,5)}}
+function events(){const c=chassis.position;
+  for(const s of SV){if(s.done)continue;const d=Math.hypot(s.x-c.x,s.z-c.z);if(d<16&&d>=10&&!s.hint){s.hint=1;say(`調査ポイント「${s.place}」です。看板の近くで止まると調査できます。`,3)}if(d<10&&Math.abs(vSpeed())<1.5)ask({title:`調査ポイント：${s.place}`,note:'正しく答えると、調査費 1,500 円を受け取ります。',okText:'調査できました。調査費を受け取ります。',ngText:'この調査ポイントの調査は終わりです。',ok:()=>{s.done=1;svOk++;s.fl.visible=false},ng:()=>{s.done=1;s.fl.visible=false}})}
+  for(const b of BLK){if(b.done)continue;const d=Math.hypot(b.x-c.x,b.z-c.z);if(d<14&&!b.asked){b.asked=1;ask({title:'倒木で道がふさがれています',note:'正しく答えると、村の人たちが倒木をどかすのを手伝ってくれます。まちがえると、手伝いが来るまで30秒待ちます。',okText:'村の人たちが手伝ってくれました。先へ進めます。',ngText:'手伝いの人が集まるまで30秒待ちます。',ok:()=>clearBlk(b),ng:()=>{b.at=T+30}})}if(b.at&&T>b.at)clearBlk(b)}
+  for(const B of BRIDGES){if(B.broken||!B.limit)continue;const d=Math.hypot(B.mx-c.x,B.mz-c.z);if(d<B.len/2+18&&!B.told){B.told=1;say(`この木の橋は、重さ${B.limit}tまでです。いまの車と荷物は約${(totalMass()/1000).toFixed(1)}tです。`,4)}
+    if(d<B.len/2&&totalMass()/1000>B.limit){B.broken=1;world.removeBody(B.body);B.g.rotation.z=.3;B.g.position.y-=2.5;say('重すぎて、木の橋がこわれました！',4)}}
+  if(Math.hypot(goal.position.x-c.x,goal.position.z-c.z)<6&&mode==='play')finish()}
+function clearBlk(b){b.done=1;world.removeBody(b.body);b.m.position.y-=3;b.cr.visible=false}
+const totalMass=()=>VEH.mass+cargo.filter(k=>!k.lost).length*VEH.cargoKg;
+const vSpeed=()=>{const v=chassis.velocity,f=new CANNON.Vec3();chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);return v.dot(f)};
+function finish(){mode='end';const n=cargo.filter(k=>!k.lost).length,kg=n*VEH.cargoKg,pay=REWARD.base+kg*REWARD.perKg+svOk*REWARD.survey+(T<REWARD.timeBonus.sec?REWARD.timeBonus.yen:0);
+  $('eT').textContent='港に着きました';$('eB').innerHTML=`<p>かかった時間：${Math.floor(T/60)}分${Math.floor(T%60)}秒　届けた荷物：${n}／${cargo.length}袋（${kg} kg）　調査ポイント：${svOk}か所</p><p style="font-size:1.4em;font-weight:700">受け取ったお金：${pay.toLocaleString('ja-JP')} 円</p><p class="note">${T<REWARD.timeBonus.sec?'早く届けたので、上乗せがありました。':`${REWARD.timeBonus.sec/60}分以内に届けると、上乗せがあります。`}</p>`;$('sEnd').hidden=false}
+// ---- 運転 ----
+function drive(dt){const up=key.ArrowUp||key.KeyW,dn=key.ArrowDown||key.KeyS,lt=key.ArrowLeft||key.KeyA,rt=key.ArrowRight||key.KeyD,br=key.Space;const v=vSpeed();
+  let F=0;if(mode==='play'&&!(wait>0)){if(up)F=VEH.engine*(v<VEH.maxV*(1-.35*(1-(SURFV[curSurf]||1)))?1:0);if(dn)F=v>.5?0:-VEH.engine*.6}
+  let B=br||(dn&&v>.5)||(up&&v<-.5)?VEH.brake:0;if(Math.abs(v)>VEH.maxV*1.35)B=Math.max(B,VEH.brake*.35);/* 下り坂で速くなりすぎないよう、エンジンブレーキをかける */
+  {const c=chassis.position;curSurf=surf(c.x,c.z)}
+  for(let i=0;i<4;i++){const w=vehicle.wheelInfos[i],s=w.raycastResult.body?surf(w.raycastResult.hitPointWorld.x,w.raycastResult.hitPointWorld.z):'grass';w.frictionSlip=1.4*(SURF[s]||.8);vehicle.applyEngineForce(i>=2||s==='mud'?F*(i>=2?.6:.4):F*.4,i);vehicle.setBrake(B,i)}
+  const st=((lt?1:0)-(rt?1:0))*VEH.steer*clamp(1-Math.abs(v)/22,.35,1);steerV+=clamp(st-steerV,-dt*2.2,dt*2.2);vehicle.setSteeringValue(steerV,0);vehicle.setSteeringValue(steerV,1);
+  // 水の中では遅くなる、深い所ではエンジンが止まる
+  const c=chassis.position,hw=H(c.x,c.z);if(hw<-.4&&c.y<.9&&Math.abs(c.z-riverZ(c.x))<RIVER.width/2){chassis.velocity.x*=1-.6*dt;chassis.velocity.z*=1-.6*dt;if(hw<-1.4){wait=4;say('川が深すぎて、エンジンに水が入りました。R キーで道にもどります。',3)}}}
+let steerV=0;
+// 荷物が落ちたか
+function cargoTick(){for(const k of cargo){if(k.lost)continue;const l=new CANNON.Vec3();chassis.pointToLocalFrame(k.b.position,l);if(Math.abs(l.z)>1.4||l.x<-2.8||l.y<-1){k.lost=1;say('荷物（カカオ豆の袋）が落ちました。',2.5)}}}
+// 道にいるときの位置を覚える（R キーでもどる所）
+function safeTick(){const c=chassis.position,r=road(c.x,c.z);if(r.r>=0&&r.d<0&&Math.abs(vSpeed())<12){const R=ROUTES[r.r];let best=null,bd=1e9;for(const p of R.P){const d=Math.hypot(p.x-c.x,p.z-c.z);if(d<bd){bd=d;best=p}}if(best&&!best.inR){const k=R.P.indexOf(best),n=R.P[Math.min(R.P.length-1,k+1)];lastSafe={x:best.x,z:best.z,h:best.h,ang:Math.atan2(n.z-best.z,n.x-best.x)}}}}
+// ---- カメラ：斜め上から見下ろす ----
+const camP=new THREE.Vector3(),camL=new THREE.Vector3();let camYaw=0;
+function camTick(dt,first){const c=chassis.position,f=new CANNON.Vec3();chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const yaw=Math.atan2(f.z,f.x);let dy=yaw-camYaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;camYaw+=dy*Math.min(1,dt*1.2)*(first?99:1);
+  const dist=bigMap?90:25,hgt=bigMap?110:23,want=new THREE.Vector3(c.x-Math.cos(camYaw)*dist,c.y+hgt,c.z-Math.sin(camYaw)*dist),look=new THREE.Vector3(c.x+Math.cos(camYaw)*8,c.y,c.z+Math.sin(camYaw)*8);
+  if(first){camP.copy(want);camL.copy(look)}camP.lerp(want,Math.min(1,dt*3));camL.lerp(look,Math.min(1,dt*5));camera.position.copy(camP);camera.lookAt(camL);
+  sun.position.set(c.x+70,c.y+55,c.z+35);sun.target.position.set(c.x,c.y,c.z)}
+// ---- 画面の文字と地図 ----
+const hc=$('hud'),g=hc.getContext('2d');
+const MM=(()=>{const c=document.createElement('canvas'),S=240;c.width=c.height=S;const x=c.getContext('2d'),k=S/MAP.size,P=(wx,wz)=>[(wx+HALF)*k,(wz+HALF)*k];
+  const im=x.createImageData(S,S);for(let i=0;i<S;i++)for(let j=0;j<S;j++){const wx=i/k-HALF,wz=j/k-HALF,h=H(wx,wz),o=(j*S+i)*4,sd=seaD(wx,wz),dr=Math.abs(wz-riverZ(wx));let c0=[150,196,110];if(sd>0)c0=[108,195,214];else if(dr<RIVER.width/2)c0=[108,195,214];else{const t=clamp(h/30,0,1);c0=[150+t*40,196-t*30,110+t*20]}
+    const tr=TREES.length;im.data[o]=c0[0];im.data[o+1]=c0[1];im.data[o+2]=c0[2];im.data[o+3]=255}
+  x.putImageData(im,0,0);x.fillStyle='rgba(70,120,60,.35)';for(const t of TREES){const [px,pz]=P(t.x,t.z);x.fillRect(px-1,pz-1,2,2)}
+  for(const R of ROUTES){x.strokeStyle=R.col;x.lineWidth=3.2;x.lineJoin='round';x.beginPath();R.P.forEach((p,i)=>{const [px,pz]=P(p.x,p.z);i?x.lineTo(px,pz):x.moveTo(px,pz)});x.stroke()}
+  for(const B of BRIDGES){const [px,pz]=P(B.mx,B.mz);x.fillStyle=B.limit?'#8a5a32':'#6e6e6e';x.fillRect(px-3,pz-3,6,6);if(B.limit){x.fillStyle='#2d3436';x.font='bold 10px sans-serif';x.fillText(B.limit+'t',px+5,pz+4)}}
+  for(const p of PLACES){const [px,pz]=P(p.x,p.z);x.fillStyle='#2d3436';x.font='bold 11px "BIZ UDPGothic",sans-serif';x.fillText(p.id==='S'?'出発':p.id==='D'?'港':p.name,px-10,pz-6)}
+  return {c,P,k}})();
+function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio;g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,Hh);if(mode==='start'&&!window.SHOTHUD)return;const w=W/s,h=Hh/s;
+  const panel=(x,y,ww,hh)=>{g.fillStyle='rgba(255,253,247,.92)';g.strokeStyle='#e2d8c3';g.lineWidth=2;g.beginPath();g.roundRect(x,y,ww,hh,12);g.fill();g.stroke()};
+  const tx=(t,x,y,sz,c,b,al)=>{g.font=`${b?'bold ':''}${sz}px "BIZ UDPGothic",sans-serif`;g.fillStyle=c||'#2d3436';g.textAlign=al||'left';g.fillText(t,x,y)};
+  const c=chassis.position;panel(16,16,300,104);tx('港まで（まっすぐ）',30,40,13,'#5f6b6d');tx(`${Math.round(Math.hypot(goal.position.x-c.x,goal.position.z-c.z))} m`,30,76,32,'#2d3436',1);
+  tx(`経過 ${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')}`,170,46,15,'#2d3436',1);tx(`荷物 ${cargo.filter(k=>!k.lost).length}／${cargo.length}`,170,70,15,'#2d3436',1);tx(`調査 ${svOk}／${SV.length}`,170,94,15,'#2d3436',1);
+  tx(`${Math.round(Math.abs(vSpeed())*3.6)} km/時`,30,108,14,'#5f6b6d');
+  // 地図
+  const S=bigMap?Math.min(w,h)*.8:220,mx=bigMap?(w-S)/2:w-S-16,my=bigMap?(h-S)/2:16;panel(mx-6,my-6,S+12,S+12);g.drawImage(MM.c,mx,my,S,S);const k=S/MAP.size,P=(wx,wz)=>[mx+(wx+HALF)*k,my+(wz+HALF)*k];
+  for(const sv of SV){const [px,pz]=P(sv.x,sv.z);g.fillStyle=sv.done?'#9a9a9a':'#e8742c';g.beginPath();g.arc(px,pz,bigMap?7:5,0,7);g.fill()}
+  for(const b of BLK){if(b.done)continue;const [px,pz]=P(b.x,b.z);g.strokeStyle='#d33';g.lineWidth=2.5;g.beginPath();g.moveTo(px-4,pz-4);g.lineTo(px+4,pz+4);g.moveTo(px+4,pz-4);g.lineTo(px-4,pz+4);g.stroke()}
+  {const [px,pz]=P(goal.position.x,goal.position.z);g.strokeStyle='#e8742c';g.lineWidth=3;g.beginPath();g.arc(px,pz,bigMap?10:7,0,7);g.stroke()}
+  {const [px,pz]=P(c.x,c.z),f=new CANNON.Vec3();chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const a=Math.atan2(f.z,f.x);g.save();g.translate(px,pz);g.rotate(a);g.fillStyle='#fff';g.strokeStyle='#2d3436';g.lineWidth=1.5;g.beginPath();g.moveTo(9,0);g.lineTo(-6,6);g.lineTo(-3,0);g.lineTo(-6,-6);g.closePath();g.fill();g.stroke();g.restore()}
+  tx('M：地図を大きくする',mx+S,my+S+24,12,'#5f6b6d',0,'right');
+  if(msgT>0){g.font='bold 17px "BIZ UDPGothic",sans-serif';const tw=Math.min(w-80,g.measureText(msg).width+40);panel((w-tw)/2,h-120,tw,46);tx(msg,w/2,h-90,17,'#2d3436',1,'center')}}
+// ================= ループ =================
+{const R=ROUTES[0],p=R.P[3],n=R.P[4];buildTruck(p.x,p.z,-Math.atan2(n.z-p.z,n.x-p.x));lastSafe={x:p.x,z:p.z,h:p.h,ang:Math.atan2(n.z-p.z,n.x-p.x)}}
+resize();addEventListener('resize',resize);camTick(.016,true);
+let last=performance.now(),acc=0,treeN=0;function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(mode==='play'||mode==='start'){drive(dt);acc+=dt;while(acc>1/60){world.step(1/60);acc-=1/60}if(mode==='play'){T+=dt;if(wait>0)wait-=dt;events();cargoTick();safeTick();if((treeN=(treeN+1)%10)===0)treeTick()}}
+  const c=chassis.position,q2=chassis.quaternion;truck.position.set(c.x,c.y,c.z);truck.quaternion.set(q2.x,q2.y,q2.z,q2.w);
+  for(let i=0;i<4;i++){vehicle.updateWheelTransform(i);const t=vehicle.wheelInfos[i].worldTransform;wheels[i].position.set(t.position.x,t.position.y,t.position.z);wheels[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w)}
+  for(const k of cargo){k.m.position.copy(k.b.position);k.m.quaternion.copy(k.b.quaternion)}
+  if(msgT>0)msgT-=dt;camTick(dt);if(!window.NORENDER){renderer.render(scene,camera);hud()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.TT={ROCKS,answerOK(){if(q)answer(q.ch.indexOf(q.Q.c[0]))},get q(){return q},get chassis(){return chassis},ROUTES,H,road,surf,get T(){return T},key,get mode(){return mode},set mode(v){mode=v},SV,BRIDGES,BLK,camera,renderer,scene,vSpeed,get bigMap(){return bigMap},set bigMap(v){bigMap=v},ready:true};
+</script></body></html>
