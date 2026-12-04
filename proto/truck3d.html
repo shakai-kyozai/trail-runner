@@ -68,7 +68,7 @@ body{color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;-webkit
 .bars i{height:.38em;background:rgba(255,255,255,.12);border-radius:1em;position:relative;overflow:hidden}
 .bars i b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--acc),#ffb347);border-radius:1em;transition:width .35s ease}
 .bars span{text-align:right;color:var(--ink);font-weight:700}
-.eq{display:flex;gap:.5em;margin-top:1.4em}
+.eq{display:flex;gap:.5em;margin-top:1.4em}.vnote{font-size:.92em;line-height:1.6;margin-top:1em;color:var(--dim)}
 .eq em{font-style:normal;font-size:.9em;padding:.25em .9em;border:1px solid var(--edge);border-radius:.3em;color:var(--dim)}
 .eq em.on{border-color:rgba(232,105,44,.7);color:#ffc3a3;background:var(--acc-soft)}
 /* 車庫 */
@@ -266,6 +266,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Water} from 'three/addons/objects/Water.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ===================== 先生が数を変える表 =====================
 // 道の作り：rw＝道幅(m)、wave＝曲がりの間かく(m・小さいほど急に曲がる)、side＝道の外の地形（up＝山側の急さ、down＝谷側の急さ、dmax＝谷の深さ、canyon＝両側ががけ）
@@ -395,7 +396,15 @@ const QUIZ={
 // 分かれ道のゲート：on＝1 のとき、はじめの分かれ道の左の道を「整備された近道」にし、手前で問題を出す。正しく答えるとゲートが開く
 const GATE={on:1};
 const quizList=()=>{const k=Object.keys(QUIZ).find(k=>(LV.region||'').startsWith(k));return k?QUIZ[k]:Object.values(QUIZ).flat()};
-const pickQ=()=>{const L=quizList();return L[Math.floor(Math.random()*L.length)]};
+const pickQ=()=>{const L=quizList();const U=(S&&(S.qUsed||(S.qUsed=new Set())))||new Set();let c=L.filter(q=>!U.has(q));if(!c.length){U.clear();c=L}const q=c[Math.floor(Math.random()*c.length)];U.add(q);return q};
+// 調査ポイント：n＝レベル1〜6のときの数、reward＝正しく答えたときの調査費(円)、near＝立ち寄ったとみなす距離(m)
+const SURVEY={n:[5,5,6,6,7,8],reward:1500,near:7};
+// 道をふさぐ倒木：n＝レベル1〜6のときの数、wait＝まちがえたとき、手伝いの人が集まるまで待つ秒数、r＝倒木の太さ（半径m）
+const BLOCK={n:[0,1,1,1,2,2],wait:30,r:.55};
+// 経費（届けたときに運賃から引く）：fuel＝燃料代（車と荷物の重さ1t・道のり100mあたりの円）、dent＝へこみの修理代（へこみの大きさ1.0あたりの円）
+const COST={fuel:40,dent:9000};
+// へこみ：depth＝いちばん強くぶつかったときのへこみの深さ(m)、size＝へこむ範囲の半径(m)、slow＝へこみの合計がこれをこえると、最高速度が落ちはじめる、max＝最高速度がいちばん落ちたときの割合
+const DENT={depth:.3,size:.55,slow:1.2,max:.35};
 // 修理：wrong＝まちがえたときに待つ秒数
 const REPAIR={wrong:8};
 const WINCH={reach:26,speed:.7,force:60000};
@@ -407,13 +416,13 @@ const MONEY={start:0,key:'truckSave1',freeAll:true};
 const REWARD={base:[3000,4000,5000,6500,8000,10000],perKg:{'食':6,'燃':4,'資':3},all:.2,first:5000};
 // 産物：name＝産物の名前、ids＝荷台に積む3Dデータ（下の荷物の表の id）、label＝荷物の名前、perKg＝届けた荷物1kgあたりの運賃(円・ゲームの中の値段)
 const PRODUCTS={
- palm:{name:'パーム油',ids:['drum_r','drum_b'],label:'パーム油のドラム缶',perKg:5},
- oil:{name:'原油',ids:['drum_r','drum_b'],label:'原油のドラム缶',perKg:5},
- cacao:{name:'カカオ豆',ids:['rice'],label:'カカオ豆の袋',perKg:8},
- wheat:{name:'小麦',ids:['rice'],label:'小麦の袋',perKg:4},
- soy:{name:'大豆',ids:['rice'],label:'大豆の袋',perKg:5},
- ore:{name:'鉄鉱石',ids:['cement'],label:'鉄鉱石の袋',perKg:3},
- wood:{name:'材木',ids:['planks','poles'],label:'材木',perKg:3}};
+ palm:{name:'パーム油',ids:['drum_r','drum_b','p_drum','cont'],label:'パーム油のドラム缶',perKg:5},
+ oil:{name:'原油',ids:['drum_r','drum_b','p_drum'],label:'原油のドラム缶',perKg:5},
+ cacao:{name:'カカオ豆',ids:['rice','p_sack','cont'],label:'カカオ豆の袋',perKg:8},
+ wheat:{name:'小麦',ids:['rice','p_sack','bag'],label:'小麦の袋',perKg:4},
+ soy:{name:'大豆',ids:['rice','p_sack','bag','cont'],label:'大豆の袋',perKg:5},
+ ore:{name:'鉄鉱石',ids:['cement','p_cement','bag'],label:'鉄鉱石の袋',perKg:3},
+ wood:{name:'材木',ids:['planks','poles','b_planks'],label:'材木',perKg:3}};
 // 改造：name＝名前、desc＝説明、eff＝変わるもの、cost＝レベル1・2・3にする費用、val＝レベル0〜3のときの値（エンジンの力の倍率など）、need＝この装備がある車だけ
 const UPGRADES={
  engine:{name:'エンジン',desc:'エンジンの力が強くなります。急な坂やぬかるみで進みやすくなります。',eff:'エンジンの力',cost:[6000,12000,20000],val:[1,1.1,1.2,1.32]},
@@ -475,6 +484,16 @@ const CARGO_ITEMS=[
  {file:'veh/cargo/mat.glb',id:'planks',name:'板の束',k:'資',size:2.0,kg:120},{file:'veh/cargo/mat.glb',id:'poles',name:'丸太の束',k:'資',size:2.0,kg:110},
  {file:'veh/cargo/mat.glb',id:'cement',name:'セメント袋',k:'資',size:.9,kg:100,stack:1},{file:'veh/cargo/mat.glb',id:'pipes',name:'鉄パイプの束',k:'資',size:2.0,kg:80},
  {file:'veh/cargo/mat.glb',id:'tarp',name:'ブルーシートと工具箱',k:'資',size:1.8,kg:35}];
+// 大きな荷物（大きな車ほど多く積める。1回で運べる量と収入が大きくなる）：base＝もとの荷物、nx・nz・ny＝並べる数（前後・左右・高さ）、kg＝1つの重さ（荷物をふくむ）、
+//  pallet＝木のパレットにのせる、bag＝フレコンバッグ（size＝1辺の長さ、kg＝重さ）、cont＝10フィートコンテナ（size＝長さ・高さ・幅、kg＝重さ）
+const BIG_ITEMS=[
+ {id:'p_sack',name:'袋をのせたパレット',base:'rice',nx:2,nz:2,ny:4,kg:1000,k:'食',pallet:1},
+ {id:'p_box',name:'段ボール箱をのせたパレット',base:'box_l',nx:2,nz:2,ny:3,kg:600,k:'食',pallet:1},
+ {id:'p_drum',name:'ドラム缶4本をのせたパレット',base:'drum_r',nx:2,nz:2,ny:1,kg:760,k:'燃',pallet:1},
+ {id:'p_cement',name:'袋をのせたパレット',base:'cement',nx:1,nz:2,ny:4,kg:1000,k:'資',pallet:1},
+ {id:'b_planks',name:'板の大きな束',base:'planks',nx:1,nz:2,ny:3,kg:900,k:'資'},
+ {id:'bag',name:'フレコンバッグ（大きな袋）',size:1.05,kg:1200,k:'資',bag:1},
+ {id:'cont',name:'10フィートコンテナ',size:[2.99,2.3,2.44],kg:8000,k:'資',cont:1}];
 // 積み方：fill＝最大積載量の何割まで積むか、max＝荷物の数の上限（多いと動きが重くなる）、gap＝荷物どうしのすき間(m)
 const LOADING={fill:.8,max:18,gap:.04};
 // 変速機（スペック表の車）：delay＝変速にかかる時間(秒)、cut＝変速のときに力が切れる時間(秒)、up＝最高回転数のこの割合で上のギアへ、down＝最大トルクの回転数のこの割合より下がると下のギアへ
@@ -488,7 +507,7 @@ for(const k in VEHICLES)prepVeh(VEHICLES[k]);
 // 木の大きさ：h＝高さ(m)の範囲
 const TREE={conifer:{h:[13,19]},broad:{h:[9,13]},snow:{h:[11,16]},bamboo:{h:[9,13]},treefern:{h:[4.5,6.5]},banana:{h:[3.5,5]},acacia:{h:[4.5,6.5]},spruce:{h:[8,12]},larch:{h:[12,17]},birch:{h:[9,13]},oilpalm:{h:[8,12]},cacao:{h:[5,7]},cerrado:{h:[4,7]},post:{h:[1.7,2.1]}};// post＝木のない所（砂漠）でウインチをかける鉄の杭
 // 近くの木だけ細かい形にする：dist＝細かい形にするきょり(m)、n＝細かい形にする木の数（種類ごと）
-const TREE_LOD={dist:40,n:14};
+const TREE_LOD={dist:40,n:10};
 // ===== 木をプログラムで作る（幹と枝は筒、葉は透ける絵の小さな板を何百枚も付ける） =====
 // type＝conifer（針葉樹）／broad（広葉樹）、crown＝枝が始まる高さ（木の高さに対する割合）、width＝枝の広がり（高さに対する割合）、
 //  droop＝枝の垂れ方、whorl＝枝の段の数、sparse＝葉の多さ（1＝ふつう、小さいほどまばら）、leaf・leaf2＝葉の色（暗い色・明るい色）、
@@ -577,25 +596,25 @@ function tgBuild(k,lod){const P=TREEGEN[k],R=rng('tg'+k+lod),hi=lod==='hi',V=THR
   for(let i=0;i<=seg;i++){const t=i/seg,y=t*top;tp.push(new V(lx*t*t+(i&&i<seg?(R()-.5)*.004:0),y,lz*t*t+(i&&i<seg?(R()-.5)*.004:0)));tr.push(P.trunk*(1.25-t*(P.type==='conifer'?1.15:.55))*(i===0?1.25:1))}
   tube(tp,tr,hi?7:4,P.birch?3:5,1);
   const axisAt=y=>{const t=clamp(y/top,0,1)*seg,i=Math.min(seg-1,Math.floor(t));return tp[i].clone().lerp(tp[i+1],t-i)};
-  if(P.type==='conifer'){const nW=Math.round(P.whorl*(hi?1:.8)),per=hi?6:5;
+  if(P.type==='conifer'){const nW=Math.round(P.whorl*(hi?1:.55)),per=hi?6:4;
     for(let w=0;w<nW;w++){const f=w/(nW-1),y=P.crown+(.96-P.crown)*Math.pow(f,.92),h=1-f,L0=P.width*(.14+.86*h)*(.85+R()*.3);
       const pw=per+Math.floor(R()*2.2)-1,dy=(.96-P.crown)/nW;
       for(let b=0;b<pw;b++){const az=w*2.4+b*6.2832/pw+(R()-.5)*.8,el=-P.droop*h*.8+.45*(1-h)+(R()-.5)*.22,dir=new V(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)),len=L0*(.65+R()*.6),o=axisAt(y+(R()-.5)*dy*.9);
         const at=t=>o.clone().addScaledVector(dir,len*t).add(new V(0,-P.droop*len*.35*h*t*t,0));
         if(hi)tube([at(0),at(.5),at(1)],[.0045*h+.0016,.0028*h+.001,.0007],3,8,.85);
-        const nc=hi?clamp(Math.round(len/.03*(P.sparse||1)),2,10):3;
-        for(let c=0;c<nc;c++){const t=hi?.15+.85*(c+.5)/nc:.25+.32*c,cp=at(t),tg=at(Math.min(1,t+.05)).sub(at(Math.max(0,t-.05))).normalize(),sd=perp(tg),fan=(c%2?1:-1)*(.35+R()*.35);
+        const nc=hi?clamp(Math.round(len/.03*(P.sparse||1)),2,10):2;
+        for(let c=0;c<nc;c++){const t=hi?.15+.85*(c+.5)/nc:.3+.45*c,cp=at(t),tg=at(Math.min(1,t+.05)).sub(at(Math.max(0,t-.05))).normalize(),sd=perp(tg),fan=(c%2?1:-1)*(.35+R()*.35);
           const ax2=tg.clone().applyAxisAngle(new V(0,1,0),fan).normalize(),side=perp(ax2).applyAxisAngle(ax2,(R()-.5)*.7),off=cp.clone().addScaledVector(sd,(c%2?1:-1)*len*.06*(hi?1:0));
-          const wd=hi?clamp(len*.55,.05,.2):clamp(len*.55,.06,.24),ht=wd*(hi?.7:.6),sh=.5+.5*Math.min(1,t)*(.55+.45*f);
+          const wd=hi?clamp(len*.55,.05,.2):clamp(len*.7,.07,.3),ht=wd*(hi?.7:.6),sh=.5+.5*Math.min(1,t)*(.55+.45*f);
           card(off,ax2,side,wd,ht,axisAt(cp.y),sh);card(off,ax2,new V().crossVectors(ax2,side).normalize(),wd,ht*.7,axisAt(cp.y),sh*.9)}}}
     const tt=axisAt(.985);for(let i=0;i<(hi?3:2);i++){const a=i/3*3.14;card(tt.clone().add(new V(0,.03,0)),new V(0,1,0),new V(Math.cos(a),0,Math.sin(a)),.08,.07,tt.clone().add(new V(0,-.05,0)),1)}}
   else{const ry=(1-P.crown)*.5*(P.flat||1),cy=1-ry*1.05,rx=P.width*.5,ctr=new V(0,cy,0),nL=hi?5:4,ends=[];
     for(let l=0;l<nL;l++){const az=l/nL*6.2832+R()*.7,o=axisAt(P.crown*(.85+R()*.25)),tip=new V(Math.cos(az)*rx*(.55+R()*.3),cy+ry*(R()*.7-.1),Math.sin(az)*rx*(.55+R()*.3)),mid=o.clone().lerp(tip,.5).add(new V((R()-.5)*.05,.04,(R()-.5)*.05));
       tube([o,mid,tip],[P.trunk*.6,P.trunk*.35,P.trunk*.12],hi?5:3,P.birch?3:5,.9);ends.push(mid,tip);
       if(hi)for(let s=0;s<3;s++){const a=mid.clone().lerp(tip,.3+s*.3),d=new V(R()-.5,R()*.6,R()-.5).normalize(),e=a.clone().addScaledVector(d,.12+R()*.1);tube([a,e],[P.trunk*.12,P.trunk*.04],3,6,.85);ends.push(e)}}
-    const N=Math.round((hi?110:48)*(P.sparse||1));
+    const N=Math.round((hi?110:30)*(P.sparse||1));
     for(let i=0;i<N;i++){let cp;if(i<ends.length&&hi)cp=ends[i].clone();else{const a=R()*6.2832,u=R()*2-1,r=.55+.45*Math.sqrt(R()),s=Math.sqrt(1-u*u);cp=new V(Math.cos(a)*s*rx*r,cy+u*ry*r,Math.sin(a)*s*rx*r)}
-      const ax=new V(R()-.5,(R()-.5)*.6,R()-.5).normalize(),up=perp(ax).applyAxisAngle(ax,R()*3.14),sz=(hi?.15:.2)*(P.birch?.85:1)*(.8+R()*.4),out=cp.clone().sub(ctr),sh=.5+.5*clamp(out.length()/Math.max(rx,ry),0,1)*(.7+.3*clamp((cp.y-P.crown)/(1-P.crown),0,1));
+      const ax=new V(R()-.5,(R()-.5)*.6,R()-.5).normalize(),up=perp(ax).applyAxisAngle(ax,R()*3.14),sz=(hi?.15:.24)*(P.birch?.85:1)*(.8+R()*.4),out=cp.clone().sub(ctr),sh=.5+.5*clamp(out.length()/Math.max(rx,ry),0,1)*(.7+.3*clamp((cp.y-P.crown)/(1-P.crown),0,1));
       card(cp,ax,up,sz,sz,ctr,sh);card(cp,ax,new V().crossVectors(ax,up).normalize(),sz,sz,ctr,sh*.95);if(!hi)card(cp,up,new V().crossVectors(ax,up).normalize(),sz,sz,ctr,sh)}}
   return{bark:geo(B),leaf:geo(L)}}
 // 何本もの木を一度に描く（幹と葉の2つをまとめて動かす）
@@ -764,7 +783,7 @@ function fH(f,x,z){
     if(f.t==='mud'){const k=sm((x-f.a)/2.5)*sm((f.b-x)/2.5)*sm((z-f.z0)/.8)*sm((f.z1-z)/.8);return -f.d*k}
     if(f.t==='rock'){const d=Math.hypot(x-f.x,z-f.z)/f.r;return d<1?f.h*ROCK.base*Math.pow(1-d*d,.7):0}
     if(f.t==='hole'){const d=Math.hypot(x-f.x,z-f.z)/f.r;return d<1?-f.h*bump(d):0}
-    if(f.t==='log'){const dx=Math.abs(x-f.x)/.45;return dx<1&&z>f.z0&&z<f.z1?f.h*Math.sqrt(1-dx*dx)*sm((z-f.z0)/.3)*sm((f.z1-z)/.3):0}
+    if(f.t==='log')return 0;// 倒木は地面の高さではなく、丸太の形（buildTerrain）でぶつかる
     if(f.t==='river'){const u=(x-f.a)/(f.b-f.a);const bk=Math.min(.45,Math.max(3,f.d*4.5)/(f.b-f.a));return u>0&&u<1?-f.d*sm(u/bk)*sm((1-u)/bk):0}
     return 0}
 function surfF(list,x,z,hd){for(const f of list){if(f.a>x+1)break;if(f.b<x-1)continue;
@@ -958,8 +977,20 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);w
      else{const sI=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,1,.25),new THREE.MeshLambertMaterial({color:0x6d6a63}),pts.length*2);
      pts.forEach((p,i)=>{for(const o of [-.9,.9]){const gy=H(p.x,p.z+o),hh=Math.max(.3,p.y-.6-gy);mm.compose(new THREE.Vector3(p.x,gy+hh/2,p.z+o),new THREE.Quaternion(),new THREE.Vector3(1,hh,1));sI.setMatrixAt(i*2+(o>0?1:0),mm)}});terrainGroup.add(sI)}}}
   // 倒木（3Dデータ）
-  {const logs=[...C.feats,...C.forks.flatMap(B=>B.feats)].filter(f=>f.t==='log');logs.forEach((f,i)=>{const o=propObj(ASSET.logs[i%ASSET.logs.length],Math.min(4,f.z1-f.z0+.6));if(!o)return;
-    const dm=(f.z0+f.z1)/2,x=f.x,z=fwz(f,x,dm),y=fHd(f,x,dm)-f.h*.35;o.position.set(x,y,z);o.rotation.y=(o.userData.len==='x'?Math.PI/2:0)-(f.road?f.road.headAt(x):headAt(x));terrainGroup.add(o)})}
+  // 倒木：見た目と同じ太さの丸太でぶつかる
+  const logBody=(x,z,gy,r,len,hd)=>{const b=new CANNON.Body({mass:0,material:matGround});b.addShape(new CANNON.Cylinder(r,r,len,10));b.position.set(x,gy+r*.45,z);b.quaternion.setFromVectors(new CANNON.Vec3(0,1,0),new CANNON.Vec3(-Math.sin(hd),0,Math.cos(hd)));b.log=1;world.addBody(b);return b};
+  {const logs=[...C.feats,...C.forks.flatMap(B=>B.feats)].filter(f=>f.t==='log');logs.forEach((f,i)=>{const dm=(f.z0+f.z1)/2,x=f.x,z=fwz(f,x,dm),len=Math.min(4.4,f.z1-f.z0+.6),r=f.h,gy=fHd(f,x,dm),hd=f.road?f.road.headAt(x):headAt(x);
+    logBody(x,z,gy,r,len,hd);const o=logObj(i,len,r*2);if(!o)return;o.position.set(x,gy+r*.45-r,z);o.rotation.y=(o.userData.len==='x'?Math.PI/2:0)-hd;terrainGroup.add(o)})}
+  // 道をふさぐ大きな倒木（問題に答えると、村の人たちが動かすのを手伝ってくれる）
+  C.blocks=[];{const nb=BLOCK.n[dfN-1]||0,RB=rng(seed+'block');for(let k=0;k<nb;k++)for(let t=0;t<40;t++){const x=60+RB()*(C.hut-110);
+    if(x<40||C.bridges.some(z=>x>z.a-14&&x<z.b+14)||C.feats.some(f=>x>f.a-7&&x<f.b+7)||C.narrows.some(z=>x>z.a-6&&x<z.b+6)||C.forks.some(B=>x>B.xa-26&&x<B.xb+12)||C.blocks.some(b=>Math.abs(b.x-x)<60))continue;
+    const hd=headAt(x),hw=hwAt(x),len=hw*2+3.2,r=BLOCK.r,gy=Hd(x,0),z=wz(x,0),body=logBody(x,z,gy,r,len,hd),o=logObj(k+1,len,r*2);
+    if(o){o.position.set(x,gy+r*.45-r,z);o.rotation.y=(o.userData.len==='x'?Math.PI/2:0)-hd;terrainGroup.add(o)}C.blocks.push({x,z,hd,hw,r,body,o});break}}
+  // 調査ポイント（立ち寄って止まると、その地域についての問題が出る）
+  C.survey=[];{const n=SURVEY.n[dfN-1]||0,RS=rng(seed+'survey');
+    for(let i=0;i<n;i++){let x=24+(C.hut-50)*(i+.5)/n+(RS()-.5)*10;for(let t=0;t<14;t++){if(C.bridges.some(z=>x>z.a-8&&x<z.b+8)||C.feats.some(f=>f.t==='river'&&x>f.a-6&&x<f.b+6)||C.forks.some(B=>x>B.xa-8&&x<B.xb+8)||C.blocks.some(b=>Math.abs(b.x-x)<14))x+=6;else break}
+      if(x>C.hut-14||C.survey.some(q=>Math.abs(q.x-x)<20))continue;const d=-(hwAt(x)+1.5),z=wz(x,d),y=H(x,z),g=surveySign(i+1);g.position.set(x,y,z);g.rotation.y=-headAt(x);terrainGroup.add(g);C.survey.push({x,z,i,g,done:0})}}
+
   // 届け先（山小屋・港・工場など）
   const isB=LV.destType&&LV.destType!=='hut',hut=new THREE.Group(),hx=C.hut+8,hz=wz(hx,isB?-(hwAt(hx)+1.5):-1.5),hy=H(hx,hz);const cab=(LV.destType||'hut')==='hut'?propObj(LV.snow?ASSET.cabinSnow:ASSET.cabin,8):null;
   const wall=new THREE.Mesh(new THREE.BoxGeometry(6,3,5),new THREE.MeshLambertMaterial({color:0x7a5536}));wall.position.y=1.5;
@@ -1125,7 +1156,7 @@ function buildModelCar(x){const M=V.M,s=M.s,cm=V.com||0;
   const y=H(x,0)+Math.max(...V.wheelR)+V.rest+.1-Math.min(...V.wheelAt.map(w=>w[1]));
   makeChassis(x,y,shapes);V.railShape={};V.railOff={};if(V.railIdx)for(const k in V.railIdx){V.railShape[k]=chassis.shapes[V.railIdx[k]];V.railOff[k]=chassis.shapeOffsets[V.railIdx[k]].clone()}
   const wrap=(o,off)=>{const g=new THREE.Group(),r=new THREE.Group();r.rotation.y=Math.PI/2;r.scale.setScalar(s);r.add(o);if(off)o.position.copy(off);g.add(r);return g};
-  const body=M.root.clone(true);body.traverse(o=>{if(o.isMesh){if(M.cargoNames.has(o.name))o.visible=false;o.castShadow=true}});
+  const body=M.root.clone(true);body.traverse(o=>{if(o.isMesh){if(M.cargoNames.has(o.name))o.visible=false;else{o.geometry=o.geometry.clone();o.userData.dent=1}o.castShadow=true}});// へこませるので、車ごとに形をコピーする
   const bw=wrap(body);bw.children[0].position.y=offY;bw.position.x=-cm;truckG.add(bw);
   // こわれる部品：車の中での位置（箱）と、つながっているしくみ（エンジン・タイヤ・荷台の柵・車体）を決める
   {const bAll=new THREE.Box3();const list=[];body.traverse(o=>{if(o.isMesh&&o.visible&&!M.cargoNames.has(o.name)){const bm=new THREE.Box3().setFromObject(o);if(bm.isEmpty())return;bAll.union(bm);list.push({o,bm})}});
@@ -1145,7 +1176,7 @@ function buildModelCar(x){const M=V.M,s=M.s,cm=V.com||0;
     b.mass=Math.max(15,mass);b.updateMassProperties();b.angularDamping=.3;b.position.set(x+cG.x,y+cG.y+.02,cG.z);b.items=cl.filter(it=>!it.tie);b.lost=false;world.addBody(b);boxes.push(b);
     const t=new THREE.Group();cl.forEach(it=>{const mm=it.m.clone();mm.visible=true;mm.castShadow=true;t.add(mm)});const g=wrap(t,cM.clone().negate());scene.add(g);cargoM.push(g)}
   if(V.load==='auto'&&bed){const a=m2g(new THREE.Vector3(0,bed.y,bed.z0)),b2=m2g(new THREE.Vector3(0,bed.y,bed.z1)),lx=bed.lx||[-bed.x,bed.x];
-    packCargo(x,y,{x0:Math.min(a.x,b2.x),x1:Math.max(a.x,b2.x),z0:-lx[1]*s,z1:-lx[0]*s,floor:a.y,top:Math.max(bed.rail*s+offY,a.y+.5)+.45})}
+    packCargo(x,y,{x0:Math.min(a.x,b2.x),x1:Math.max(a.x,b2.x),z0:-lx[1]*s,z1:-lx[0]*s,floor:a.y,top:Math.max(bed.rail*s+offY,a.y+.5)+.45+(V.payload>=12000?1.4:V.payload>=4000?.75:V.payload>=1200?.2:0)})}
   S0items=boxes.flatMap(b=>b.items.map(it=>({k:it.k,b})));V.cargoKg=Math.round(boxes.reduce((a,b)=>a+b.mass,0));
   truckG.userData.stackTop=V.stack?m2g(new THREE.Vector3(V.stack.x,V.stack.y,V.stack.z)):new THREE.Vector3(M.all.min.z*s+.15-cm,M.all.min.y*s+offY+.28,.45)}
 let S0items=[];
@@ -1158,21 +1189,40 @@ function itemGeo(it,rot){const key=it.file+'|'+it.id+'|'+rot;if(itemCache[key])r
   if(sz.z>sz.x)geo.rotateY(Math.PI/2);geo.computeBoundingBox();b=geo.boundingBox;sz=b.getSize(new THREE.Vector3());const k=it.size/Math.max(sz.x,sz.y,sz.z);geo.scale(k,k,k);if(rot)geo.rotateY(Math.PI/2);
   geo.computeBoundingBox();b=geo.boundingBox;const c=b.getCenter(new THREE.Vector3());geo.translate(-c.x,-c.y,-c.z);sz=b.getSize(new THREE.Vector3());geo.computeBoundingSphere();
   return itemCache[key]={geo,mat:mesh.material,L:sz.x,H:sz.y,W:sz.z}}
+// 大きな荷物の形（もとの荷物を並べてひとつにする）。maxH＝積める高さ
+const contTex=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,64);for(let i=0;i<128;i+=8){x.fillStyle='rgba(0,0,0,.22)';x.fillRect(i,0,3,64);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(i+4,0,2,64)}t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,1);return t}})();
+function bigGeo(it,rot,maxH){const key='big|'+it.id+'|'+rot+'|'+Math.round(maxH*10);if(itemCache[key]!==undefined)return itemCache[key];let out=null;
+  if(it.bag||it.cont){const [L,H,W]=it.cont?it.size:[it.size,it.size*1.05,it.size];if(H<=maxH){const geo=new THREE.BoxGeometry(L,H,W);if(rot)geo.rotateY(Math.PI/2);
+      const mat=it.cont?new THREE.MeshLambertMaterial({color:0x8e3b2c,map:contTex()}):new THREE.MeshLambertMaterial({color:0xe6e1d2});const ex=[];
+      if(it.bag)for(const s of [-1,1]){const lp=new THREE.BoxGeometry(.06,.18,.06);lp.translate(s*L*.38,H/2+.06,0);if(rot)lp.rotateY(Math.PI/2);ex.push({geo:lp,mat:new THREE.MeshLambertMaterial({color:0x2f5f9a})})}
+      out={geo,mat,extra:ex,L:rot?W:L,H,W:rot?L:W,kg:it.kg}}}
+  else{const bi=CARGO_ITEMS.find(c=>c.id===it.base),g0=bi&&itemGeo(bi,0);if(g0){const ph=it.pallet?.14:0,ny=Math.min(it.ny,Math.floor((maxH-ph)/g0.H));
+    if(ny>=1){const parts=[];for(let i=0;i<it.nx;i++)for(let j=0;j<it.nz;j++)for(let k=0;k<ny;k++){const q=g0.geo.clone();q.translate((i-(it.nx-1)/2)*g0.L*1.01,ph+g0.H*(k+.5),(j-(it.nz-1)/2)*g0.W*1.01);parts.push(q)}
+      const geo=mergeGeometries(parts.map(q=>{const r=q.index?q.toNonIndexed():q;for(const n of Object.keys(r.attributes))if(!['position','normal','uv'].includes(n))r.deleteAttribute(n);return r}));if(geo){
+      const L=g0.L*1.01*it.nx,W=g0.W*1.01*it.nz,H=ph+g0.H*ny,ex=[];geo.translate(0,-H/2,0);
+      if(it.pallet){const pg=new THREE.BoxGeometry(L+.04,ph,W+.04);pg.translate(0,-H/2+ph/2,0);ex.push({geo:pg,mat:new THREE.MeshLambertMaterial({color:0x9a7a52})})}
+      if(rot){geo.rotateY(Math.PI/2);ex.forEach(e=>e.geo.rotateY(Math.PI/2))}geo.computeBoundingSphere();
+      out={geo,mat:g0.mat,extra:ex,L:rot?W:L,H,W:rot?L:W,kg:it.kg?Math.round(it.kg*ny/it.ny):bi.kg*it.nx*it.nz*ny+(it.pallet?25:0)}}}}}
+  return itemCache[key]=out}
 // B＝車の中での荷台（x0〜x1：後ろ→前、z0〜z1：左右、floor＝床の高さ、top＝積める高さ）
-function packCargo(x,y,B){const G=PRODUCTS[LV.goods];let pool=CARGO_ITEMS.filter(it=>itemGeo(it,0));if(G){const q=pool.filter(it=>G.ids.includes(it.id));if(q.length)pool=q}if(!pool.length)return;const R=rng(seed+vehKey+'load'),cap=(V.payload||1000)*LOADING.fill,gap=LOADING.gap,kinds=[...new Set(pool.map(it=>it.k))];
+function packCargo(x,y,B){const G=PRODUCTS[LV.goods];const mh=B.top-B.floor,big=BIG_ITEMS.filter(it=>bigGeo(it,0,mh)||bigGeo(it,1,mh));
+  let pool=[...CARGO_ITEMS.filter(it=>itemGeo(it,0)),...big.map(it=>({...it,big:1}))];if(G){const q=pool.filter(it=>G.ids.includes(it.id));if(q.length)pool=q}else pool=pool.filter(it=>!it.big||['p_box','p_drum','p_cement'].includes(it.id));window.__bed={...B,mh};
+  // 大きな車（積める量4t以上）は、大きな荷物だけを積む（大きな荷物が1つも入らないときは、ふつうの荷物）
+  if((V.payload||0)>=4000&&pool.some(it=>it.big))pool=pool.filter(it=>it.big);if(!pool.length)return;const R=rng(seed+vehKey+'load'),cap=(V.payload||1000)*LOADING.fill,gap=LOADING.gap,kinds=[...new Set(pool.map(it=>it.k))];
   let mass=0,n=0,ki=Math.floor(R()*kinds.length),cx=B.x1-gap;
   // ly＝重ねる数（重ねた荷物は、ひとつの箱として動く）
-  const put=(it,rot,px,pz,ly)=>{const g=itemGeo(it,rot),h=g.H*ly;const b=new CANNON.Body({mass:it.kg*ly,material:matCargo});b.addShape(new CANNON.Box(new CANNON.Vec3(g.L/2*.97,h/2,g.W/2*.97)));
-    b.angularDamping=.3;b.position.set(x+px,y+B.floor+h/2+.03,pz);b.items=Array.from({length:ly},()=>({k:it.k,name:G?G.label:it.name,g:G?LV.goods:null}));b.lost=false;world.addBody(b);boxes.push(b);
-    const grp=new THREE.Group();for(let q=0;q<ly;q++){const m=new THREE.Mesh(g.geo,g.mat);m.castShadow=m.receiveShadow=true;m.position.y=-h/2+g.H*(q+.5);grp.add(m)}scene.add(grp);cargoM.push(grp);n++;mass+=it.kg*ly};
+  const IG=(it,rot)=>it.big?bigGeo(it,rot,mh):itemGeo(it,rot),KG=it=>it.big?(bigGeo(it,0,mh)||bigGeo(it,1,mh)).kg:it.kg;
+  const put=(it,rot,px,pz,ly)=>{const g=IG(it,rot),h=g.H*ly,kg=KG(it);const b=new CANNON.Body({mass:kg*ly,material:matCargo});b.addShape(new CANNON.Box(new CANNON.Vec3(g.L/2*.97,h/2,g.W/2*.97)));
+    b.angularDamping=.3;b.position.set(x+px,y+B.floor+h/2+.03,pz);b.items=Array.from({length:ly},()=>({k:it.k,name:G?(it.big?`${G.label.replace(/の(袋|ドラム缶)$/,'')}（${it.name}）`:G.label):it.name,g:G?LV.goods:null,big:it.big?1:0}));b.lost=false;world.addBody(b);boxes.push(b);
+    const grp=new THREE.Group();for(let q=0;q<ly;q++){const m=new THREE.Mesh(g.geo,g.mat);m.castShadow=m.receiveShadow=true;m.position.y=-h/2+g.H*(q+.5);grp.add(m);for(const e of (g.extra||[])){const em=new THREE.Mesh(e.geo,e.mat);em.castShadow=true;em.position.y=m.position.y;grp.add(em)}}scene.add(grp);cargoM.push(grp);n++;mass+=kg*ly};
   // 列（左右に並べる1列）ごとに、前（運転席の側）から後ろへ積む。列のはじめは大きい荷物、あとは列の奥行きに入る荷物
   while(cx>B.x0+.25&&n<LOADING.max&&mass<cap){let cz=B.z0+gap,rowD=0;
     for(;;){if(n>=LOADING.max||mass>=cap)break;let pick=null;
       for(let t=0;t<kinds.length&&!pick;t++){const k=kinds[(ki+t)%kinds.length];const fit=[];
-        for(const it of pool){if(it.k!==k||mass+it.kg>cap)continue;for(const rot of [0,1]){const g=itemGeo(it,rot);if(cx-g.L>=B.x0&&cz+g.W<=B.z1&&B.floor+g.H<=B.top&&(rowD===0||g.L<=rowD+.08))fit.push({it,rot,g})}}
-        if(!fit.length)continue;fit.sort((p,q)=>rowD?(q.g.L-p.g.L):(q.g.L*q.g.W-p.g.L*p.g.W));pick=fit[Math.floor(R()*Math.min(3,fit.length))]}
+        for(const it of pool){if(it.k!==k||mass+KG(it)>cap)continue;for(const rot of [0,1]){const g=IG(it,rot);if(!g)continue;if(cx-g.L>=B.x0&&cz+g.W<=B.z1&&B.floor+g.H<=B.top&&(rowD===0||g.L<=rowD+.08))fit.push({it,rot,g})}}
+        if(!fit.length)continue;fit.sort((p,q)=>(q.it.big?1:0)-(p.it.big?1:0)||(rowD?(q.g.L-p.g.L):(q.g.L*q.g.W-p.g.L*p.g.W)));pick=fit[Math.floor(R()*Math.min(3,fit.length))]}
       if(!pick)break;ki++;const {it,rot,g}=pick;
-      put(it,rot,cx-g.L/2,cz+g.W/2,it.stack&&B.floor+2*g.H<=B.top&&mass+2*it.kg<=cap?2:1);
+      put(it,rot,cx-g.L/2,cz+g.W/2,!it.big&&it.stack&&B.floor+2*g.H<=B.top&&mass+2*it.kg<=cap?2:1);
       cz+=g.W+gap;rowD=Math.max(rowD,g.L)}
     if(!rowD)break;cx-=rowD+gap}}
 
@@ -1215,13 +1265,22 @@ function unitGeo(u){if(geoCache[u])return geoCache[u];const gl=AS[u];if(!gl)retu
     geo.deleteAttribute('normal');geo.computeVertexNormals();mat=o.material}});
   if(!geo)return null;geo.computeBoundingBox();const bb=geo.boundingBox,h=bb.max.y-bb.min.y,cx=(bb.max.x+bb.min.x)/2,cz=(bb.max.z+bb.min.z)/2;geo.translate(-cx,-bb.min.y,-cz);geo.scale(1/h,1/h,1/h);geo.computeBoundingSphere();
   return geoCache[u]={geo,mat}}
+// 倒木の見た目：len＝長さ、diam＝太さ(m)
+function logObj(i,len,diam){const o=propObj(ASSET.logs[i%ASSET.logs.length],len);if(!o)return null;const w=o.children[0],f=diam/Math.max(.05,o.userData.h);if(o.userData.len==='x')w.scale.set(w.scale.x,w.scale.y*f,w.scale.z*f);else w.scale.set(w.scale.x*f,w.scale.y*f,w.scale.z);return o}
+// 調査ポイントの看板
+function surveySign(no){const g=new THREE.Group(),c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle='#f4efe2';x.fillRect(0,0,256,160);x.strokeStyle='#d08a16';x.lineWidth=14;x.strokeRect(7,7,242,146);
+  x.fillStyle='#2b2b2b';x.font='bold 38px "BIZ UDPGothic","BIZ UDPゴシック",sans-serif';x.textAlign='center';x.fillText('調査ポイント',128,70);x.font='bold 44px "BIZ UDPGothic","BIZ UDPゴシック",sans-serif';x.fillStyle='#b5651d';x.fillText(String(no),128,126);
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,2.6,8),new THREE.MeshLambertMaterial({color:0x5d4c3a}));post.position.y=1.3;g.add(post);
+  const bd=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.94),new THREE.MeshLambertMaterial({map:tx,side:THREE.DoubleSide}));bd.position.set(0,2.05,.08);g.add(bd);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(.7,.4),new THREE.MeshLambertMaterial({color:0xe8901a,side:THREE.DoubleSide}));fl.position.set(.36,3.2,0);g.add(fl);const fp=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.1,6),new THREE.MeshLambertMaterial({color:0x777777}));fp.position.y=2.95;g.add(fp);
+  g.userData={bd,fl};g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 // 3Dデータの置物（山小屋・倒木）：size＝いちばん長い辺の長さ(m)
 function propObj(u,size){const gl=AS[u];if(!gl)return null;const o=gl.scene.clone(true);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),k=size/Math.max(sz.x,sz.z),c=bb.getCenter(new THREE.Vector3());
   const g=new THREE.Group(),w=new THREE.Group();w.add(o);o.position.set(-c.x,-bb.min.y,-c.z);w.scale.setScalar(k);g.add(w);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});g.userData.len=sz.x>sz.z?'x':'z';g.userData.h=sz.y*k;return g}
 async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'読みこんでいます…');await loadAssets();loadMsg(false);if(V.model&&!V.M){loadMsg(true);try{V.M=readModel(await getModel(V.model))}catch(e){console.error(e);loadErr='3Dデータを読みこめなかったので、BADGER にもどしました。';vehKey='badger';V=VEHICLES.badger}loadMsg(false)}
   if(V.load==='auto')await Promise.all([...new Set(CARGO_ITEMS.map(i=>i.file))].map(async u=>{if(AS[u]===undefined){try{AS[u]=await getModel(u)}catch(e){console.warn('荷物を読めません',u);AS[u]=null}}}));
   if(V.M){setupPaint(V.M);applyPaint(vehKey,mode==='paint'&&nav?nav.i:(SV.paint[vehKey]||0))}
-  repClose();if(world){scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
+  repClose();if(world){if(truckG)truckG.traverse(o=>{if(o.isMesh&&o.userData.dent)o.geometry.dispose()});scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
   world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.4;
   cmCT=new CANNON.ContactMaterial(matCargo,matTruck,{friction:UP.cargo,restitution:.05});world.addContactMaterial(cmCT);world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matCargo,{friction:.5,restitution:0}));
   world.addContactMaterial(new CANNON.ContactMaterial(matTruck,matGround,{friction:.25,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matGround,{friction:.7,restitution:0}));
@@ -1229,7 +1288,7 @@ async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'�
   cableLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));cableLine.visible=false;scene.add(cableLine);
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
   scene.background=new THREE.Color(LV.sky);scene.fog=new THREE.Fog(LV.fog,LV.fogNear?14:40,LV.fogNear?85:190);
-  S={t:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:V.trans?'high':'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
+  S={t:0,dent:0,svOk:0,flat:Array(vehicle.wheelInfos.length).fill(0),dmg:{engine:0,body:0,wheel:Array(vehicle.wheelInfos.length).fill(0)},lastHit:-9,bellyT:0,railMsg:'',N:Array(vehicle.wheelInfos.length).fill(0),pedal:0,rpm:V.eng.idle,boost:0,gear:V.trans?'high':'low',lock:false,steer:0,sink:Array(vehicle.wheelInfos.length).fill(0),spin:Array(vehicle.wheelInfos.length).fill(0),surf:Array(vehicle.wheelInfos.length).fill('dirt'),lost:0,msg:'',msgT:0,done:false,dead:false,stuckT:0,stall:0,rollT:0,hutT:0,rev:false,v:0,roll:0,pitch:0,best:6,smokeAcc:0,lastPedal:0};
   cam.p.set(chassis.position.x-12,chassis.position.y+5,chassis.position.z+5);fresh=true;V.nItems=S0items.length;if(mode==='veh'&&nav)vSpec(Object.keys(VEHICLES)[nav.i]);say(loadErr||`レベル${LV.n}（${LV.name}）・${V.name}。山小屋まで ${LV.len} m です。`,3);loadErr='';ready=true}
 
 // ---------------- 1こま分の動き ----------------
@@ -1252,14 +1311,15 @@ function step(){const T=V,E=V.eng,G=V.gears[S.gear];
   const st=(key.left?1:0)-(key.right?1:0),sm2=T.steer*clamp(1-Math.abs(v)/16,.4,1);S.steer+=clamp(st*sm2-S.steer,-DT*T.steerV,DT*T.steerV);const pull=(S.dmg.wheel[1]-S.dmg.wheel[0])*.06;vehicle.setSteeringValue(S.steer+pull,0);vehicle.setSteeringValue(S.steer+pull,1);if(V.steer2&&vehicle.wheelInfos.length>3){vehicle.setSteeringValue(S.steer*V.steer2,2);vehicle.setSteeringValue(S.steer*V.steer2,3)}
   // タイヤごとの地面
   const nW=vehicle.wheelInfos.length,nA=nW/2,lim=Array(nW).fill(0),N=Array(nW).fill(0);
-  for(let i=0;i<nW;i++){const w=vehicle.wheelInfos[i];const p=w.raycastResult.hitPointWorld;const s=!w.isInContact?'air':w.raycastResult.body&&w.raycastResult.body.deck?'wood':w.raycastResult.body&&w.raycastResult.body.rock?'rock':surf(p.x,p.z);S.surf[i]=s;
+  for(let i=0;i<nW;i++){const w=vehicle.wheelInfos[i];const p=w.raycastResult.hitPointWorld;const s=!w.isInContact?'air':w.raycastResult.body&&w.raycastResult.body.deck?'wood':w.raycastResult.body&&w.raycastResult.body.rock?'rock':w.raycastResult.body&&w.raycastResult.body.log?'log':surf(p.x,p.z);S.surf[i]=s;
     let mu=s==='air'?0:SURF[s]*(s==='dirt'||s==='wood'?LV.fr:LV.snow&&s==='grass'?.7:1);if(s==='mud')mu*=1-.4*S.sink[i];mu*=UP.tire*(1-DMG.wheel*S.dmg.wheel[i])*(S.flat[i]?.6:1);w.frictionSlip=Math.max(.05,mu);const n0=w.isInContact?w.suspensionForce:0;S.N[i]+=(n0-S.N[i])*Math.min(1,DT/.12);if(!w.isInContact)S.N[i]=Math.min(S.N[i],n0+S.N[i]*.5);N[i]=S.N[i];lim[i]=mu*N[i]}
   {const B=C.forks.find(B=>!B.told&&chassis.position.x>B.xa-(B.gate?30:24)&&chassis.position.x<B.xa);if(B){B.told=1;say(`この先で道が分かれます。左の道：${B.saysB}。右の道：${B.mainSays}。ハンドルで選びます。`,4);
-    if(B.gate&&mode==='play'&&!window.NOQUIZ&&!rep){const Q=pickQ();rep={step:'q',gate:B,it:{n:'ゲート'},Q,ch:[...Q.c].sort(()=>Math.random()-.5)};repDraw()}}}
+    if(B.gate&&mode==='play'&&!window.NOQUIZ&&!rep)askQ({title:'近道のゲート',note:'正しく答えると、左の整備された近道のゲートが開きます。まちがえると、ゲートは閉じたままです。',okTitle:'ゲートが開きました',okText:'左の整備された近道を通れます。',ngText:'ゲートは閉じたままです。右の道を進みます。',onOk:()=>gateOpen(B)})}}
+  eventTick();
   if(S.surf.includes('mud')){const mf=C.feats.find(f=>f.t==='mud'&&chassis.position.x>f.a-4&&chassis.position.x<f.b+4);if(mf&&!mf.told){mf.told=1;say(`${LV.mudName||'ぬかるみ'}です。アクセルをふみすぎると空回りして沈みます。少しずつふみます。`,3.2)}}
   // ターボ：回転が上がり、少しおくれて効く
   const bt=S.pedal*clamp((S.rpm-900)/900,0,1);S.boost+=(bt-S.boost)*DT/(bt>S.boost?E.boostT:.35);
-  let Te=E.nm*UP.engine*curve(S.rpm)*(E.boostMin+(1-E.boostMin)*S.boost)*S.pedal*(1-DMG.engine*S.dmg.engine);if(S.rpm>E.max)Te*=Math.max(0,1-(S.rpm-E.max)/120);
+  let Te=E.nm*UP.engine*curve(S.rpm)*(E.boostMin+(1-E.boostMin)*S.boost)*S.pedal*(1-DMG.engine*S.dmg.engine)*(1-DENT.max*clamp((S.dent-DENT.slow)/1.5,0,1));if(S.rpm>E.max)Te*=Math.max(0,1-(S.rpm-E.max)/120);
   if(S.stall>0||S.dead)Te=0;if(S.cutT>0){S.cutT-=DT;Te*=.15}
   const Ftot=Te*ratio*E.eff/T.r;
   // 差動装置：ふつうは、片側が空回りすると、反対側にも同じ力しか伝わらない。デフロックで左右を同じ速さにする
@@ -1360,7 +1420,7 @@ cv.addEventListener('pointerdown',pickTree);
 // ---------------- ぶつかる・こわれる ----------------
 let hits=[],debris=[];const flash=[];
 function onCollide(e){const o=e.body;if(o.items||o.debris)return;const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v<DMG.hit)return;
-  const c=e.contact,p=c.bi===chassis?c.bi.position.vadd(c.ri):c.bj.position.vadd(c.rj);hits.push({p,v,tree:!!o.tree,rock:!!o.rock})}
+  const c=e.contact,p=c.bi===chassis?c.bi.position.vadd(c.ri):c.bj.position.vadd(c.rj);hits.push({p,v,tree:!!o.tree,rock:!!o.rock,log:!!o.log})}
 function wheelName(i){const n=S.surf.length,ax=Math.floor(i/2),lr=i%2?'右':'左';return (ax===0?'前':ax===n/2-1?'後ろ':'中')+lr+'のタイヤ'}
 function flatTire(i){S.flat[i]=1;const w=vehicle.wheelInfos[i];w.radius=(V.wheelR?V.wheelR[i]:V.r)*PUNCT.r;S.punctMsg=`${wheelName(i)}がパンクしました。止まって F キーで修理します。`}
 function sysName(z){return z==='engine'?'エンジン':z==='gate'?'荷台の後ろの板':z==='bedL'?'荷台の左の柵':z==='bedR'?'荷台の右の柵':z[0]==='w'?wheelName(+z.slice(1)):'車体'}
@@ -1377,15 +1437,22 @@ function breakPart(pt){pt.hp=0;pt.o.visible=false;if(!V.M)return;
   debris.push({b,g});if(debris.length>14){const d=debris.shift();world.removeBody(d.b);scene.remove(d.g)}}
 function hitTick(){if(!hits.length)return;const big=hits.reduce((a,b)=>b.v>a.v?b:a);hits=[];if(S.t-S.lastHit<.35)return;S.lastHit=S.t;
   const l=new CANNON.Vec3();chassis.pointToLocalFrame(big.p,l);const amt=clamp((big.v-DMG.hit)/(DMG.hard-DMG.hit),0,1.2);if(amt<.08)return;
-  flash.push({p:big.p,t:.6});
+  flash.push({p:big.p,t:.6});const d0=S.dent;S.dent+=amt*.22;dentAt(big.p,amt);
   let best=null,bd=.45;for(const pt of V.P){if(pt.hp<=0||pt.core)continue;const dx=Math.max(pt.lo.x-l.x,0,l.x-pt.hi.x),dy=Math.max(pt.lo.y-l.y,0,l.y-pt.hi.y),dz=Math.max(pt.lo.z-l.z,0,l.z-pt.hi.z),d=Math.hypot(dx,dy,dz);if(d<bd){bd=d;best=pt}}
   let zone=best&&!best.core?best.zone:(l.x>V.front-1.3?'engine':'body');
   if(!best||best.core){const wi=V.wheelAt.findIndex((w,i)=>Math.hypot(l.x-w[0],l.z-w[2])<(V.wheelR?V.wheelR[i]:V.r)*1.7);if(wi>=0)zone='w'+wi}
   damage(zone,amt*DMG.k);const where=`${l.x>0?'前':'後ろ'}${Math.abs(l.z)>.5?(l.z<0?'の左':'の右'):''}${l.y<-.2?'の下':''}`;
-  let msg=`ガツン！ 車の${where}が、${big.tree?'木':big.rock?'岩':'地面'}にぶつかりました。`;
+  let msg=`ガツン！ 車の${where}が、${big.tree?'木':big.rock?'岩':big.log?'倒木':'地面'}にぶつかりました。`;
   if(best&&!best.core){best.hp-=amt;if(best.hp<=0){breakPart(best);msg=`ガツン！ ${where}の部品がこわれて外れました。`}}
   if(zone==='engine')msg+=`エンジンが傷つきました（力 ${Math.round((1-S.dmg.engine*DMG.engine)*100)}％）。`;else if(zone[0]==='w')msg+=`${sysName(zone)}が傷つきました。`;
-  if(S.railMsg){msg+=S.railMsg;S.railMsg=''}say(msg,2.8)}
+  if(S.railMsg){msg+=S.railMsg;S.railMsg=''}if(d0<=DENT.slow&&S.dent>DENT.slow)msg+='車体のへこみがひどくなり、力が落ちてきました。';say(msg,2.8)}
+// ぶつかった場所の車体をへこませる（pw＝ぶつかった点、amt＝強さ0〜1.2）
+function dentAt(pw,amt){if(!V.M||!truckG)return;const P=new THREE.Vector3(pw.x,pw.y,pw.z),C0=new THREE.Vector3(chassis.position.x,chassis.position.y+.3,chassis.position.z),depth=DENT.depth*Math.min(1,amt+.15),rad=DENT.size*(.6+.4*Math.min(1,amt));
+  truckG.updateMatrixWorld(true);const v=new THREE.Vector3(),inv=new THREE.Matrix4(),sc=new THREE.Vector3();let nv=0;
+  truckG.traverse(o=>{if(!o.isMesh||!o.userData.dent||!o.visible)return;inv.copy(o.matrixWorld).invert();const lp=P.clone().applyMatrix4(inv),dir=C0.clone().applyMatrix4(inv).sub(lp).normalize();sc.setFromMatrixScale(o.matrixWorld);
+    const R=rad/sc.x,D=depth/sc.x,g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();if(g.boundingBox.distanceToPoint(lp)>R)return;const pos=g.attributes.position;let hit=0;
+    for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);const d=v.distanceTo(lp);if(d>=R)continue;const w=Math.pow(1-d/R,1.4)*(.7+.6*Math.abs(Math.sin(v.x*91.7+v.y*47.3+v.z*13.1)));v.addScaledVector(dir,D*w);pos.setXYZ(i,v.x,v.y,v.z);hit=1;nv++}
+    if(hit){pos.needsUpdate=true;g.computeVertexNormals()}});return nv}
 // なぜ止まったかを知らせる：車の底がつかえているとき
 function bellyTell(belly){if(belly&&Math.abs(S.v)<.4&&S.pedal>.3){S.bellyT+=DT;if(S.bellyT>.8&&S.msgT<=0){for(const c of world.contacts){if((c.bi===chassis||c.bj===chassis)&&!(c.bi.items||c.bj.items||c.bi.debris||c.bj.debris)){const p=c.bi===chassis?c.bi.position.vadd(c.ri):c.bj.position.vadd(c.rj),l=new CANNON.Vec3();chassis.pointToLocalFrame(p,l);
     flash.push({p,t:.6});say(`車の${l.x>0?'前':'後ろ'}${Math.abs(l.z)>.5?(l.z<0?'左':'右'):''}の底が、${(c.bi.tree||c.bj.tree)?'木':(c.bi.rock||c.bj.rock)?'岩':'地面'}につかえています。バックするか、ハンドルでよけます。`,2.4);break}}S.bellyT=-2}}else if(S.bellyT>0)S.bellyT=0}
@@ -1400,15 +1467,25 @@ function repItems(){const L=[];if(S.dmg.engine>.05)L.push({n:'エンジン',fix:
 function repOpen(){if(S.done||wsel||rep)return;if(Math.abs(S.v)>.5){say('修理するときは、止まってから F キーをおします。',2);return}const L=repItems();if(!L.length){say('傷んでいる所はありません。',1.6);return}
   rep={L,step:'list'};repDraw()}
 function repClose(){rep=null;repEl.hidden=true}
+// 道のとちゅうで問題を出す（ev：title・note＝問題の画面の見出しと説明、okTitle・okText＝正しいとき、ngText＝まちがえたときの説明、onOk・onNg・onX＝正しい・まちがい・やめたときにすること）
+function askQ(ev){const Q=pickQ();rep={step:'q',ev,Q,ch:[...Q.c].sort(()=>Math.random()-.5)};repDraw()}
+function clearBlock(b){if(b.cleared)return;b.cleared=1;world.removeBody(b.body);if(b.o){const sd=-1,d=sd*(b.hw+2.4),z=wz(b.x+1.5,d);b.o.position.set(b.x+1.5,H(b.x+1.5,z)-b.r*.4,z);b.o.rotation.y+=Math.PI/2}}
+function eventTick(){if(!C.blocks)return;const c=chassis.position;
+  for(const b of C.blocks){if(b.cleared)continue;if(b.clearAt&&S.t>=b.clearAt){clearBlock(b);say('手伝いの人たちが集まり、倒木を道のわきへ動かしてくれました。先へ進めます。',3.5);continue}
+    const dx=b.x-c.x;if(!b.told&&dx>0&&dx<18&&S.t>(b.retry||0)){if(mode!=='play'||window.NOQUIZ){clearBlock(b);continue}if(rep)continue;b.told=1;
+      askQ({title:'倒木で道がふさがれています',note:'正しく答えると、近くの村の人たちが、倒木をどかすのを手伝ってくれます。まちがえると、手伝いの人が集まるまで待ちます。',okTitle:'村の人たちが手伝ってくれました',okText:'みんなで倒木を道のわきへ動かしました。先へ進めます。',ngText:`手伝いの人が集まるまで、${BLOCK.wait}秒ほどかかります。`,onOk:()=>clearBlock(b),onNg:()=>{b.clearAt=S.t+BLOCK.wait},onX:()=>{b.told=0;b.retry=S.t+6}})}}
+  for(const sp of C.survey){if(sp.done)continue;const d=Math.hypot(sp.x-c.x,sp.z-c.z);if(!sp.told&&d<24&&sp.x>c.x){sp.told=1;say(`左に調査ポイントがあります（${C.survey.filter(q=>q.done).length+1}か所め）。看板の近くで止まると、調べる問題が出ます。`,3)}
+    if(d<SURVEY.near&&Math.abs(S.v)<1.2&&!rep&&S.t>(sp.cool||0)&&mode==='play'&&!window.NOQUIZ){const fin=()=>{sp.done=1;sp.g.userData.fl.visible=false;sp.g.userData.bd.material.color.set(0x9a9a9a)};
+      askQ({title:`調査ポイント ${sp.i+1}（全${C.survey.length}か所）`,note:`正しく答えると、調査費 ${yen(SURVEY.reward)} 円を受け取ります（届けたときに、運賃といっしょに支払われます）。`,okTitle:'調査できました',okText:`調査費 ${yen(SURVEY.reward)} 円を受け取ります。`,ngText:'この調査ポイントの調査は終わりです。',onOk:()=>{S.svOk++;fin()},onNg:fin,onX:()=>{sp.cool=S.t+10}})}}}
 function gateOpen(B){if(B.gateBody){world.removeBody(B.gateBody);B.gateBody=null}if(B.gateArm)B.gateArm.rotation.x=-1.35;B.open=1}
 function repDraw(){repEl.hidden=false;if(rep.step==='list'){repEl.innerHTML=`<div class="rp"><h3>修理する所を選びます</h3><p>選ぶと問題が出ます。正しく答えると、その場で修理できます。</p>${rep.L.map((it,i)=>`<button data-i="${i}"><b>${i+1}</b> ${it.n}</button>`).join('')}<button data-x="1" class="rx">やめる（Esc）</button></div>`}
-  else if(rep.step==='q'){const Q=rep.Q;repEl.innerHTML=`<div class="rp"><h3>${rep.gate?'近道のゲート':rep.it.n+'を修理する'}</h3><p class="rq">${Q.q}</p>${rep.ch.map((c,i)=>`<button data-a="${i}"><b>${i+1}</b> ${c}</button>`).join('')}<button data-x="1" class="rx">やめる（Esc）</button><p class="rn">${rep.gate?'正しく答えると、左の整備された近道のゲートが開きます。まちがえると、ゲートは閉じたままです。':'正しく答えると、その場で修理できます。'}</p></div>`}
-  else{repEl.innerHTML=`<div class="rp"><h3>${rep.ok?(rep.gate?'ゲートが開きました':'修理できました'):'まちがいです'}</h3><p class="rq">${rep.gate?(rep.ok?'左の整備された近道を通れます。':`正しい答えは「${rep.Q.c[0]}」です。ゲートは閉じたままです。右の道を進みます。`):(rep.ok?rep.it.n+'を修理しました。':`正しい答えは「${rep.Q.c[0]}」です。${REPAIR.wrong}秒待ってから、もう一度選べます。`)}</p><p class="rn">${rep.Q.p?rep.Q.p+'で確かめられます。':''}</p><button data-n="1"><b>1</b> ${rep.ok?'つづける':'わかった'}</button></div>`}
+  else if(rep.step==='q'){const Q=rep.Q;repEl.innerHTML=`<div class="rp"><h3>${rep.ev?rep.ev.title:rep.gate?'近道のゲート':rep.it.n+'を修理する'}</h3><p class="rq">${Q.q}</p>${rep.ch.map((c,i)=>`<button data-a="${i}"><b>${i+1}</b> ${c}</button>`).join('')}<button data-x="1" class="rx">やめる（Esc）</button><p class="rn">${rep.ev?rep.ev.note:rep.gate?'正しく答えると、左の整備された近道のゲートが開きます。まちがえると、ゲートは閉じたままです。':'正しく答えると、その場で修理できます。'}</p></div>`}
+  else{repEl.innerHTML=`<div class="rp"><h3>${rep.ev?(rep.ok?rep.ev.okTitle:'まちがいです'):rep.ok?(rep.gate?'ゲートが開きました':'修理できました'):'まちがいです'}</h3><p class="rq">${rep.ev?(rep.ok?rep.ev.okText:`正しい答えは「${rep.Q.c[0]}」です。${rep.ev.ngText}`):rep.gate?(rep.ok?'左の整備された近道を通れます。':`正しい答えは「${rep.Q.c[0]}」です。ゲートは閉じたままです。右の道を進みます。`):(rep.ok?rep.it.n+'を修理しました。':`正しい答えは「${rep.Q.c[0]}」です。${REPAIR.wrong}秒待ってから、もう一度選べます。`)}</p><p class="rn">${rep.Q.p?rep.Q.p+'で確かめられます。':''}</p><button data-n="1"><b>1</b> ${rep.ok?'つづける':'わかった'}</button></div>`}
   repEl.querySelectorAll('button').forEach(b=>b.onclick=()=>repKey(b.dataset.i!==undefined?+b.dataset.i:b.dataset.a!==undefined?+b.dataset.a:b.dataset.x?'x':0,true))}
-function repKey(k,click){if(!rep)return;if(k==='x'){repClose();return}
+function repKey(k,click){if(!rep)return;if(k==='x'){if(rep.ev&&rep.ev.onX)rep.ev.onX();repClose();return}
   if(rep.step==='list'){const it=rep.L[k];if(!it)return;if(S.t<(S.repWait||0)){say(`あと ${Math.ceil(S.repWait-S.t)} 秒待ちます。`,1.5);return}const Q=pickQ();const ch=[...Q.c].sort(()=>Math.random()-.5);rep={...rep,step:'q',it,Q,ch};repDraw()}
-  else if(rep.step==='q'){const c=rep.ch[k];if(c===undefined)return;rep.ok=c===rep.Q.c[0];if(rep.gate){if(rep.ok)gateOpen(rep.gate)}else if(rep.ok){rep.it.fix();S.repN=(S.repN||0)+1}else{S.repWait=S.t+REPAIR.wrong;S.t+=0}rep.step='r';repDraw()}
-  else{if(rep.gate){repClose();return}if(!rep.ok){repClose();S.waitT=REPAIR.wrong;say(`${REPAIR.wrong}秒待ちます。`,REPAIR.wrong);return}const L=repItems();if(L.length){rep={L,step:'list'};repDraw()}else repClose()}}
+  else if(rep.step==='q'){const c=rep.ch[k];if(c===undefined)return;rep.ok=c===rep.Q.c[0];if(rep.ev){const f=rep.ok?rep.ev.onOk:rep.ev.onNg;if(f)f()}else if(rep.gate){if(rep.ok)gateOpen(rep.gate)}else if(rep.ok){rep.it.fix();S.repN=(S.repN||0)+1}else{S.repWait=S.t+REPAIR.wrong;S.t+=0}rep.step='r';repDraw()}
+  else{if(rep.gate||rep.ev){repClose();return}if(!rep.ok){repClose();S.waitT=REPAIR.wrong;say(`${REPAIR.wrong}秒待ちます。`,REPAIR.wrong);return}const L=repItems();if(L.length){rep={L,step:'list'};repDraw()}else repClose()}}
 
 // ---------------- 画面の更新 ----------------
 const cam={p:new THREE.Vector3(),l:new THREE.Vector3()};
@@ -1486,7 +1563,7 @@ function hud(){g.setTransform(hc.width/1280,0,0,hc.height/720,0,0);g.clearRect(0
    for(let i=0;i<nW;i++){const x=ox+(i%2?10:-30),y=oy+80+Math.floor(i/2)*(th+6),s=S.surf[i];g.fillStyle=SC[s]||'#c9cdcf';g.beginPath();g.roundRect(x,y,20,th,3);g.fill();
      if(S.sink[i]>.05){g.fillStyle='rgba(70,40,15,.85)';g.fillRect(x,y+th-th*S.sink[i],20,th*S.sink[i])}if(S.spin[i]){g.strokeStyle=HC.ng;g.lineWidth=2;g.beginPath();g.roundRect(x-3,y-3,26,th+6,4);g.stroke()}if(S.flat[i])tx('×',x+10,y+th/2+5,13,HC.ng,1,'center')}}
   // 傷んでいる所
-  {const dl=[];if(S.dmg.engine>.02)dl.push(['エンジン',S.dmg.engine]);S.dmg.wheel.forEach((d,i)=>{if(d>.02)dl.push([wheelName(i)+(S.flat[i]?'（パンク）':''),d])});if(V.P.some(q=>q.hp<=0))dl.push(['外れた部品',Math.min(1,V.P.filter(q=>q.hp<=0).length/6)]);for(const z of ['bedL','bedR','gate'])if(S.dmg[z]>.02)dl.push([sysName(z),S.dmg[z]]);
+  {const dl=[];if(S.dmg.engine>.02)dl.push(['エンジン',S.dmg.engine]);S.dmg.wheel.forEach((d,i)=>{if(d>.02)dl.push([wheelName(i)+(S.flat[i]?'（パンク）':''),d])});if(V.P.some(q=>q.hp<=0))dl.push(['外れた部品',Math.min(1,V.P.filter(q=>q.hp<=0).length/6)]);for(const z of ['bedL','bedR','gate'])if(S.dmg[z]>.02)dl.push([sysName(z),S.dmg[z]]);if(S.dent>.05)dl.push([`車体のへこみ（修理代 ${yen(Math.round(S.dent*COST.dent/10)*10)} 円）`,Math.min(1,S.dent/(DENT.slow*2))]);
    if(dl.length){const y0=py+ph+10,hh=60+dl.length*30;gpanel(px,y0,pw,hh);g.fillStyle=HC.ng;g.beginPath();g.arc(px+18,y0+17,4,0,7);g.fill();tx('傷んでいる所',px+28,y0+22,14,HC.ink,1);
      dl.forEach(([n,d],i)=>{const y=y0+32+i*30;tx(n,px+14,y+12,12,HC.sub);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(px+14,y+18,pw-28,5);g.fillStyle=d>.7?HC.ng:d>.35?HC.warn:HC.ok;g.fillRect(px+14,y+18,(pw-28)*d,5)});
      const w=kcap('F',px+14,y0+hh-32,false);tx('止まって修理',px+20+w,y0+hh-15,12,HC.sub)}}
@@ -1584,6 +1661,9 @@ function payout(){const lines=[],base=REWARD.base[dfN-1]??REWARD.base[REWARD.bas
   pay=Math.round(pay/10)*10;lines.push([`届けた荷物（${Math.round(kg)} kg）`,pay]);
   if(S0items.length&&!S.lost)lines.push(['荷物を1つも落とさなかった',Math.round((base+pay)*REWARD.all/10)*10]);
   if(!isClr(lvN,dfN))lines.push(['このコースのこのレベルに、はじめて届けた',REWARD.first]);
+  if(S.svOk)lines.push([`調査ポイント（${S.svOk}か所で正解）`,S.svOk*SURVEY.reward]);
+  {const t=(V.mass+(V.cargoKg||0))/1000,f=Math.round(t*(C.len/100)*COST.fuel/10)*10;if(f)lines.push([`燃料代（車と荷物 ${t.toFixed(1)} t）`,-f])}
+  if(S.dent>.02)lines.push([`へこみの修理代（へこみ ${Math.round(S.dent*100)}）`,-Math.round(S.dent*COST.dent/10)*10]);
   const tot=lines.reduce((a,l)=>a+l[1],0);SV.money+=tot;SV.cleared[ckey(lvN,dfN)]=true;saveSave();return {lines,tot}}
 
 // ---------------- 画面（タイトル・コース・車・説明・一時停止・結果） ----------------
@@ -1650,10 +1730,14 @@ const newSeed=()=>Math.random().toString(36).slice(2,7);
 function vSpec(k){const v=VEHICLES[k],all=Object.values(VEHICLES),nC=q=>q.cargo?q.cargo.filter(c=>!c.tie).length:0,nW=q=>(q.axles?q.axles.length:2)*2,mx=f=>Math.max(...all.map(f));
   const kgOf=q=>q.payload?Math.round(q.payload*LOADING.fill):(q.cargoKg||0),rows=[['エンジンの力',v.eng.nm/mx(q=>q.eng.nm),`${v.eng.nm} N·m`],['車の重さ',v.mass/mx(q=>q.mass),`${(v.mass/1000).toFixed(1)} t`],['積める荷物',kgOf(v)/mx(kgOf),kgOf(v)?`${kgOf(v).toLocaleString('ja-JP')} kg`:'—'],['タイヤの数',nW(v)/mx(nW),`${nW(v)} 本`]];
   $('vSpec').innerHTML=`<h3>${v.name}</h3><p>${v.desc||''}</p><div class="bars">${rows.map(([a,f,b])=>`<div>${a}<i><b style="width:${Math.round(f*100)}%"></b></i><span>${b}</span></div>`).join('')}</div>
-   <div class="eq"><em class="${v.lock?'on':''}">デフロック ${v.lock?'あり':'なし'}</em><em class="${v.winch?'on':''}">ウインチ ${v.winch?'あり':'なし'}</em></div>`}
+   <div class="eq"><em class="${v.lock?'on':''}">デフロック ${v.lock?'あり':'なし'}</em><em class="${v.winch?'on':''}">ウインチ ${v.winch?'あり':'なし'}</em></div>${loadNote(k)}`}
+// 選んだ車で、このコースに積む荷物と、運賃・燃料代の目安
+function loadNote(k){if(k!==vehKey||!V.cargoKg||!C)return '<p class="vnote">車を選ぶと、このコースで積む荷物の量と、運賃の目安を表示します。</p>';const G=PRODUCTS[LV.goods],kg=V.cargoKg,n=boxes.length,bigN=boxes.filter(b=>b.items[0]&&b.items[0].big).length;
+  const pay=Math.round(kg*(G?G.perKg:5)/100)*100,fuel=Math.round((V.mass+kg)/1000*(C.len/100)*COST.fuel/10)*10;
+  return `<p class="vnote">このコースでは、荷物を ${n}個（うち大きな荷物 ${bigN}個）、合わせて ${kg.toLocaleString('ja-JP')} kg 積みます。荷物の運賃の目安は ${yen(pay)} 円、燃料代は ${yen(fuel)} 円です。大きな車ほど多く運べますが、重くて幅が広いので、ぬかるみやせまい道では進みにくくなります。</p>`}
 function showVeh(){mode='veh';frozen=false;showScr('sVeh');const ks=Object.keys(VEHICLES);let tm=0;
   $('vMenu').innerHTML=ks.map(k=>{const v=VEHICLES[k];return owns(k)?mi(v.name,`タイヤ ${(v.axles?v.axles.length:2)*2} 本${v.winch?'・ウインチつき':''}`):mi(v.name,`<span class="lock">未購入</span>　${yen(v.price)} 円（車庫で買えます）`)}).join('');
-  const pickV=k=>{if(ks[k]!==vehKey){vehKey=ks[k];V=VEHICLES[vehKey];doReset()}};
+  const pickV=k=>{if(ks[k]!==vehKey){vehKey=ks[k];V=VEHICLES[vehKey];doReset().then(()=>{if(mode==='veh')vSpec(vehKey)})}};
   setNav([...$('vMenu').children],{i:Math.max(0,ks.indexOf(vehKey)),back:showLevel,focus:k=>{vSpec(ks[k]);if(!owns(ks[k]))$('vSpec').insertAdjacentHTML('beforeend',`<div class="price"><span class="lock">未購入</span>　${yen(VEHICLES[ks[k]].price)} 円</div><p class="after">タイトルの「車庫」で購入すると、選べるようになります。</p>`);clearTimeout(tm);tm=setTimeout(()=>{if(mode==='veh')pickV(k)},500)},
     pick:async k=>{if(!owns(ks[k])){blip(200);const el=$('vSpec');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return}clearTimeout(tm);pickV(k);if(!fresh)doReset();await resetP;if(mode==='veh')startPlay()}})}
 // 車庫：車を買う・改造する
@@ -1711,7 +1795,7 @@ function showResult(ok){mode='result';frozen=false;zeroKeys();showScr('sResult')
   const it=[];if(ok&&dfN<DIFF.length&&isOpen(lvN,dfN+1))it.push([`次のレベルへ（レベル${dfN+1}）`,async()=>{dfN++;seed=newSeed();await doReset();startPlay()}]);else if(ok&&lvN<LEVELS.length)it.push(['次のコースへ',async()=>{lvN++;dfN=1;seed=newSeed();await doReset();startPlay()}]);it.push(['同じ道でもう一度',async()=>{await doReset();startPlay()}]);it.push(['新しい道で走る',async()=>{seed=newSeed();await doReset();startPlay()}]);
   if(!ok)it.push(['車を選びなおす',()=>{doReset();showVeh()}]);if(!ok&&dfN>1)it.push(['レベルを選びなおす',()=>{doReset();showLevel()}]);it.push(['タイトルへもどる',()=>{doReset();showTitle()}]);
   $('rMenu').innerHTML=it.map(([a])=>mi(a)).join('');setNav([...$('rMenu').children],{cols:it.length,pick:k=>it[k][1]()});
-  const P=$('rPay');if(ok&&S.pay){P.hidden=false;P.innerHTML=`<h4>報酬</h4><dl>${S.pay.lines.map(([a,b])=>`<dt>${a}</dt><dd>${yen(b)} 円</dd>`).join('')}</dl><div class="tot"><span>合計</span><b id="rTot">0</b></div><div class="now">所持金 <span id="rNow">${yen(SV.money-S.pay.tot)}</span> 円</div>`;
+  const P=$('rPay');if(ok&&S.pay){P.hidden=false;P.innerHTML=`<h4>報酬</h4><dl>${S.pay.lines.map(([a,b])=>`<dt>${a}</dt><dd>${b<0?'−':''}${yen(Math.abs(b))} 円</dd>`).join('')}</dl><div class="tot"><span>合計</span><b id="rTot">0</b></div><div class="now">所持金 <span id="rNow">${yen(SV.money-S.pay.tot)}</span> 円</div>`;
     const t0=performance.now()+700,tot=S.pay.tot,m0=SV.money-tot;let lastB=0;const tick=now=>{const u=clamp((now-t0)/1300,0,1),e=1-Math.pow(1-u,3);const a=$('rTot'),b=$('rNow');if(!a||mode!=='result')return;a.textContent=yen(tot*e)+' 円';b.textContent=yen(m0+tot*e);if(u>0&&now-lastB>70&&u<1){blip(1300);lastB=now}if(u<1)requestAnimationFrame(tick);else{blip(990);setTimeout(()=>blip(1480),100)}};requestAnimationFrame(tick)}
   else{P.hidden=false;P.innerHTML=`<h4>報酬</h4><p class="after">報酬は、届け先に荷物を届けたときだけ支払われます。</p><div class="now">所持金 ${yen(SV.money)} 円</div>`}}
 // 地形図のような背景（等高線）
@@ -1732,5 +1816,5 @@ function orbitCam(dt){orbitA+=dt*.1;const c=chassis.position,R=(V.len||6)*.85+6.
   camera.position.copy(p);camera.lookAt(t);cam.p.copy(p);cam.l.copy(t)}
 if(!owns(vehKey)){vehKey=Object.keys(VEHICLES).find(owns);V=VEHICLES[vehKey]}
 resize();doReset().then(()=>{booted=true;loadMsg(false);showTitle()});requestAnimationFrame(loop);
-window.TT={tg:{build:tgBuild,leaf:k=>TREEGEN[k].type==='frond'?tgFrondTex(k):tgLeafTex(k),bark:tgBarkTex,GEN:TREEGEN,cache:tgCache,THREE},get rep(){return rep},repKey,get renderer(){return renderer},get scene(){return scene},get vw(){return vehWidth()},cargoDbg(){return CARGO_ITEMS.map(it=>{const g=itemGeo(it,0);return it.id+':'+(AS[it.file]===undefined?'u':AS[it.file]===null?'null':g?[g.L,g.W,g.H].map(v=>v.toFixed(2)).join('x'):'nomesh')})},showPaint,applyPaint,get SV(){return SV},showGarage,showUpg,payout,get UP(){return UP},play:startPlay,get mode(){return mode},showTitle,showCourse,showLevel,showVeh,showPause,showResult,H,zcAt,setLevel(n,d){lvN=courseNo(n);dfN=d||LEVELS[lvN-1].n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},winchFront(lim=.7){const L=candidates().filter(o=>Math.abs(o.ang)<lim);if(L.length)doWinch(L.reduce((p,q)=>q.d<p.d?q:p).t);return L.length},road(x,z){return{d:dOf(x,z),th:headAt(x),hw:hwAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=courseNo(n);dfN=LEVELS[lvN-1].n},set df(d){dfN=d},get LV(){return LV},set seed(s){seed=s}};
+window.TT={dentTest(x,y,z,amt){const w=new CANNON.Vec3();chassis.pointToWorldFrame(new CANNON.Vec3(x,y,z),w);S.dent+=amt*.22;return dentAt(w,amt)},tg:{build:tgBuild,leaf:k=>TREEGEN[k].type==='frond'?tgFrondTex(k):tgLeafTex(k),bark:tgBarkTex,GEN:TREEGEN,cache:tgCache,THREE},get rep(){return rep},repKey,get renderer(){return renderer},get scene(){return scene},get vw(){return vehWidth()},cargoDbg(){return CARGO_ITEMS.map(it=>{const g=itemGeo(it,0);return it.id+':'+(AS[it.file]===undefined?'u':AS[it.file]===null?'null':g?[g.L,g.W,g.H].map(v=>v.toFixed(2)).join('x'):'nomesh')})},showPaint,applyPaint,get SV(){return SV},showGarage,showUpg,payout,get UP(){return UP},play:startPlay,get mode(){return mode},showTitle,showCourse,showLevel,showVeh,showPause,showResult,H,zcAt,setLevel(n,d){lvN=courseNo(n);dfN=d||LEVELS[lvN-1].n;return reset()},repOpen,repKey,get rep(){return rep},get wsel(){return wsel},winchNearest(){const t=nearAnchor();if(t)doWinch(t)},winchFront(lim=.7){const L=candidates().filter(o=>Math.abs(o.ang)<lim);if(L.length)doWinch(L.reduce((p,q)=>q.d<p.d?q:p).t);return L.length},road(x,z){return{d:dOf(x,z),th:headAt(x),hw:hwAt(x)}},get V(){return V},get ready(){return ready},setVeh(k){vehKey=k;V=VEHICLES[k];return reset()},get S(){return S},get C(){return C},get chassis(){return chassis},get vehicle(){return vehicle},get boxes(){return boxes},get winch(){return winch},get fps(){return fps},key,reset,doWinch,gearT,lockT,H,surf,nearAnchor,set lv(n){lvN=courseNo(n);dfN=LEVELS[lvN-1].n},set df(d){dfN=d},get LV(){return LV},set seed(s){seed=s}};
 </script></body></html>
