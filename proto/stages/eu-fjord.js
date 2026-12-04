@@ -4,7 +4,7 @@ export default {
  intro:['ノルウェーの海岸には、氷河にけずられた深い谷に海水が入りこんだ入り江、フィヨルドが続いています。両側は切り立った崖で、平らな土地はわずかです。',
   '村と村は、崖の中ほどを通る細い道と、フェリーでつながっています。北の海でとれる魚の加工がさかんです。'],
  arrive:'フィヨルドの奥の村に着きました。崖ぞいの道は細く、落ちないように注意します。M キーで紙の地図を開きましょう。',
- biome:'alpine',elev:0,contour:5,seed:91,treeMul:.8,
+ biome:'alpine',elev:0,contour:5,seed:91,treeMul:.8,look:{mist:{c:0xdfe6ea,a:.65,h:22},haze:[90,450],cloud:.28},
  terrain:{base:20,amp:10,scale:.006,detail:3,rough:.5,
   canyons:[{pts:[[-250,25],[-150,15],[-60,30],[40,15],[120,30]],depth:40,w:62}],
   peaks:[{x:-120,z:-150,h:80,r:120,sharp:1},{x:60,z:-170,h:90,r:120,sharp:1},{x:-100,z:180,h:70,r:110,sharp:1},{x:100,z:170,h:75,r:110,sharp:1},{x:220,z:0,h:60,r:90,sharp:1}],
