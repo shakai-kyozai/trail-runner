@@ -7,6 +7,7 @@
 html,body{margin:0;height:100%;background:#e6ebe0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink);overflow:hidden}
 #stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none}
 .scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(240,234,220,.55);backdrop-filter:blur(3px);overflow:auto}
+.menu button{display:block;width:100%;margin:.45em 0}
 .card{background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:0 10px 30px rgba(80,60,30,.18);padding:1.4em 1.8em;max-width:50em;width:calc(100% - 4em);margin:1em;max-height:calc(100% - 3em);overflow:auto;box-sizing:border-box}
 .card h1{margin:0 0 .3em;font-size:1.6em}.card h2{margin:0 0 .5em;font-size:1.25em}.card p{line-height:1.75;margin:.45em 0}
 button{font:inherit;font-weight:700;font-size:1em;padding:.55em 1.4em;border-radius:999px;border:0;background:var(--acc);color:#fff;cursor:pointer;margin:.3em .4em .3em 0}
@@ -28,8 +29,17 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
  <h1>ステージ：アメリカ・コーンベルト</h1>
  <p>五大湖の南に広がるコーンベルトの、小さな町の運送屋として働きます。秋は収穫の季節です。町や農場をまわって、それぞれの場所の掲示板から仕事を1つ引き受け、農場・穀物エレベーター・エタノール工場・肥育場・工事現場のあいだで荷物を運びます。転がる干し草ロール、長い木材、はばの広いコンバインなど、運びにくい荷物を落とさず、壊さずに届けます。</p>
  <p>仕事を1つ終えると、次の日になります。毎朝のラジオで、その日の道路や値段のようすが分かります。紙の地図で道を読み、橋の重さ制限や通行止めをさけて走ります。</p>
- <p class="note">操作：W・S（↑↓）前進・後退　A・D（←→）ハンドル　スペース ブレーキ　M 紙の地図　Z カメラの距離　E 近くの車に乗りかえる　R 近くの道にもどる<br>この試作の町・農場・道の名前は架空です。収穫量や値段は、実際の値に近い数字にしています。</p>
+ <p class="note">操作：W・S（↑↓）前進・後退　A・D（←→）ハンドル　スペース ブレーキ　M 紙の地図　Z カメラの距離　E 近くの車に乗りかえる　R 近くの道にもどる　Esc メニュー<br>この試作の町・農場・道の名前は架空です。収穫量や値段は、実際の値に近い数字にしています。</p>
  <button id="bNew">はじめから</button><button id="bCont" class="sub" hidden>続きから</button><button id="bMenu" class="sub" onclick="location.href='stages.html'">ステージの一覧</button>
+</div></section>
+<section class="scr" id="sMenu" hidden><div class="card menu"><h2>メニュー</h2>
+ <p class="note" id="mInfo"></p>
+ <button id="mBack">運転にもどる</button>
+ <button class="sub" id="mMap">紙の地図を開く</button>
+ <button class="sub" id="mCam"></button>
+ <button class="sub" id="mRoad">近くの道にもどる</button>
+ <button class="sub" id="mList">記録してステージの一覧へ</button>
+ <div class="note">操作：W・S（↑↓）前進・後退　A・D（←→）ハンドル　スペース ブレーキ<br>M 紙の地図　Z カメラの距離　E 近くの車に乗りかえる　R 近くの道にもどる　Esc メニュー</div>
 </div></section>
 <section class="scr" id="sBoard" hidden><div class="card"><h2 id="bTitle"></h2><div class="radio" id="bRadio"></div><div id="bPrice"></div><div id="bJobs"></div><button class="sub" id="bClose">閉じる</button></div></section>
 <section class="scr" id="sDone" hidden><div class="card"><h2 id="dTitle"></h2><div id="dBody"></div><button id="dNext">次の日へ</button></div></section>
@@ -403,11 +413,17 @@ function newDay(first){if(!first)day++;const R=Math.random;radio=first?RADIO[0]:
   for(const B of BUYERS){let p=B.price+(R()*2-1)*B.swing;if(radio.id==='export'&&B.id==='elev')p+=.3;if(radio.id==='ethstop'&&B.id==='eth')p=0;prices[B.id]=Math.round(p*20)/20}
   setClosed(radio.id==='closed');dayLog=[];job=null;if(!first){const F=nextField();if(F){let n=0;for(let i=0;i<F.n;i++)if(!F.cut[i]){cutCell(F,F.x0+(Math.floor(i/F.nz)+.5)*F.cell,F.z0+(i%F.nz+.5)*F.cell);n++}binT+=n*tPerCell(F);harvestNews=`農家の人が${F.name}を刈り取り、穀物倉庫のトウモロコシが ${(n*tPerCell(F)).toFixed(1)} t 増えました。`}else harvestNews=''}}
 let harvestNews='';
-addEventListener('keydown',e=>{key[e.code]=1;if(mode==='quiz'&&/Digit[1-4]/.test(e.code))answer(+e.code.slice(5)-1);
+addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='Escape'){if(mode==='play')openMenu();else if(mode==='menu')closeMenu();else if(mode==='map')toggleMap();else if(mode==='board')closeBoard();return}if(mode==='quiz'&&/Digit[1-4]/.test(e.code))answer(+e.code.slice(5)-1);
   if(mode==='play'||mode==='map'){if(e.code==='KeyM')toggleMap();if(mode!=='play')return;if(e.code==='KeyE')switchV();if(e.code==='KeyZ'){zoom=(zoom+1)%3;say(['カメラ：近い','カメラ：ふつう','カメラ：遠い'][zoom],1.2)}if(e.code==='KeyR')respawn()}});addEventListener('keyup',e=>{key[e.code]=0});
 function switchV(){let best=null,bd=1e9;for(const A of V){if(A===cur())continue;const d=A.chassis.position.distanceTo(cur().chassis.position);if(d<bd){bd=d;best=A}}if(bd<12){ci=V.indexOf(best);say(`${cur().S.name}に乗りかえました。`,2)}else say(`いちばん近い車（${best.S.name}）まで ${Math.round(bd)} m あります。12 m 以内なら乗りかえられます。`,3)}
 function respawn(){const c=cur().chassis.position;let best=null,bd=1e9;for(const R of ROADS)for(const p of R.P){if(p.inR)continue;const d=Math.hypot(p.x-c.x,p.z-c.z);if(d<bd){bd=d;best=p}}const R=best.r,k=R.P.indexOf(best),n=R.P[Math.min(R.P.length-1,k+1)],a=R.P[Math.max(0,k-1)];
   placeV(cur(),best.x,best.z,-Math.atan2(n.z-a.z,n.x-a.x));T+=20;say('近くの道にもどしました（20秒かかりました）。',2.5)}
+const CAMN=['近い','ふつう','遠い'];
+function menuLabels(){$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
+function openMenu(){mode='menu';for(const k in key)key[k]=0;$('mInfo').textContent=`北アメリカ州　アイオワのとうもろこし農場　${day}日目　お金 ${money} ドル`;menuLabels();$('sMenu').hidden=false}
+function closeMenu(){$('sMenu').hidden=true;mode='play'}
+$('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};
+$('mRoad').onclick=()=>{closeMenu();respawn()};$('mList').onclick=()=>{save();location.href='stages.html'};
 function toggleMap(){if(mode==='map'){mode='play';$('paperWrap').hidden=true}else{mode='map';$('paperWrap').hidden=false;drawPaper()}}
 // ---- 仕事の掲示板 ----
 const nextField=()=>FIELDS.find(F=>F.harvest&&F.left/F.n>.1);
@@ -538,7 +554,7 @@ function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio;g2.setTransform(
     panel(w-336,16,320,76);tx(`${day}日目`,w-322,40,15,'#2d3436',1);tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',w-322,64,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${radio.text.slice(0,20)}…`,w-322,84,12,'#5f6b6d')}
   {const f=new CANNON.Vec3();A.chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,cx=w/2,cw=360;panel(cx-cw/2,14,cw,40);g2.save();g2.beginPath();g2.rect(cx-cw/2+6,14,cw-12,40);g2.clip();
    for(let d=-180;d<=540;d+=15){const dx=(d-hd)*2.2;if(Math.abs(dx)>cw/2)continue;const nm={0:'北',90:'東',180:'南',270:'西',360:'北',450:'東',540:'南','-90':'西','-180':'南'}[d];if(nm)tx(nm,cx+dx,42,17,nm==='北'?'#c0392b':'#2d3436',1,'center');else{g2.fillStyle='#9aa';g2.fillRect(cx+dx-.5,30,1,10)}}g2.restore();g2.fillStyle='#d9772b';g2.beginPath();g2.moveTo(cx,52);g2.lineTo(cx-6,60);g2.lineTo(cx+6,60);g2.fill()}
-  if(!onMap)tx('M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
+  if(!onMap)tx('Esc メニュー　M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
   if(msgT>0&&!onMap){g2.font='bold 17px "BIZ UDPGothic",sans-serif';const tw=Math.min(w-80,g2.measureText(msg).width+40);panel((w-tw)/2,h-110,tw,46);tx(msg,w/2,h-80,17,'#2d3436',1,'center')}}
 // ---- 保存と続きから ----
 const SAVEKEY='trail-runner-america-v2';
@@ -552,7 +568,7 @@ $('bCont').onclick=()=>{newDay(true);load();$('sStart').hidden=true;mode='play';
 // ================= ループ =================
 resize();addEventListener('resize',resize);V.forEach(A=>setLoad(A,0));newDay(true);
 let last=performance.now(),acc=0,tn=0;function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(mode!=='quiz'&&mode!=='board'&&mode!=='done'){drive(dt);trafficTick(dt);cattleTick(dt);acc+=dt;while(acc>1/60){world.step(1/60);acc-=1/60}}
+  if(mode!=='quiz'&&mode!=='board'&&mode!=='done'&&mode!=='menu'){drive(dt);trafficTick(dt);cattleTick(dt);acc+=dt;while(acc>1/60){world.step(1/60);acc-=1/60}}
   if(mode==='play'){T+=dt;work(dt);if((tn=(tn+1)%10)===0)treeTick(cur().chassis.position);if(T-lastSave>15){lastSave=T;save()}}
   for(const A of V){const c=A.chassis.position,q2=A.chassis.quaternion;A.g.position.set(c.x,c.y,c.z);A.g.quaternion.set(q2.x,q2.y,q2.z,q2.w);A.veh.wheelInfos.forEach((w,i)=>{A.veh.updateWheelTransform(i);const t=w.worldTransform;A.wheels[i].position.set(t.position.x,t.position.y,t.position.z);A.wheels[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w)})}
   {const Pl=PLOW,Tr=VBY('tractor'),stop=!(cur()===Tr&&mode==='play'&&(key.KeyW||key.ArrowUp||key.KeyS||key.ArrowDown));Pl.veh.wheelInfos.forEach((w,i)=>Pl.veh.setBrake(stop&&Math.abs(vSpeed(Tr))<.8?400:0,i));const c=Pl.body.position,q2=Pl.body.quaternion;Pl.g.position.set(c.x,c.y,c.z);Pl.g.quaternion.set(q2.x,q2.y,q2.z,q2.w);Pl.tires.forEach((t,i)=>{Pl.veh.updateWheelTransform(i);const w=Pl.veh.wheelInfos[i].worldTransform;t.position.set(w.position.x,w.position.y,w.position.z);t.quaternion.set(w.quaternion.x,w.quaternion.y,w.quaternion.z,w.quaternion.w)})}
