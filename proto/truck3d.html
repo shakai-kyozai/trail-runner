@@ -185,7 +185,7 @@ body{color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;-webkit
  <div class="brand"><i class="blaze"></i>トレイルランナー</div>
  <h1 class="ttl">林道の物資輸送</h1>
  <p class="tag">世界の各地の道を走り、その地域の産物や物資を、港や工場、山小屋へ届けます。</p>
- <p class="credit">地形データ：© OpenStreetMap contributors（ODbL）、AWS Terrain Tiles（Mapzen、SRTM ほか）</p>
+ 
  <div class="menu" id="tMenu"></div>
  <div class="hints"><span><i class="kc">↑</i><i class="kc">↓</i>選ぶ</span><span><i class="kc">Enter</i>決定</span></div>
 </section>
@@ -402,7 +402,7 @@ const pickQ=()=>{const L=quizList();const U=(S&&(S.qUsed||(S.qUsed=new Set())))|
 // 調査ポイント：n＝レベル1〜6のときの数、reward＝正しく答えたときの調査費(円)、near＝立ち寄ったとみなす距離(m)
 const SURVEY={n:[5,5,6,6,7,8],reward:1500,near:7};
 // 道をふさぐ倒木：n＝レベル1〜6のときの数、wait＝まちがえたとき、手伝いの人が集まるまで待つ秒数、r＝倒木の太さ（半径m）
-const BLOCK={n:[0,1,1,1,2,2],wait:30,r:.55};
+const BLOCK={n:[0,1,1,1,2,2],wait:30,r:.8};
 // 経費（届けたときに運賃から引く）：fuel＝燃料代（車と荷物の重さ1t・道のり100mあたりの円）、dent＝へこみの修理代（へこみの大きさ1.0あたりの円）
 const COST={fuel:40,dent:9000};
 // へこみ：depth＝いちばん強くぶつかったときのへこみの深さ(m)、size＝へこむ範囲の半径(m)、slow＝へこみの合計がこれをこえると、最高速度が落ちはじめる、max＝最高速度がいちばん落ちたときの割合
@@ -665,14 +665,14 @@ const courseNo=x=>{const i=typeof x==='string'?LEVELS.findIndex(L=>L.id===x):LEV
 let LV,lvN=1,seed='a1',C,vehKey='badger',V=VEHICLES.badger,ready=false;
 // 実際の地形（geo/<コースの記号>.json）：OpenStreetMap の道の線と、AWS Terrain Tiles の標高（step m ごと）。なければ、プログラムで作った地形
 // 実際の地形に道を合わせるときの調整：curve＝道の曲がりをなめらかにする強さ(m)、smooth＝道の高さをなめらかにする強さ(m)、grade＝いちばん急な坂（1mあたりの高さ）
-const GEOFIT={curve:6,smooth:40,grade:.12};
+const GEOFIT={on:0,curve:6,smooth:40,grade:.12};// on＝1 で実際の地形を使う（いまは使わない）
 const GEOD={};let GEO=null;
 function geoDecode(j){const b=atob(j.h),u=new Uint16Array(b.length/2);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i*2)|(b.charCodeAt(i*2+1)<<8);const H=new Float32Array(u.length);for(let i=0;i<u.length;i++)H[i]=u[i]/10;return {...j,H}}
 // 実際の標高（なめらかにつなぐ）
 function demAt(x,z){const G=GEO,gx=clamp((x-G.x0)/G.step,0,G.nx-1.001),gz=clamp((z-G.z0)/G.step,0,G.nz-1.001),i=Math.floor(gx),k=Math.floor(gz),fx=gx-i,fz=gz-k;
   const v=(a,b)=>G.H[clamp(a,0,G.nx-1)*G.nz+clamp(b,0,G.nz-1)],cr=(p0,p1,p2,p3,t)=>p1+.5*t*(p2-p0+t*(2*p0-5*p1+4*p2-p3+t*(3*(p1-p2)+p3-p0)));
   const r=j=>cr(v(i-1,j),v(i,j),v(i+1,j),v(i+2,j),fx);return cr(r(k-1),r(k),r(k+1),r(k+2),fz)-G.hOff}
-function makeCourse(){LV=mkLV(lvN,dfN);GEO=OPEN.on&&GEOD[LEVELS[lvN-1].id]||null;const B0=LEVELS[lvN-1],R=rng(seed+':'+(B0.legacy||B0.id)+(dfN===B0.n?'':':'+dfN)),len=LV.len,L=len+70,nb=L+3;
+function makeCourse(){LV=mkLV(lvN,dfN);GEO=OPEN.on&&GEOFIT.on&&GEOD[LEVELS[lvN-1].id]||null;const B0=LEVELS[lvN-1],R=rng(seed+':'+(B0.legacy||B0.id)+(dfN===B0.n?'':':'+dfN)),len=LV.len,L=len+70,nb=L+3;
   const raw=new Float32Array(nb);let y=0,s=0;
   const gA=LV.rise/(len-50);for(let i=0;i<nb;i++){if(i<20||i>len-20)s*=.9;else{s+=(gA-s)*.03+(R()-.5)*.02;s=clamp(s,gA*.35,LV.steep);if(R()<.012)s=LV.steep*(.8+R()*.2)}y+=s;raw[i]=y}
   const base=new Float32Array(nb),ye=raw[len];for(let i=0;i<nb;i++)base[i]=raw[Math.min(i,len)]+(LV.rise-ye)*Math.min(i,len)/len;
@@ -854,7 +854,9 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;{const dp=Math.
 addEventListener('resize',resize);
 const touchUI=matchMedia('(pointer:coarse)').matches;stage.tabIndex=0;stage.style.outline='none';stage.addEventListener('pointerdown',()=>{stage.focus();audioInit()});
 let world,vehicle,chassis,boxes=[],terrainGroup,truckG,wheelG=[],axleM=[],shockM=[],cargoM=[],winch=null,cableLine,anchorRing,S,waterMeshes=[];
-const matGround=new CANNON.Material('g'),matCargo=new CANNON.Material('c'),matTruck=new CANNON.Material('t');
+// タイヤの丸み（岩や倒木への乗り上げ）：k＝タイヤの半径に対する球の大きさ、fr＝乗り上げるときのすべりやすさ（小さいほど乗り上げやすい）、hit＝タイヤが傷つきはじめる、ぶつかる速さ(m/秒)、dmg＝タイヤの傷つきやすさ
+const CLIMB={k:.95,fr:.06,hit:1.2,dmg:.35};
+const matTireSph=new CANNON.Material('ts'),matGround=new CANNON.Material('g'),matCargo=new CANNON.Material('c'),matTruck=new CANNON.Material('t');
 
 function surfColor(s,x,z,h,slope,d){if(LV.snow&&s!=='mud'&&s!=='water'&&s!=='rock'&&s!=='asphalt')return s==='dirt'?[.86,.88,.9]:[.93,.95,.97];
   switch(s){case'asphalt':{const e=Math.abs(Math.abs(d)-(hwAt(x)-.35))<.18;return e?[.85,.85,.82]:[.27,.28,.29]}
@@ -979,6 +981,8 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);w
   C.deck=[];for(const B of C.bridges)buildBridge(B);
   // 川の水面
   for(const f of C.feats.filter(f=>f.t==='river'))GEO?waterStrip(f.a-1,f.b+1,.35):addWater(f.b-f.a+2,C.zHi-C.zLo,(f.a+f.b)/2,f.wl,(C.zHi+C.zLo)/2);
+  // 広い谷：道の外の大岩
+  C.orocks=[];if(OPEN.on){const RT=rng(seed+'orock');for(let k=0,N=Math.round(OPEN.rocks*C.len/100);k<N;k++){const x=10+RT()*(C.len-20),zw=C.zMid+(RT()*2-1)*(OPEN.half-6),d=dOf(x,zw);if(Math.abs(d)<hwAt(x)+4||bridgeAt(x))continue;const r=.5+RT()*.9;C.orocks.push({t:'rock',x,z:d,a:x-r,b:x+r,r,h:(.25+RT()*.45)*r})}}
   // 岩（見た目とぶつかる形は同じ二十面体。高さ＝出っぱりの h × ROCK.tall）
   {const T=(1+Math.sqrt(5))/2,IV=[[-1,T,0],[1,T,0],[-1,-T,0],[1,-T,0],[0,-1,T],[0,1,T],[0,-1,-T],[0,1,-T],[T,0,-1],[T,0,1],[-T,0,-1],[-T,0,1]].map(v=>{const l=Math.hypot(...v);return v.map(c=>c/l)}),
      IF=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
@@ -988,7 +992,7 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);w
      // 形を少しくずす（とがりすぎない程度）
      const vs=IV.map(v=>[v[0]*sx*(.88+R2()*.2),v[1]*sy*(.88+R2()*.2),v[2]*sz*(.88+R2()*.2)]);
      const yaw=R2()*6.28,gy=H(x,z),cy=gy+sy*(ROCK.lift);
-     const body=new CANNON.Body({mass:0,material:matGround});body.addShape(new CANNON.ConvexPolyhedron({vertices:vs.map(v=>new CANNON.Vec3(...v)),faces:IF.map(t=>t.slice())}));
+     const body=new CANNON.Body({mass:0,material:matGround});body.addShape(rockShape(new CANNON.ConvexPolyhedron({vertices:vs.map(v=>new CANNON.Vec3(...v)),faces:IF.map(t=>t.slice())})));
      body.position.set(x,cy,z);body.quaternion.setFromEuler(0,yaw,0);body.rock=1;world.addBody(body);
      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(IF.flatMap(t=>t.flatMap(i=>vs[i])),3));g.computeVertexNormals();
      const m=new THREE.Mesh(g,mat);m.position.set(x,cy,z);m.rotation.y=yaw;m.castShadow=m.receiveShadow=true;grp.add(m);f.top=cy+sy*.85});
@@ -1011,10 +1015,10 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);w
     g.traverse(o=>{if(o.isMesh)o.castShadow=true});terrainGroup.add(g);B.gateArm=arm}
   for(const t of C.trees){if(Math.abs(t.d)>hwAt(t.x)+3.5)continue;const b=new CANNON.Body({mass:0});b.addShape(new CANNON.Cylinder(.22*t.s,.3*t.s,4,8));b.position.set(t.x,H(t.x,t.z)+2,t.z);b.tree=1;world.addBody(b)}
   // 広い谷：道の外の森と大岩
-  C.orocks=[];if(OPEN.on){const RT=rng(seed+'forest'),dens=(LV.trees??1)*OPEN.trees,thr=.36-.22*Math.min(1.6,dens);let n=0;
+  if(OPEN.on){const RT=rng(seed+'forest'),dens=(LV.trees??1)*OPEN.trees,thr=.36-.22*Math.min(1.6,dens);let n=0;
     if(dens>0)for(let x=-6;x<C.L-8&&n<1100;x+=5.5)for(let z=C.zLo+4;z<C.zHi-4;z+=5.5){const xx=x+RT()*3,zz=z+RT()*3,d=dOf(xx,zz),Bf=forkAt(xx);if(Math.abs(d)<hwAt(clamp(xx,0,C.L))+SIDE-2)continue;if(Bf&&Math.abs(Bf.dOf(xx,zz))<SIDE)continue;
       if(Math.abs(zz-C.zMid)>OPEN.half-2||(xx>C.hut-25&&Math.abs(d)<40))continue;const fm=fbm(xx*.013+3,zz*.013+9);if(fm<thr||RT()>.6||mudMask(xx,zz)>.1)continue;C.trees.push({x:xx,z:zz,d,s:.8+RT()*.6,off:1});n++}
-    for(let k=0,N=Math.round(OPEN.rocks*C.len/100);k<N;k++){const x=10+RT()*(C.len-20),zw=C.zMid+(RT()*2-1)*(OPEN.half-6),d=dOf(x,zw);if(Math.abs(d)<hwAt(x)+4||bridgeAt(x))continue;const r=.5+RT()*.9;C.orocks.push({t:'rock',x,z:d,a:x-r,b:x+r,r,h:(.5+RT()*.6)*r/.9})}}
+  }
   // 木（3Dデータ。近くの木は細かい形、遠くの木はあらい形。読めないときは、円すいの仮の木）
   {const tr=C.trees;C.treeM={};C.treeHi={};const groups={};const R3=rng(seed+'tree');
    tr.forEach(t=>{t.kind=LV.trees===0||(t.anchor&&LV.trees<.15)?'post':LV.kinds?LV.kinds[Math.floor(R3()*LV.kinds.length)]:LV.snow?'snow':(t.d>0&&R3()<.6?'broad':'conifer');t.rot=R3()*6.28;const H0=TREE[t.kind].h;t.hm=(H0[0]+R3()*(H0[1]-H0[0]))*(t.anchor?1:t.s*.9);t.y=H(t.x,t.z);t.st='l';(groups[t.kind]=groups[t.kind]||[]).push(t)});
@@ -1058,7 +1062,7 @@ function buildTerrain(){terrainGroup=new THREE.Group();scene.add(terrainGroup);w
      pts.forEach((p,i)=>{for(const o of [-.9,.9]){const gy=H(p.x,p.z+o),hh=Math.max(.3,p.y-.6-gy);mm.compose(new THREE.Vector3(p.x,gy+hh/2,p.z+o),new THREE.Quaternion(),new THREE.Vector3(1,hh,1));sI.setMatrixAt(i*2+(o>0?1:0),mm)}});terrainGroup.add(sI)}}}
   // 倒木（3Dデータ）
   // 倒木：見た目と同じ太さの丸太でぶつかる
-  const logBody=(x,z,gy,r,len,hd,lift=.25)=>{const b=new CANNON.Body({mass:0,material:matGround});b.addShape(new CANNON.Cylinder(r,r,len,10));b.position.set(x,gy+r*lift,z);b.quaternion.setFromVectors(new CANNON.Vec3(0,1,0),new CANNON.Vec3(-Math.sin(hd),0,Math.cos(hd)));b.log=1;world.addBody(b);return b};
+  const logBody=(x,z,gy,r,len,hd,lift=.25)=>{const b=new CANNON.Body({mass:0,material:matGround});b.addShape(rockShape(new CANNON.Cylinder(r,r,len,10)));b.position.set(x,gy+r*lift,z);b.quaternion.setFromVectors(new CANNON.Vec3(0,1,0),new CANNON.Vec3(-Math.sin(hd),0,Math.cos(hd)));b.log=1;world.addBody(b);return b};
   {const logs=[...C.feats,...C.forks.flatMap(B=>B.feats)].filter(f=>f.t==='log');logs.forEach((f,i)=>{const dm=(f.z0+f.z1)/2,x=f.x,z=fwz(f,x,dm),len=Math.min(4.4,f.z1-f.z0+.6),r=f.h,gy=fHd(f,x,dm),hd=f.road?f.road.headAt(x):headAt(x);
     logBody(x,z,gy,r,len,hd);const o=logObj(i,len,r*2);if(!o)return;o.position.set(x,gy+r*.25-r,z);o.rotation.y=(o.userData.len==='x'?Math.PI/2:0)-hd;terrainGroup.add(o)})}
   // 道をふさぐ大きな倒木（問題に答えると、村の人たちが動かすのを手伝ってくれる）
@@ -1143,12 +1147,16 @@ function bridgeDraw(){for(const B of C.deck){if(B.type!=='susp')continue;[-1,1].
 // ---------------- 車 ----------------
 const lambert=c=>new THREE.MeshLambertMaterial({color:c});
 function boxMesh(w,h,d,c,x,y,z,g){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lambert(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
+// 岩・倒木の形：タイヤの丸み（球）にも当たるようにする
+function rockShape(sh){sh.collisionFilterGroup=3;sh.material=matGround;return sh}
 function makeChassis(x,y,shapes){chassis=new CANNON.Body({mass:V.mass,material:matTruck});
   for(const sh of shapes){if(sh.sph){chassis.addShape(new CANNON.Sphere(sh.sph),new CANNON.Vec3(sh.x,sh.y,sh.z));continue}const [hx,hy,hz,ox,oy,oz]=sh;chassis.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz)),new CANNON.Vec3(ox,oy,oz))}
   chassis.position.set(x,y,0);chassis.angularDamping=.15;chassis.linearDamping=.02;
   vehicle=new CANNON.RaycastVehicle({chassisBody:chassis,indexRightAxis:2,indexUpAxis:1,indexForwardAxis:0});
   const wo={radius:V.r,directionLocal:new CANNON.Vec3(0,-1,0),suspensionStiffness:V.stiff,suspensionRestLength:V.rest,frictionSlip:1,dampingRelaxation:V.dampR,dampingCompression:V.dampC,maxSuspensionForce:1e6,rollInfluence:V.roll,axleLocal:new CANNON.Vec3(0,0,1),chassisConnectionPointLocal:new CANNON.Vec3(),maxSuspensionTravel:V.travel,customSlidingRotationalSpeed:-30,useCustomSlidingRotationalSpeed:true};
   V.wheelAt.forEach(([px,py,pz],i)=>{wo.chassisConnectionPointLocal=new CANNON.Vec3(px,py,pz);wo.radius=V.wheelR?V.wheelR[i]:V.r;vehicle.addWheel(wo)})
+  // タイヤの丸み：岩と倒木にだけ当たる球。タイヤの中心より低い岩なら、球がおし上げられて乗り上げる（大きいタイヤほど高い岩に乗り上げられる）
+  V.wheelAt.forEach(([px,py,pz],i)=>{const sh=new CANNON.Sphere((V.wheelR?V.wheelR[i]:V.r)*CLIMB.k);sh.collisionFilterGroup=4;sh.collisionFilterMask=2;sh.material=matTireSph;sh.wheelIdx=i;chassis.addShape(sh,new CANNON.Vec3(px,py-V.rest,pz))});
   vehicle.addToWorld(world);truckG=new THREE.Group();scene.add(truckG);boxes=[];cargoM=[];axleM=[];shockM=[]}
 function buildVehicle(x){V.P=[];V.railShape={};if(V.model)return buildModelCar(x);const T=V;V.wheelR=null;V.driveAx=[1,1];V.bedBox={x0:-3.3,x1:.9,z:1.35,y:-.3};V.intake=[1.9,1.2,.9];
   V.wheelAt=[[T.base/2+.1,-.12,-T.track/2],[T.base/2+.1,-.12,T.track/2],[-T.base/2+.1,-.12,-T.track/2],[-T.base/2+.1,-.12,T.track/2]];
@@ -1335,7 +1343,7 @@ function loadMsg(on,t){const full=!booted||mode==='play'||mode==='pause'||mode==
 let loadErr='';
 const AS={};let texs=null,CT=null;const ctexCache={};
 function vehWidth(){if(V.model&&V.M){const a=V.M.all;return (a.max.x-a.min.x)*V.M.s}return 2.3}
-async function loadAssets(){{const id=LEVELS[lvN-1].id;if(OPEN.on&&GEOD[id]===undefined){try{const r=await fetch('geo/'+id+'.json');GEOD[id]=r.ok?geoDecode(await r.json()):null}catch(e){GEOD[id]=null}}}
+async function loadAssets(){{const id=LEVELS[lvN-1].id;if(OPEN.on&&GEOFIT.on&&GEOD[id]===undefined){try{const r=await fetch('geo/'+id+'.json');GEOD[id]=r.ok?geoDecode(await r.json()):null}catch(e){GEOD[id]=null}}}
   const B=LEVELS[lvN-1],base=['conifer','broad','snow'],want=[...base.filter(k=>!TREEGEN[k]).map(k=>ASSET.tree[k]),...Object.keys(ASSET.treeHi).filter(k=>!TREEGEN[k]).map(k=>ASSET.treeHi[k]),ASSET.cabin,ASSET.cabinSnow,...ASSET.logs,...(B.kinds||[]).filter(k=>!base.includes(k)&&!TREEGEN[k]&&ASSET.tree[k]).map(k=>ASSET.tree[k]),...(B.deco||[]).map(d=>ASSET.deco[d.k]).filter(Boolean),...(B.pipeline?[ASSET.pipeSupport]:[]),...(ASSET.dest[B.destType]?[ASSET.dest[B.destType]]:[])];
   await Promise.all(want.map(async u=>{if(AS[u]!==undefined)return;try{AS[u]=await getModel(u)}catch(e){console.warn('素材を読めません',u);AS[u]=null}}));
   {const B=LEVELS[lvN-1],T=B.tex||{},ld=new THREE.TextureLoader();CT={bed:T.bed};await Promise.all(['road','asphalt','snow','floor','rock'].filter(k=>T[k]).map(k=>{const u='tex/'+T[k]+'.webp';if(ctexCache[u]!==undefined){CT[k]=ctexCache[u];return}return new Promise(ok=>ld.load(u,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;ctexCache[u]=CT[k]=t;ok()},undefined,()=>{ctexCache[u]=null;ok()}))}))}
@@ -1366,7 +1374,7 @@ async function reset(){ready=false;fresh=false;resT=0;applyUp();loadMsg(true,'�
   repClose();if(world){if(truckG)truckG.traverse(o=>{if(o.isMesh&&o.userData.dent)o.geometry.dispose()});scene.remove(terrainGroup,truckG,...wheelG,...axleM,...shockM,...cargoM,...debris.map(d=>d.g));debris=[];hits=[];flash.length=0;for(const p of parts)p.l=0;if(cableLine)scene.remove(cableLine)}
   world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.solver.iterations=12;world.defaultContactMaterial.friction=.4;
   cmCT=new CANNON.ContactMaterial(matCargo,matTruck,{friction:UP.cargo,restitution:.05});world.addContactMaterial(cmCT);world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matCargo,{friction:.5,restitution:0}));
-  world.addContactMaterial(new CANNON.ContactMaterial(matTruck,matGround,{friction:.25,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matGround,{friction:.7,restitution:0}));
+  world.addContactMaterial(new CANNON.ContactMaterial(matTruck,matGround,{friction:.25,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(matTireSph,matGround,{friction:CLIMB.fr,restitution:0}));world.addContactMaterial(new CANNON.ContactMaterial(matCargo,matGround,{friction:.7,restitution:0}));
   hidden.clear();wsel=null;makeCourse();buildTerrain();buildVehicle(6);chassis.addEventListener('collide',onCollide);weatherInit();winch=null;
   cableLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x222222}));cableLine.visible=false;scene.add(cableLine);
   if(!anchorRing){anchorRing=new THREE.Mesh(new THREE.TorusGeometry(.5,.06,6,24),new THREE.MeshBasicMaterial({color:0xe0a21b}));anchorRing.rotation.x=Math.PI/2;scene.add(anchorRing)}
@@ -1502,7 +1510,10 @@ cv.addEventListener('pointerdown',pickTree);
 
 // ---------------- ぶつかる・こわれる ----------------
 let hits=[],debris=[];const flash=[];
-function onCollide(e){const o=e.body;if(o.items||o.debris)return;const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v<DMG.hit)return;
+function onCollide(e){const o=e.body;if(o.items||o.debris)return;const v=Math.abs(e.contact.getImpactVelocityAlongNormal());
+  {const ws=[e.contact.si,e.contact.sj].find(q=>q&&q.wheelIdx!==undefined);if(ws){// タイヤが岩・倒木に乗り上げた：タイヤだけが傷つく
+    const up=Math.abs(e.contact.ni.y)>.55,nm=o.log?'倒木':'岩';if(v>CLIMB.hit&&S&&S.t-(S.climbT||-9)>.6){S.climbT=S.t;const i=ws.wheelIdx;damage('w'+i,clamp((v-CLIMB.hit)/3,.05,1)*CLIMB.dmg);say(up?`${wheelName(i)}が${nm}に乗り上げました。タイヤが傷つきました。`:`${wheelName(i)}が${nm}にぶつかりました。タイヤより高い${nm}は乗りこえられません。バックしてよけるか、ウインチを使います。`,2.4)}return}}
+  if(v<DMG.hit)return;
   const c=e.contact,p=c.bi===chassis?c.bi.position.vadd(c.ri):c.bj.position.vadd(c.rj);hits.push({p,v,tree:!!o.tree,rock:!!o.rock,log:!!o.log})}
 function wheelName(i){const n=S.surf.length,ax=Math.floor(i/2),lr=i%2?'右':'左';return (ax===0?'前':ax===n/2-1?'後ろ':'中')+lr+'のタイヤ'}
 function flatTire(i){S.flat[i]=1;const w=vehicle.wheelInfos[i];w.radius=(V.wheelR?V.wheelR[i]:V.r)*PUNCT.r;S.punctMsg=`${wheelName(i)}がパンクしました。止まって F キーで修理します。`}
@@ -1803,7 +1814,7 @@ function profSvg(L){const c=L.c||L.n,mx=Math.max(...LEVELS.map(q=>q.rise))*1.25,
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   return `<svg viewBox="0 0 300 62" preserveAspectRatio="none"><defs><linearGradient id="pg${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8692c" stop-opacity=".35"/><stop offset="1" stop-color="#e8692c" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 62 L0 62 Z" fill="url(#pg${c})"/><path d="${d}" fill="none" stroke="#e8692c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
 function courseTags(L){const B=L.bridges||[],t=[];if(L.climate)t.push([L.climate,0]);if(B.includes('wood'))t.push(['木の仮設橋',0]);if(B.includes('susp'))t.push(['吊り橋',1]);if(L.narrow)t.push(['せまい道',1]);if(L.forks)t.push([`分かれ道 ${L.forks}`,0]);if(L.paves)t.push(['舗装路',0]);if(L.mud)t.push([L.mudName||'ぬかるみ',L.mud>=4]);if(L.river)t.push(['川',L.riverD>=.9]);if(L.snow)t.push(['雪',1]);if(L.rain)t.push(['雨',0]);return t}
-const NOTE='地形と道の形は、実際の場所の地図データ（標高と道の線）をもとにしています。道の上の障害物や橋は、出発するたびに新しく作られます。';
+const NOTE='道は、出発するたびに新しく作られます。実在のコースをモチーフにしながら自動生成したコースです。';
 const clrPips=c=>`<span class="pips">${DIFF.map((_,i)=>`<i class="${isClr(c,i+1)?'on':''}"></i>`).join('')}</span>`;
 // コースを選ぶ画面の説明（レベル1〜6のはば）
 function cSpec(c){const B=LEVELS[c-1],L1=mkLV(c,1),L6=mkLV(c,DIFF.length),t=courseTags(B);$('cSpec').innerHTML=`<div class="carea"><i class="blaze"></i>${B.area||''}</div><h3>${B.place}</h3><p class="cinfo">${B.info||''}</p><p class="cgoods">運ぶもの：<b>${PRODUCTS[B.goods]?PRODUCTS[B.goods].name:'食料・燃料・資材'}</b>　届け先：<b>${B.dest||'山小屋'}</b></p>${profSvg(B)}
