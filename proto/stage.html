@@ -921,14 +921,14 @@ $('bCont').onclick=()=>{newDay(true);load();$('sStart').hidden=true;mode='play';
 {let lo=1e9;for(let i=0;i<HG.length;i+=3)lo=Math.min(lo,HG[i]);if(LK.mist)AT.uMistP.value.set(lo-2,lo+LK.mist.h,LK.mist.a,25)}atmoAll(scene);for(const [,a,b] of TEXMATS){atmo(a);atmo(b)}explore(S.start.x,S.start.z,90);
 resize();addEventListener('resize',resize);newDay(true);$('load').hidden=true;$('sStart').hidden=false;mode='start';
 // ---- 草：プレイヤーのまわりだけに生やす。地図を8 m 四方のます目に分け、車の進む先のます目から先に作っておく。遠くは少なく、境目はなめらかに消す ----
-const GRASS=(()=>{const G=LK.grass;if(!G||!G.d)return null;const TCH=document.documentElement.classList.contains('touch'),MAX=TCH?8000:16000,RAD=TCH?42:60,CELL=8,STEP=TCH?.9:.75;
+const GRASS=(()=>{const G=LK.grass;if(!G||!G.d)return null;const TCH=document.documentElement.classList.contains('touch'),MAX=TCH?20000:48000,RAD=TCH?84:120,CELL=8,STEP=TCH?.9:.75;
   const pos=[],cl=[],nb=G.round?10:7;for(let b=0;b<nb;b++){const a=b/nb*Math.PI*2+.4+(b%2)*.7,r=G.round?.22:.1+.12*(b%3)/2,lx=Math.cos(a)*r,lz=Math.sin(a)*r,tx=Math.cos(a)*(G.round?.55:.3),tz=Math.sin(a)*(G.round?.55:.3),w=.09,px=-Math.sin(a)*w,pz=Math.cos(a)*w,hh=G.round?.7:(.8+.4*((b*37)%5)/5);
     pos.push(lx-px,0,lz-pz, lx+px,0,lz+pz, tx,hh,tz);cl.push(.55,.55,.55, .55,.55,.55, 1.1,1.1,1.1)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));geo.computeVertexNormals();
   const aR=new THREE.InstancedBufferAttribute(new Float32Array(MAX),1);geo.setAttribute('aR',aR);
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});const uT={value:0},uC={value:new THREE.Vector3(1e5,0,1e5)};
   mat.onBeforeCompile=sh=>{sh.uniforms.uGT=uT;sh.uniforms.uGC=uC;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uGT;uniform vec3 uGC;attribute float aR;').replace('#include <begin_vertex>',`#include <begin_vertex>
-    vec3 ip=vec3(instanceMatrix[3]);float dd=distance(ip.xz,uGC.xz);float keep=step(aR,1.-.65*smoothstep(${(RAD*.45).toFixed(1)},${RAD.toFixed(1)},dd));float fd=(1.-smoothstep(${(RAD-12).toFixed(1)},${RAD.toFixed(1)},dd))*keep;
+    vec3 ip=vec3(instanceMatrix[3]);float dd=distance(ip.xz,uGC.xz);float keep=step(aR,1.-.72*smoothstep(${(RAD*.3).toFixed(1)},${RAD.toFixed(1)},dd));float fd=(1.-smoothstep(${(RAD-18).toFixed(1)},${RAD.toFixed(1)},dd))*keep;
     float sw=sin(uGT*1.8+ip.x*.35+ip.z*.25)*.5+sin(uGT*3.1+ip.x*.9)*.2;transformed*=fd;transformed.x+=sw*.18*position.y*fd;transformed.z+=sw*.1*position.y*fd;`)};
   mat.customProgramCacheKey=()=>'grass2';
   const mesh=new THREE.InstancedMesh(geo,mat,MAX);mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);mesh.setColorAt(0,new THREE.Color());
@@ -947,12 +947,12 @@ const GRASS=(()=>{const G=LK.grass;if(!G||!G.d)return null;const TCH=document.do
     for(let ci=Math.floor((cx-r)/CELL);ci<=Math.floor((cx+r)/CELL);ci++)for(let cj=Math.floor((cz-r)/CELL);cj<=Math.floor((cz+r)/CELL);cj++){const mx=(ci+.5)*CELL,mz=(cj+.5)*CELL;
       if(Math.hypot(mx-cx,mz-cz)<r||Math.hypot(mx-p.x,mz-p.z)<RAD+CELL)need.push([Math.hypot(mx-p.x,mz-p.z),ci,cj])}
     need.sort((a,b)=>a[0]-b[0]);let made=0;const first=!active;
-    for(const [,ci,cj] of need){const k=ci+','+cj;if(!cache.has(k)){if(!first&&made>=10)continue;cache.set(k,gen(ci,cj));made++;dirty=true}}
+    for(const [,ci,cj] of need){const k=ci+','+cj;if(!cache.has(k)){if(!first&&made>=20)continue;cache.set(k,gen(ci,cj));made++;dirty=true}}
     const key=need.map(n=>n[1]+','+n[2]).filter(k=>cache.has(k)).join(';');if(key!==active)dirty=true;
     if(!dirty)return;dirty=false;active=key;let n=0;const MA=mesh.instanceMatrix.array,CA=mesh.instanceColor.array,RA=aR.array;
     for(const k of key.split(';')){const c=cache.get(k);if(!c||n+c.n>MAX)continue;MA.set(c.M,n*16);CA.set(c.C,n*3);RA.set(c.R,n);n+=c.n}
     mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;aR.needsUpdate=true;
-    if(cache.size>900){for(const k of cache.keys()){if(!key.includes(k))cache.delete(k);if(cache.size<600)break}}}
+    if(cache.size>2600){const ks=new Set(key.split(';'));for(const k of cache.keys()){if(!ks.has(k))cache.delete(k);if(cache.size<1900)break}}}
   return {tick,mesh}})();
 // ---- 排気ガス：アクセルを踏んだときだけ、マフラーから小さな丸いけむりを出す。少し離れると薄れて消える ----
 const SMOKE=(()=>{const MAX=260,geo=new THREE.IcosahedronGeometry(.5,1),aA=new THREE.InstancedBufferAttribute(new Float32Array(MAX),1);geo.setAttribute('aA',aA);
