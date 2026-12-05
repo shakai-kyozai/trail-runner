@@ -491,6 +491,13 @@ const STYLE={
  stilt:R=>{const g=new THREE.Group();for(const [dx,dz] of [[-3,-2.5],[3,-2.5],[-3,2.5],[3,2.5]]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,2.2,.3),lam(0x6b4a2e));p.position.set(dx,1.1,dz);g.add(p)}const h=gable(7,6,2.6,0xb98a5a,0x8a6a3e,.45);h.position.y=2.2;g.add(h);return g},
  nordic:R=>gable(8+R()*3,6+R()*2,3.4,[0xa8352a,0xc9a23a,0xe8e2d4,0x3a5a7a][Math.floor(R()*4)],0x3a3a3a,.5)};
 function place(obj,x,z,rot,hx,hy,hz,y0){const y=y0??H(x,z);obj.position.set(x,y-.15,z);obj.rotation.y=rot||0;obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(obj);if(hx)staticBox(x,y+hy,z,hx,hy,hz,rot||0);return obj}
+const GL=new GLTFLoader(),MODEL_CACHE={},FILE_CACHE={};const loadFile=f=>FILE_CACHE[f]||(FILE_CACHE[f]=new Promise(res=>GL.load(`veh/${f.includes('/')?f:'am/'+f}.glb`,res,undefined,()=>res(null))));
+/* 家の3Dモデル：家の形（style）ごとに、使うモデルを並べる。読みこめるまでは、簡単な形の家を出しておく */
+const HOUSE_MODELS={tin:['bld/common/tinhouse1','bld/common/tinhouse2','bld/common/tinhouse3','bld/common/tinhouse4','bld/common/tinhouse5'],hut:['bld/common/roundhut1','bld/common/roundhut2']};
+const BLD_CACHE={};function loadBld(f){return BLD_CACHE[f]||(BLD_CACHE[f]=loadFile(f).then(g=>{if(!g)return null;const src=g.scene;src.traverse(m=>{if(m.isMesh){const map=m.material.map;m.material=new THREE.MeshLambertMaterial({map,color:map?0xffffff:m.material.color});m.castShadow=true;m.receiveShadow=true}});
+  const inner=new THREE.Group();inner.add(src);const b=new THREE.Box3().setFromObject(inner),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=1/Math.max(sz.x,sz.z);inner.scale.setScalar(k);inner.position.set(-c.x*k,-b.min.y*k,-c.z*k);const h=new THREE.Group();h.add(inner);return h}))}
+function houseModel(obj,style,R){const L=HOUSE_MODELS[style];if(!L)return;const f=L[Math.floor(R()*L.length)];const bb=bbOf(obj),sz=bb.getSize(new THREE.Vector3()),size=Math.max(sz.x,sz.z)*.95;
+  loadBld(f).then(h=>{if(!h)return;const m=h.clone();m.scale.setScalar(size);obj.clear();obj.add(m);atmoAll(m)})}
 const BLD=[];// 地図用
 function bbOf(obj){obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj);return b}
 // 目立つ建物（landmark）
@@ -522,7 +529,7 @@ function landmark(L){L=clearOfRoad(L);const x=L.x,z=L.z,y=L.y??H(x,z),g=new THRE
   else if(t==='dam'){add(new THREE.BoxGeometry(L.len||40,L.h||14,4),0xb0aca4,0,(L.h||14)/2,0);col=['box',(L.len||40)/2,(L.h||14)/2,2]}
   else if(t==='station'){const h=gable(16,7,4,0xd8c8a8,0x6a4a3a,.3);g.add(h);add(new THREE.BoxGeometry(24,.8,4),0xa8a49a,0,.4,6);col=['box',8,2,3.5]}
   else if(t==='well'){add(new THREE.CylinderGeometry(1.2,1.2,1,10),0xa8a49a,0,.5,0);for(const s of [-1,1])add(new THREE.BoxGeometry(.2,2.4,.2),0x6b4a2e,s*1.1,1.2,0);add(new THREE.BoxGeometry(2.6,.2,.2),0x6b4a2e,0,2.4,0);col=['cyl',1.2,1]}
-  else if(t==='hut'||STYLE[t]){g.add(STYLE[t](R));col=['box',3.5,1.5,3]}
+  else if(t==='hut'||STYLE[t]){const o=STYLE[t](R);g.add(o);houseModel(o,t,R);col=['box',3.5,1.5,3]}
   else if(t==='bigsign'){const pl=plate(L.text||['看板'],512,160,'#fffaf0','#2d3436',8,2.5);pl.position.y=4;g.add(pl);for(const s of [-1,1])add(new THREE.BoxGeometry(.2,4,.2),0x6b4a2e,s*3.5,2,0)}
   g.position.set(x,y-.1,z);g.rotation.y=L.rot||0;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
   if(col){if(col[0]==='cyl')cylBody(x,z,col[1],col[2],y);else staticBox(x,y+col[2],z,col[1],col[2],col[3],L.rot||0)}
@@ -531,7 +538,7 @@ const ANIM=[];
 // 村・町の家を自動で並べる
 const HOUSES=[];for(const p of PLACES){const R=rng('pl'+p.id),n=p.n??({town:12,village:7,farm:2,camp:3,mine:0,port:0,factory:0,market:5}[p.type]??4),style=p.style||S.style||'gable';let made=0;
   for(let t=0;t<n*30&&made<n;t++){const a=R()*6.28,rr=8+R()*(p.r-4),x=p.x+Math.cos(a)*rr,z=p.z+Math.sin(a)*rr;if(road(x,z).d<5.5)continue;if(TR.sea&&H(x,z)<.6)continue;const rv=river(x,z);if(rv&&rv.d<rv.R.width/2+6)continue;if(slopeAt(x,z)>.35)continue;if(HOUSES.some(h=>Math.hypot(h.x-x,h.z-z)<10))continue;if(fieldAt(x,z))continue;if(TR.sea&&seaDist(x,z)>-8)continue;
-    const rot=-p.ang+(R()<.5?0:Math.PI/2);const obj=STYLE[style](R);obj.position.set(x,0,z);const bb=bbOf(obj),sz=bb.getSize(new THREE.Vector3());place(obj,x,z,rot,sz.x/2*.9,sz.y/2,sz.z/2*.9);HOUSES.push({x,z});BLD.push({x,z,t:'house'});made++}
+    const rot=-p.ang+(R()<.5?0:Math.PI/2);const obj=STYLE[style](R);obj.position.set(x,0,z);const bb=bbOf(obj),sz=bb.getSize(new THREE.Vector3());houseModel(obj,style,R);place(obj,x,z,rot,sz.x/2*.9,sz.y/2,sz.z/2*.9);HOUSES.push({x,z});BLD.push({x,z,t:'house'});made++}
   for(const L of p.landmarks||[])landmark({...L,x:p.x+(L.dx||0),z:p.z+(L.dz||0)})}
 for(const L of S.landmarks||[])landmark(L);
 // ================= 作物 =================
@@ -644,7 +651,6 @@ for(const s of SIGNS){const g=new THREE.Group(),p=new THREE.Mesh(new THREE.Cylin
   if(road(s.x,s.z).d<.5)continue;g.position.set(s.x,H(s.x,s.z),s.z);scene.add(g);const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Box(new CANNON.Vec3(.15,1.5,.15)));b.position.set(s.x,H(s.x,s.z)+1.5,s.z);b.prop={kind:'sign',g,cost:60};b.collisionFilterGroup=2;world.addBody(b)}
 const DEBRIS=[];function breakProp(b){const P=b.prop;if(!P||P.broken)return;P.broken=1;world.removeBody(b);addMoney(-P.cost,'修理代');P.g.visible=false;say(`看板を壊しました。修理代 ${P.cost} ドル`,2.5)}
 // ================= 車 =================
-const GL=new GLTFLoader(),MODEL_CACHE={},FILE_CACHE={};const loadFile=f=>FILE_CACHE[f]||(FILE_CACHE[f]=new Promise(res=>GL.load(`veh/${f.includes('/')?f:'am/'+f}.glb`,res,undefined,()=>res(null))));
 const MODELS={car:{file:'car',len:4.5,rot:Math.PI},truck:{file:'graintruck',len:8.2,rot:0},flatbed:{file:'flatbed',len:7.4,rot:Math.PI/2},npctruck:{file:'npctruck',len:8,rot:Math.PI/2},pickup:{file:'pickup',len:4.8,rot:Math.PI/2},lighttruck:{file:'common/lighttruck',len:5.7,rot:Math.PI},
   minibus_asia:{file:'common/minibus_asia',len:5.7,rot:Math.PI/2},minibus_africa:{file:'common/minibus_africa',len:5.5,rot:Math.PI/2},minibus_samerica:{file:'common/minibus_samerica',len:5.5,rot:Math.PI/2},
   logtruck_eeurope:{file:'common/logtruck_eeurope',len:6.8,rot:Math.PI/2},logtruck_namerica:{file:'common/logtruck_namerica',len:11.5,rot:Math.PI/2},logtruck_samerica:{file:'common/logtruck_samerica',len:7,rot:Math.PI/2},
@@ -1060,5 +1066,5 @@ let exT=0;let last=performance.now(),acc=0,tn=0;function loop(now){const dt=Math
   cargoTick();for(const f of ANIM)f(dt);waterU.uTime.value+=dt;AT.uAt.value.x+=dt;if(GRASS)GRASS.tick(dt,cur().chassis.position,cur().chassis.velocity);exhaustTick(dt);WINCH.tick(dt);TREEHI.tick(dt,cur().chassis.position);blocksTick();if(SHRUBS)SHRUBS.tick();if(mode==='play'){exT=(exT||0)+dt;if(exT>.4){exT=0;const c=cur().chassis.position;explore(c.x,c.z,70);towerTick()}}if(mode==='play')TRACKS.tick();
   if(msgT>0)msgT-=dt;if(!window.CAMFREE)camTick(dt);if(!window.NORENDER){render();hud()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.TT={TRAFFIC,MODELS,untieSome,get fixQ(){return fixQ},get cargoLoose(){const A=cur();return !!(A&&A.loose)},fixStart,fixAnswer,resecure,setCamMode,winchOK:true,get canRepair(){const A=cur();return (A.dmg||0)>.01&&PLACES.some(p=>['town','market','factory'].includes(p.type)&&Math.hypot(p.x-A.chassis.position.x,p.z-A.chassis.position.z)<p.r+15)},BLOCKS,TOWERS,TRAILS,explore,mudAt,setRain:()=>{radio={id:'rain',text:''}},TRACKS,GRASS,setTex,setMini,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
+window.TT={TRAFFIC,MODELS,HOUSES,untieSome,get fixQ(){return fixQ},get cargoLoose(){const A=cur();return !!(A&&A.loose)},fixStart,fixAnswer,resecure,setCamMode,winchOK:true,get canRepair(){const A=cur();return (A.dmg||0)>.01&&PLACES.some(p=>['town','market','factory'].includes(p.type)&&Math.hypot(p.x-A.chassis.position.x,p.z-A.chassis.position.z)<p.r+15)},BLOCKS,TOWERS,TRAILS,explore,mudAt,setRain:()=>{radio={id:'rain',text:''}},TRACKS,GRASS,setTex,setMini,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
 </script></body></html>
