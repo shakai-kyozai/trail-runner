@@ -51,7 +51,7 @@
      <div class="b sm" data-tap="KeyR">道にもどる</div>
      <div class="b sm" data-tap="KeyX">ロー<br>ハイ</div>
      <div class="b sm" data-tap="KeyL">デフ<br>ロック</div>
-     <div class="b sm" data-tap="KeyG" data-opt="repair">修理</div>
+     <div class="b sm" data-tap="KeyG" data-opt="repair">整備</div>
      <div class="b sm" data-tap="KeyT" data-opt="fix">荷物を固定</div>
    </div>
    <div id="tcRot"><span>横向きにすると遊びやすくなります</span></div>`;
