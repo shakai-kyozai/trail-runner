@@ -14,7 +14,12 @@ export default {
   {id:'A',name:'森を切り開いた道路',kind:'gravel',pts:[[-248,-120],[-150,-110],[-40,-130],[60,-110],[180,-120],[248,-100]],bridgeLimit:20,bridgeStyle:'concrete'},
   {id:'B',name:'川の港への道',kind:'dirt',pts:[[60,-110],[40,-20],[20,60],[30,120]]},
   {id:'C',name:'伐採地への道',kind:'dirt',pts:[[-150,-110],[-160,-20],[-120,40],[-30,80],[20,60]],ford:'ford'},
-  {id:'D',name:'東の村への道',kind:'dirt',pts:[[180,-120],[200,-40],[100,40],[60,60],[40,70]],ford:'ford'}],
+  {id:'D',name:'東の村への道',kind:'dirt',pts:[[180,-120],[200,-40],[100,40],[60,60],[40,70]],ford:'ford'},
+  {id:'T1',name:'南の林道',kind:'trail',ford:'ford',pts:[[32,120],[44,108],[48,96],[68,76],[68,56]]},
+  {id:'T2',name:'東の林道',kind:'trail',ford:'ford',pts:[[4,72],[24,72],[40,88],[68,88],[92,68],[100,68],[120,48],[116,40],[108,40],[120,28]]},
+  {id:'T3',name:'東の林道2',kind:'trail',ford:'ford',pts:[[40,-28],[64,8],[64,16],[68,20],[68,56]]},
+  {id:'T4',name:'東の林道3',kind:'trail',ford:'ford',pts:[[28,20],[44,20],[48,24],[88,24],[96,36],[100,36],[140,8],[152,12],[160,4],[160,-4]]}],
+ blocks:[{x:73,z:-111}],
  places:[
   {id:'port',name:'川の港',x:40,z:130,type:'market',style:'stilt',n:6,landmarks:[{type:'crane',dx:-20,dz:6},{type:'warehouse',dx:18,dz:-6,w:16,d:10}]},
   {id:'logging',name:'森の伐採地',x:-170,z:-5,type:'camp',style:'tin',n:2},

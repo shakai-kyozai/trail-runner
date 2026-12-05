@@ -12,7 +12,12 @@ export default {
   {id:'A',name:'国道',kind:'asphalt',pts:[[-248,0],[-100,10],[40,0],[160,10]],bridgeLimit:0},
   {id:'B',name:'港への道',kind:'asphalt',pts:[[160,10],[180,-60],[175,-150],[170,-200]]},
   {id:'C',name:'牧場の道',kind:'dirt',pts:[[-100,10],[-110,-80],[-140,-170]],ford:'ford'},
-  {id:'D',name:'丘陵の道',kind:'gravel',pts:[[40,0],[30,80],{zig:[[25,95],[-60,150],5,22]},[-80,160]]}],
+  {id:'D',name:'丘陵の道',kind:'gravel',pts:[[40,0],[30,80],{zig:[[25,95],[-60,150],5,22]},[-80,160]]},
+  {id:'T1',name:'西のけもの道',kind:'trail',ford:'ford',pts:[[-80,160],[-84,156],[-84,132],[-148,68],[-152,68],[-212,4]]},
+  {id:'T2',name:'南のけもの道',kind:'trail',ford:'ford',pts:[[-80,160],[-80,140],[-76,136],[-76,80],[-64,68],[-64,8]]},
+  {id:'T3',name:'西のけもの道2',kind:'trail',ford:'ford',pts:[[-164,8],[-164,12],[-80,96],[-68,96],[-44,120]]},
+  {id:'T4',name:'南のけもの道2',kind:'trail',ford:'ford',pts:[[60,0],[52,84],[48,88],[48,100],[32,116],[32,136],[12,156],[4,156],[-8,164],[-40,160]]}],
+ blocks:[{x:29,z:71}],
  places:[
   {id:'port',name:'港の穀物倉庫',x:175,z:-210,type:'factory',n:0,landmarks:[{type:'silo',dx:-18,dz:6,n:6},{type:'crane',dx:16,dz:-8}]},
   {id:'estancia',name:'エスタンシア（大牧場）',x:-140,z:-185,type:'farm',style:'gable',n:4,landmarks:[{type:'windmill',dx:-20,dz:12},{type:'silo',dx:18,dz:10,n:2}]},
