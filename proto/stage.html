@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>トレイルランナー：世界の運送</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
 :root{--ink:#2d3436;--sub:#5f6b6d;--card:#fffdf7;--acc:#d9772b;--edge:#e2d8c3}
 html,body{margin:0;height:100%;background:#e6ebe0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink);overflow:hidden}
-#stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none}
+#stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(240,234,220,.55);backdrop-filter:blur(3px);overflow:auto}
 .menu button{display:block;width:100%;margin:.45em 0}
 .card{background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:0 10px 30px rgba(80,60,30,.18);padding:1.4em 1.8em;max-width:50em;width:calc(100% - 4em);margin:1em;max-height:calc(100% - 3em);overflow:auto;box-sizing:border-box}
@@ -24,7 +24,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
 #paperTip{position:absolute;bottom:2.2vh;left:0;right:0;text-align:center;color:#f4ecd8;font-size:15px}
 #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#5f6b6d}
 [hidden]{display:none!important}
-</style></head><body>
+</style><script src="touch.js"></script></head><body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas>
 <div id="load">地図を作っています…</div>
 <div id="paperWrap" hidden><canvas id="paper"></canvas><div id="paperTip">地図には、いまいる場所の印はありません。道の名前の看板・川・橋・目立つ建物を手がかりに読み取ります。　M キーで地図を閉じる</div></div>
@@ -251,13 +251,13 @@ function surf(x,z){const rd=road(x,z);if(rd.r>=0&&rd.d<0)return ROADS[rd.r].kind
   if(TR.sea&&seaDist(x,z)>-14)return 'sand';const F=fieldAt(x,z);if(F)return F.crop==='rice'?'paddy':'soil';const h=H(x,z);if(B.snow&&h>B.snow+4*fbm(x*.05,z*.05))return 'snow';const sl=slopeAt(x,z);if(sl>.7)return 'rock';if(S.biome==='desert'&&sl<.3)return 'sand';return sl>.4?'bank':'grass'}
 const GRIP={asphalt:1.15,gravel:.95,dirt:.85,grass:.8,soil:.75,mud:.45,bank:.7,water:.4,rock:.8,sand:.55,snow:.5,paddy:.4},SPEEDF={asphalt:1,gravel:.85,dirt:.72,grass:.55,soil:.45,mud:.28,bank:.4,water:.22,rock:.4,sand:.42,snow:.4,paddy:.25};
 // ================= 3D =================
-const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(document.documentElement.classList.contains('touch')?1.5:2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(B.sky);scene.fog=new THREE.Fog(B.sky,LK.haze?LK.haze[0]:220,LK.haze?LK.haze[1]:560);
 const camera=new THREE.PerspectiveCamera(34,1,1,1400);
 scene.add(new THREE.HemisphereLight(0xf6f1e4,0x8f8a70,1.05));const sun=new THREE.DirectionalLight(0xffe4bc,2.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:400});sun.shadow.bias=-.0005;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
 const hc=$('hud'),g2=hc.getContext('2d');
 // ---- ミニチュア風の仕上げ：画面の上下をぼかし（ティルトシフト）、色を少しあざやかにして四すみを暗くする。Esc のメニューで切りかえ ----
-let MINI=true;try{MINI=localStorage.getItem('trail-runner-mini')!=='0'}catch(e){}
+let MINI=!document.documentElement.classList.contains('touch');try{const v=localStorage.getItem('trail-runner-mini');if(v!==null)MINI=v!=='0'}catch(e){}
 const PPQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),PPS=new THREE.Scene(),PPC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);PPS.add(PPQ);PPQ.frustumCulled=false;
 const ppRT=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,...o});let RT0=null,RT1=null,RT2=null;
 const PPV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -827,16 +827,17 @@ function drawPaper(){const pc=$('paper');if(pc.width!==PAPER.width){pc.width=PAP
 for(const Br of BRIDGES){const g=new THREE.Group();for(let k=-1;k<=1;k+=2){const p=new THREE.Mesh(new THREE.BoxGeometry(.2,1,.2),lam(0x666666));p.position.set(0,.5,k*2.6);g.add(p)}const bar=new THREE.Mesh(new THREE.BoxGeometry(.15,.5,6),lam(0xd94a2b));bar.position.y=1.1;g.add(bar);const P2=Br.C.R.P,p=P2[Math.max(0,Br.C.i0-3)];g.position.set(p.x,H(p.x,p.z),p.z);g.rotation.y=-Br.ang;g.visible=false;scene.add(g);Br.bar=g;
   const b=new CANNON.Body({mass:0,material:mG});b.addShape(new CANNON.Box(new CANNON.Vec3(.2,1,3)));Br.barY=H(p.x,p.z)+1;b.position.set(p.x,-99,p.z);b.quaternion.setFromEuler(0,-Br.ang,0);b.hard=1;world.addBody(b);Br.barBody=b}
 // ---- 画面の文字 ----
-function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio;g2.setTransform(s,0,0,s,0,0);g2.clearRect(0,0,W,Hh);if((mode==='start'||mode==='load')&&!window.SHOTHUD)return;const w=W/s,h=Hh/s,A=cur(),onMap=mode==='map';
+function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio,TOUCH=document.documentElement.classList.contains('touch'),kz=Math.min(1,(W/s)/700,(Hh/s)/430);g2.setTransform(s*kz,0,0,s*kz,0,0);g2.clearRect(0,0,W/kz,Hh/kz);if((mode==='start'||mode==='load')&&!window.SHOTHUD)return;const w=W/s/kz,h=Hh/s/kz,A=cur(),onMap=mode==='map';
   const panel=(x,y,ww,hh)=>{g2.fillStyle='rgba(255,253,247,.92)';g2.strokeStyle='#e2d8c3';g2.lineWidth=2;g2.beginPath();g2.roundRect(x,y,ww,hh,12);g2.fill();g2.stroke()};
   const tx=(t,x,y,sz,c,b,al)=>{g2.font=`${b?'bold ':''}${sz}px "BIZ UDPGothic",sans-serif`;g2.fillStyle=c||'#2d3436';g2.textAlign=al||'left';g2.fillText(t,x,y)};
   if(!onMap){panel(16,16,300,104);tx(A.S.name,30,42,17,'#2d3436',1);tx(RS.unit==='mile'?`${Math.round(Math.abs(vSpeed(A))*2.237)} マイル/時`:`${Math.round(Math.abs(vSpeed(A))*3.6)} km/時`,300,42,14,'#5f6b6d',0,'right');
     const lt=A.cargo.length?`荷物 ${A.cargo.filter(c=>!c.lost).length}／${A.cargo.length} 個`:A.S.cap?`積んでいる量 ${A.load.toFixed(1)}／${A.S.cap} t`:'地図を見ながら、各地を見て回る車です';tx(lt,30,66,14);tx(`車と荷物の重さ 約 ${totalT(A).toFixed(1)} t`+((A.dmg||0)>.01?`　傷み ${Math.round(A.dmg*100)}%`:'')+((A.mud||0)>.25?'　泥にしずんでいる':''),30,88,14,(A.dmg||0)>.5?'#b03a2e':'#5f6b6d');tx(`お金 ${Math.round(money).toLocaleString('ja-JP')} ドル`,30,110,15,'#2d3436',1);
-    panel(w-336,16,320,76);tx(`${day}日目　${S.name}`,w-322,40,14,'#2d3436',1);tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',w-322,64,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${(radio?radio.text:'').slice(0,20)}…`,w-322,84,12,'#5f6b6d')}
-  {const f=new CANNON.Vec3();A.chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,cx=w/2,cw=360;panel(cx-cw/2,14,cw,40);g2.save();g2.beginPath();g2.rect(cx-cw/2+6,14,cw-12,40);g2.clip();
+    {const jx=TOUCH?16:w-336,jy=TOUCH?128:16;panel(jx,jy,320,76);tx(`${day}日目　${S.name}`,jx+14,jy+24,14,'#2d3436',1);tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',jx+14,jy+48,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${(radio?radio.text:'').slice(0,20)}…`,jx+14,jy+68,12,'#5f6b6d')}if(0){tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',w-322,64,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${(radio?radio.text:'').slice(0,20)}…`,w-322,84,12,'#5f6b6d')}}
+  {const f=new CANNON.Vec3();A.chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,cw=TOUCH?240:360,cx=TOUCH?Math.max(w/2,316+cw/2+20):w/2;panel(cx-cw/2,14,cw,40);g2.save();g2.beginPath();g2.rect(cx-cw/2+6,14,cw-12,40);g2.clip();
    for(let d=-180;d<=540;d+=15){const dx=(d-hd)*2.2;if(Math.abs(dx)>cw/2)continue;const nm={0:'北',90:'東',180:'南',270:'西',360:'北',450:'東',540:'南','-90':'西','-180':'南'}[d];if(nm)tx(nm,cx+dx,42,17,nm==='北'?'#c0392b':'#2d3436',1,'center');else{g2.fillStyle='#9aa';g2.fillRect(cx+dx-.5,30,1,10)}}g2.restore();g2.fillStyle='#d9772b';g2.beginPath();g2.moveTo(cx,52);g2.lineTo(cx-6,60);g2.lineTo(cx+6,60);g2.fill()}
-  if(!onMap)tx((WINCH.on?'F ウィンチを巻く　Q 外す　':'Q ウィンチ　')+'Esc メニュー　M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
-  if(msgT>0&&!onMap){g2.font='bold 17px "BIZ UDPGothic",sans-serif';const tw=Math.min(w-80,g2.measureText(msg).width+40);panel((w-tw)/2,h-110,tw,46);tx(msg,w/2,h-80,17,'#2d3436',1,'center')}}
+  if(!onMap&&!TOUCH)tx((WINCH.on?'F ウィンチを巻く　Q 外す　':'Q ウィンチ　')+'Esc メニュー　M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
+  if(msgT>0&&!onMap){g2.font='bold 17px "BIZ UDPGothic",sans-serif';/* 長い文は折り返す */const mw=Math.min(w-40,720),lines=[];let cur2='';for(const ch of msg){if(g2.measureText(cur2+ch).width>mw-36){lines.push(cur2);cur2=ch}else cur2+=ch}if(cur2)lines.push(cur2);
+    const tw=Math.min(mw,Math.max(...lines.map(l=>g2.measureText(l).width))+40),th=22+lines.length*24,my=(TOUCH?h*.5+40:h-64-lines.length*24);panel((w-tw)/2,my,tw,th);lines.forEach((l,k)=>tx(l,w/2,my+30+k*24,17,'#2d3436',1,'center'))}}
 // ---- 保存 ----
 const SAVEKEY='trail-runner-stage-'+SID;
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify({money,day,project,T,exp:Array.from(EXP).join(''),tw:TOWERS.map(t=>t.seen),td:TRAILS.map(R=>R.disc?1:0)}))}catch(e){}}
@@ -850,7 +851,7 @@ $('bCont').onclick=()=>{newDay(true);load();$('sStart').hidden=true;mode='play';
 {let lo=1e9;for(let i=0;i<HG.length;i+=3)lo=Math.min(lo,HG[i]);if(LK.mist)AT.uMistP.value.set(lo-2,lo+LK.mist.h,LK.mist.a,25)}atmoAll(scene);for(const [,a,b] of TEXMATS){atmo(a);atmo(b)}explore(S.start.x,S.start.z,90);
 resize();addEventListener('resize',resize);newDay(true);$('load').hidden=true;$('sStart').hidden=false;mode='start';
 // ---- 草：プレイヤーのまわりだけに生やす。地図を8 m 四方のます目に分け、車の進む先のます目から先に作っておく。遠くは少なく、境目はなめらかに消す ----
-const GRASS=(()=>{const G=LK.grass;if(!G||!G.d)return null;const MAX=16000,RAD=60,CELL=8,STEP=.75;
+const GRASS=(()=>{const G=LK.grass;if(!G||!G.d)return null;const TCH=document.documentElement.classList.contains('touch'),MAX=TCH?8000:16000,RAD=TCH?42:60,CELL=8,STEP=TCH?.9:.75;
   const pos=[],cl=[],nb=G.round?10:7;for(let b=0;b<nb;b++){const a=b/nb*Math.PI*2+.4+(b%2)*.7,r=G.round?.22:.1+.12*(b%3)/2,lx=Math.cos(a)*r,lz=Math.sin(a)*r,tx=Math.cos(a)*(G.round?.55:.3),tz=Math.sin(a)*(G.round?.55:.3),w=.09,px=-Math.sin(a)*w,pz=Math.cos(a)*w,hh=G.round?.7:(.8+.4*((b*37)%5)/5);
     pos.push(lx-px,0,lz-pz, lx+px,0,lz+pz, tx,hh,tz);cl.push(.55,.55,.55, .55,.55,.55, 1.1,1.1,1.1)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));geo.computeVertexNormals();
@@ -948,5 +949,5 @@ let exT=0;let last=performance.now(),acc=0,tn=0;function loop(now){const dt=Math
   cargoTick();for(const f of ANIM)f(dt);waterU.uTime.value+=dt;AT.uAt.value.x+=dt;if(GRASS)GRASS.tick(dt,cur().chassis.position,cur().chassis.velocity);exhaustTick(dt);WINCH.tick(dt);TREEHI.tick(dt,cur().chassis.position);blocksTick();if(SHRUBS)SHRUBS.tick();if(mode==='play'){exT=(exT||0)+dt;if(exT>.4){exT=0;const c=cur().chassis.position;explore(c.x,c.z,70);towerTick()}}if(mode==='play')TRACKS.tick();
   if(msgT>0)msgT-=dt;if(!window.CAMFREE)camTick(dt);if(!window.NORENDER){render();hud()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.TT={BLOCKS,TOWERS,TRAILS,explore,mudAt,setRain:()=>{radio={id:'rain',text:''}},TRACKS,GRASS,setTex,setMini,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
+window.TT={winchOK:true,get canRepair(){const A=cur();return (A.dmg||0)>.01&&PLACES.some(p=>['town','market','factory'].includes(p.type)&&Math.hypot(p.x-A.chassis.position.x,p.z-A.chassis.position.z)<p.r+15)},BLOCKS,TOWERS,TRAILS,explore,mudAt,setRain:()=>{radio={id:'rain',text:''}},TRACKS,GRASS,setTex,setMini,S,V,get ci(){return ci},set ci(v){ci=v},key,get mode(){return mode},set mode(v){mode=v},ROADS,RIVERS,PLACES,BRIDGES,CROSS,JOBS,H,road,river,surf,vSpeed,placeV,takeJob,openBoard,closeBoard,next(){$('dNext').click()},toggleMap,camera,scene,THREE,CANNON,world,get money(){return money},get job(){return job},get T(){return T},get project(){return project},ready:true};
 </script></body></html>

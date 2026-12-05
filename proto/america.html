@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>試作：アメリカ・コーンベルトの運送</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
 :root{--ink:#2d3436;--sub:#5f6b6d;--card:#fffdf7;--acc:#d9772b;--edge:#e2d8c3}
 html,body{margin:0;height:100%;background:#e6ebe0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink);overflow:hidden}
-#stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none}
+#stage{position:fixed;inset:0}canvas{display:block}#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(240,234,220,.55);backdrop-filter:blur(3px);overflow:auto}
 .menu button{display:block;width:100%;margin:.45em 0}
 .card{background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:0 10px 30px rgba(80,60,30,.18);padding:1.4em 1.8em;max-width:50em;width:calc(100% - 4em);margin:1em;max-height:calc(100% - 3em);overflow:auto;box-sizing:border-box}
@@ -22,7 +22,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
 #paper{max-width:96vw;max-height:86vh;transform:rotate(-1.2deg);box-shadow:0 18px 40px rgba(0,0,0,.45);border-radius:2px}
 #paperTip{position:absolute;bottom:2.2vh;left:0;right:0;text-align:center;color:#f4ecd8;font-size:15px}
 [hidden]{display:none!important}
-</style></head><body>
+</style><script src="touch.js"></script></head><body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas>
 <div id="paperWrap" hidden><canvas id="paper"></canvas><div id="paperTip">地図には、いまいる場所の印はありません。道の名前の看板・給水塔・風車・川・橋を手がかりに読み取ります。　M キーで地図を閉じる</div></div>
 <section class="scr" id="sStart"><div class="card">
@@ -184,7 +184,7 @@ function surf(x,z){const r=road(x,z);if(r.r>=0&&r.d<0)return ROADS[r.r].kind;con
   const sl=Math.abs(H(x+1,z)-H(x-1,z))/2+Math.abs(H(x,z+1)-H(x,z-1))/2;return sl>.45?'bank':'grass'}
 const GRIP={asphalt:1.15,gravel:.95,dirt:.9,grass:.85,soil:.8,mud:.5,bank:.75,water:.45},SPEEDF={asphalt:1,gravel:.85,dirt:.75,grass:.6,soil:.5,mud:.3,bank:.45,water:.25};
 // ================= 3D =================
-const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const cv=$('gl'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(document.documentElement.classList.contains('touch')?1.5:2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xe6ebe0);scene.fog=new THREE.Fog(0xe6ebe0,200,520);
 const camera=new THREE.PerspectiveCamera(34,1,1,1200);
 scene.add(new THREE.HemisphereLight(0xf6f1e4,0x9a8f6a,1.05));const sun=new THREE.DirectionalLight(0xffe4bc,2.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:320});sun.shadow.bias=-.0005;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
@@ -545,17 +545,18 @@ function drawPaper(){const pc=$('paper');if(pc.width!==PAPER.width){pc.width=PAP
     else{const Z0=ZONES[job.from],Z1=ZONES[job.to];circ(Z0.x,Z0.z,24,'積む');circ(Z1.x,Z1.z,24,'届ける')}}
   if(radio.id==='closed'){const Cb=BRIDGES.find(b=>b.R.id==='C'),[px,pz]=P(Cb.mx,Cb.mz);x.lineWidth=5;x.beginPath();x.moveTo(px-20,pz-20);x.lineTo(px+20,pz+20);x.moveTo(px+20,pz-20);x.lineTo(px-20,pz+20);x.stroke();x.fillText('きょう通行止め',px-90,pz-28)}}
 // ---- 画面の文字 ----
-function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio;g2.setTransform(s,0,0,s,0,0);g2.clearRect(0,0,W,Hh);if(mode==='start'&&!window.SHOTHUD)return;const w=W/s,h=Hh/s,A=cur(),onMap=mode==='map';
+function hud(){const W=hc.width,Hh=hc.height,s=devicePixelRatio,TOUCH=document.documentElement.classList.contains('touch'),kz=Math.min(1,(W/s)/700,(Hh/s)/430);g2.setTransform(s*kz,0,0,s*kz,0,0);g2.clearRect(0,0,W/kz,Hh/kz);if(mode==='start'&&!window.SHOTHUD)return;const w=W/s/kz,h=Hh/s/kz,A=cur(),onMap=mode==='map';
   const panel=(x,y,ww,hh)=>{g2.fillStyle='rgba(255,253,247,.92)';g2.strokeStyle='#e2d8c3';g2.lineWidth=2;g2.beginPath();g2.roundRect(x,y,ww,hh,12);g2.fill();g2.stroke()};
   const tx=(t,x,y,sz,c,b,al)=>{g2.font=`${b?'bold ':''}${sz}px "BIZ UDPGothic",sans-serif`;g2.fillStyle=c||'#2d3436';g2.textAlign=al||'left';g2.fillText(t,x,y)};
   if(!onMap){panel(16,16,300,104);tx(A.S.name,30,42,17,'#2d3436',1);tx(`${Math.round(Math.abs(vSpeed(A))*3.6)} km/時`,300,42,14,'#5f6b6d',0,'right');
     const lt=A.cargo.length?`荷物 ${A.cargo.filter(c=>!c.lost).length}／${A.cargo.length} 個`:A.S.cap?`積んでいる量 ${A.load.toFixed(1)}／${A.S.cap} t`:'地図を見ながら、町や農場を見て回る車です';tx(lt,30,66,14);tx(`車と荷物の重さ 約 ${totalT(A).toFixed(1)} t`,30,88,14,'#5f6b6d');
     tx(`お金 ${Math.round(money).toLocaleString('ja-JP')} ドル`,30,110,15,'#2d3436',1);
-    panel(w-336,16,320,76);tx(`${day}日目`,w-322,40,15,'#2d3436',1);tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',w-322,64,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${radio.text.slice(0,20)}…`,w-322,84,12,'#5f6b6d')}
-  {const f=new CANNON.Vec3();A.chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,cx=w/2,cw=360;panel(cx-cw/2,14,cw,40);g2.save();g2.beginPath();g2.rect(cx-cw/2+6,14,cw-12,40);g2.clip();
+    {const jx=TOUCH?16:w-336,jy=TOUCH?128:16;panel(jx,jy,320,76);tx(`${day}日目`,jx+14,jy+24,15,'#2d3436',1);tx(job?`仕事：${job.name}`:'掲示板をさがして、仕事を引き受けます',jx+14,jy+48,15,job?'#2d3436':'#d9772b',1);tx(`ラジオ：${radio.text.slice(0,20)}…`,jx+14,jy+68,12,'#5f6b6d')}}
+  {const f=new CANNON.Vec3();A.chassis.vectorToWorldFrame(new CANNON.Vec3(1,0,0),f);const hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,cw=TOUCH?240:360,cx=TOUCH?Math.max(w/2,316+cw/2+20):w/2;panel(cx-cw/2,14,cw,40);g2.save();g2.beginPath();g2.rect(cx-cw/2+6,14,cw-12,40);g2.clip();
    for(let d=-180;d<=540;d+=15){const dx=(d-hd)*2.2;if(Math.abs(dx)>cw/2)continue;const nm={0:'北',90:'東',180:'南',270:'西',360:'北',450:'東',540:'南','-90':'西','-180':'南'}[d];if(nm)tx(nm,cx+dx,42,17,nm==='北'?'#c0392b':'#2d3436',1,'center');else{g2.fillStyle='#9aa';g2.fillRect(cx+dx-.5,30,1,10)}}g2.restore();g2.fillStyle='#d9772b';g2.beginPath();g2.moveTo(cx,52);g2.lineTo(cx-6,60);g2.lineTo(cx+6,60);g2.fill()}
-  if(!onMap)tx('Esc メニュー　M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
-  if(msgT>0&&!onMap){g2.font='bold 17px "BIZ UDPGothic",sans-serif';const tw=Math.min(w-80,g2.measureText(msg).width+40);panel((w-tw)/2,h-110,tw,46);tx(msg,w/2,h-80,17,'#2d3436',1,'center')}}
+  if(!onMap)if(!TOUCH)tx('Esc メニュー　M 紙の地図　Z カメラ　E 乗りかえ　R 道にもどる',w-16,h-16,13,'#3b3f44',0,'right');
+  if(msgT>0&&!onMap){g2.font='bold 17px "BIZ UDPGothic",sans-serif';/* 長い文は折り返す */const mw=Math.min(w-40,720),lines=[];let cur2='';for(const ch of msg){if(g2.measureText(cur2+ch).width>mw-36){lines.push(cur2);cur2=ch}else cur2+=ch}if(cur2)lines.push(cur2);
+    const tw=Math.min(mw,Math.max(...lines.map(l=>g2.measureText(l).width))+40),th=22+lines.length*24,my=(TOUCH?h*.5+40:h-64-lines.length*24);panel((w-tw)/2,my,tw,th);lines.forEach((l,k)=>tx(l,w/2,my+30+k*24,17,'#2d3436',1,'center'))}}
 // ---- 保存と続きから ----
 const SAVEKEY='trail-runner-america-v2';
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify({money,day,binT,schoolStage,seen,done,radio:radio.id,prices,T,cut:Object.fromEntries(FIELDS.filter(F=>F.harvest).map(F=>[F.id,Array.from(F.cut).join('')])),broken:BROKEN}))}catch(e){}}
