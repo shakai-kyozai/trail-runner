@@ -44,9 +44,11 @@
      <div class="b sm" data-tap="KeyQ" data-opt="winch">ウィンチ</div>
      <div class="b sm" data-hold="KeyF" data-opt="winch">巻く</div>
      <div class="b sm" data-tap="KeyE">乗りかえ</div>
+     <div class="b sm" data-tap="KeyV">視点</div>
      <div class="b sm" data-tap="KeyZ">カメラ</div>
      <div class="b sm" data-tap="KeyR">道にもどる</div>
      <div class="b sm" data-tap="KeyG" data-opt="repair">修理</div>
+     <div class="b sm" data-tap="KeyT" data-opt="fix">荷物を固定</div>
    </div>
    <div id="tcRot"><span>横向きにすると遊びやすくなります</span></div>`;
   const send=(code,type)=>dispatchEvent(new KeyboardEvent(type,{code,key:code,bubbles:true}));
@@ -67,5 +69,5 @@
   if(document.body)add();else addEventListener('DOMContentLoaded',add);
   /* ゲームの状態に合わせて、出すボタンを変える */
   setInterval(()=>{const T=window.TT;const m=T&&T.mode;const play=m==='play',map=m==='map';ui.hidden=!(play||map);if(ui.hidden||map){for(const b of ui.querySelectorAll('.b'))if(b._release&&!b.dataset.map)b._release()}if(ui.hidden)return;
-    for(const b of ui.querySelectorAll('.b')){let show=play||(map&&b.dataset.map);if(show&&b.dataset.opt==='winch')show=!!(T&&T.winchOK);if(show&&b.dataset.opt==='repair')show=!!(T&&T.canRepair);b.style.display=show?'':'none'}},200);
+    for(const b of ui.querySelectorAll('.b')){let show=play||(map&&b.dataset.map);if(show&&b.dataset.opt==='winch')show=!!(T&&T.winchOK);if(show&&b.dataset.opt==='repair')show=!!(T&&T.canRepair);if(show&&b.dataset.opt==='fix')show=!!(T&&T.cargoLoose);b.style.display=show?'':'none'}},200);
 })();
