@@ -4,7 +4,7 @@ export default {
  intro:['カナダは国土の多くが森林で、木材やパルプ（紙の原料）の生産がさかんです。ロッキー山脈の急な斜面に広がる針葉樹の森で、木を切り出しています。',
   '切り出した丸太は、山道を下って製材所へ運ばれます。谷の川には、古い木の橋がかかっています。'],
  arrive:'谷の道に着きました。山道は急で、丸太を積んだトラックには重さ制限のある橋があります。M キーで紙の地図を開きましょう。',
- biome:'taiga',elev:900,contour:5,seed:201,treeMul:1.1,
+ biome:'taiga',scale:1.5,elev:900,contour:5,seed:201,treeMul:1.1,
  terrain:{base:10,amp:9,scale:.007,detail:3,rough:.45,peaks:[{x:-170,z:-150,h:95,r:140,sharp:1},{x:160,z:-160,h:105,r:140,sharp:1},{x:180,z:140,h:70,r:110,sharp:1},{x:-160,z:160,h:60,r:100}]},
  rivers:[{name:'谷の川',pts:[[0,-250],[-20,-140],[15,-40],[-10,60],[20,160],[0,250]],width:12,depth:1.6,valley:8,valleyW:44}],
  roads:[

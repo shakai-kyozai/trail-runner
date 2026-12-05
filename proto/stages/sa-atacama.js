@@ -4,7 +4,7 @@ export default {
  intro:['チリ北部のアタカマ砂漠は、世界でもっとも乾燥した地域の一つです。雨はほとんど降りませんが、地下には銅などの鉱産資源が多く、チリは世界最大の銅の産出国です。',
   '海岸のすぐ近くまで高い崖がせまっていて、鉱山でとれた銅は、崖を下る道で港へ運ばれます。'],
  arrive:'砂漠の高台の道に着きました。露天掘りの穴と、海岸の港へ下る崖の道があります。M キーで紙の地図を開きましょう。',
- biome:'desert',elev:1000,contour:5,seed:271,treeMul:.1,rocks:140,
+ biome:'desert',scale:1.5,elev:1000,contour:5,seed:271,treeMul:.1,rocks:140,
  terrain:{base:20,amp:6,scale:.006,detail:2,rough:.4,slopes:[{x:-130,z:0,dx:1,dz:0,g:1.4,max:40}],
   pits:[{x:120,z:-90,r:100,d:48,step:6}],peaks:[{x:200,z:170,h:55,r:100,sharp:1},{x:40,z:200,h:35,r:80,sharp:1}],sea:{dir:'w',at:215,wave:5}},
  rivers:[],

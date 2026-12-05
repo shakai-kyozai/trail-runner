@@ -4,12 +4,12 @@ export default {
  intro:['ペルーのアンデス山脈では、標高によって作物や家畜を使い分ける暮らしが続いています。低い谷ではとうもろこし、高い斜面ではじゃがいもを段々畑で作り、さらに高い草地ではリャマやアルパカを放牧します。',
   '谷をこえるには、雪の残る高い峠を通らなければなりません。空気がうすく、天気が変わりやすい道です。'],
  arrive:'谷の町に着きました。高い峠をこえる道があります。M キーで紙の地図を開きましょう。',
- biome:'highland',elev:3400,contour:5,seed:281,treeMul:.5,
+ biome:'highland',scale:1.5,elev:3400,contour:5,seed:281,treeMul:.5,
  terrain:{base:12,amp:8,scale:.007,detail:3,rough:.5,ridges:[{pts:[[-250,-10],[-120,20],[0,0],[120,30],[250,0]],h:80,w:90}],peaks:[{x:-60,z:10,h:40,r:60,sharp:1},{x:150,z:30,h:45,r:60,sharp:1}]},
  rivers:[{name:'南の谷の川',pts:[[-250,190],[-120,170],[0,200],[120,175],[250,200]],width:10,depth:1.2,valley:4,valleyW:26}],
  roads:[
   {id:'A',name:'北の谷の道',kind:'gravel',pts:[[-248,-200],[-120,-190],[0,-210],[120,-190],[248,-200]]},
-  {id:'B',name:'峠の道',kind:'gravel',pts:[[40,-205],{zig:[[50,-190],[55,-50],8,30]},[58,-25],[60,0],[62,25],{zig:[[64,45],[70,160],7,30]},[60,175]],bridgeLimit:10,bridgeStyle:'wood'},
+  {id:'B',name:'峠の道',kind:'gravel',pts:[[40,-205],{zig:[[50,-190],[55,-50],8,30]},[58,-25],[60,0],[64,22],[74,34],{zig:[[64,45],[70,160],7,30]},[60,175]],bridgeLimit:10,bridgeStyle:'wood'},
   {id:'C',name:'南の谷の道',kind:'dirt',pts:[[60,175],[-40,160],[-150,150],[-220,140]]}],
  places:[
   {id:'town',name:'北の谷の町',x:-120,z:-210,type:'town',style:'stone',n:11,landmarks:[{type:'church',dx:-16,dz:-12}]},

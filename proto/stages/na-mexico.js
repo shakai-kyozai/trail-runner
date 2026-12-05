@@ -4,7 +4,7 @@ export default {
  intro:['メキシコの国土の中央には、標高の高い高原が広がっています。乾燥した高原にはサボテンが生え、古くから銀などの鉱山が開かれてきました。',
   '山あいの鉱山町は、坂の多い石の道でつながっています。とうもろこしは、この地域でむかしから作られてきた大切な作物です。'],
  arrive:'高原の道に着きました。M キーで紙の地図を開き、鉱山町への山道をたしかめましょう。',
- biome:'desert',elev:2000,contour:5,seed:231,treeMul:1.5,rocks:110,
+ biome:'desert',scale:1.5,elev:2000,contour:5,seed:231,treeMul:1.5,rocks:110,
  terrain:{base:10,amp:9,scale:.007,detail:2.5,rough:.4,peaks:[{x:-150,z:-150,h:70,r:120,sharp:1},{x:140,z:-170,h:60,r:110,sharp:1},{x:0,z:-80,h:30,r:70}]},
  rivers:[{name:'かれ川',pts:[[-250,60],[-120,40],[0,80],[120,50],[250,80]],width:8,depth:.6,valley:3,valleyW:22}],
  roads:[
