@@ -343,10 +343,10 @@ function setTex(on){TEXON=on;try{localStorage.setItem('trail-runner-tex',on?'1':
 function ribbon(P,off,w,color,dy,o={}){const pos=[],idx=[],K2=Math.max(1,Math.ceil((w+(o.wmax||0))/1.5));let n=0,run=0;
   for(let i=0;i<P.length;i++){const p=P[i],q=P[Math.min(P.length-1,i+1)],a=P[Math.max(0,i-1)],dx=q.x-a.x,dz=q.z-a.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;
     if((o.skip&&o.skip(p))||(o.dash&&Math.floor(p.s/4)%2)){run=0;continue}
-    const ww=w+(o.wf?o.wf(p):0);for(let k=0;k<=K2;k++){const t=off-ww/2+ww*k/K2,x=p.x+nx*t,z=p.z+nz*t;pos.push(x,(o.flat?p.h:Math.max(Hvis(x,z),Hvis(x+.8,z),Hvis(x-.8,z),Hvis(x,z+.8),Hvis(x,z-.8)))+dy,z)}
+    const ww=w+(o.wf?o.wf(p):0);for(let k=0;k<=K2;k++){const t=off-ww/2+ww*k/K2,x=p.x+nx*t,z=p.z+nz*t;let y;if(o.flat)y=p.h;else{/* 地面にぴったり沿わせる。まわりより大きく出っぱらないよう、高い所の分は少しだけ足す */const c=Hvis(x,z),m=Math.max(c,Hvis(x+.6,z),Hvis(x-.6,z),Hvis(x,z+.6),Hvis(x,z-.6));y=c+Math.min(.06,(m-c)*.3)}pos.push(x,y+dy*.6,z)}
     if(run)for(let k=0;k<K2;k++){const a2=n-(K2+1)+k,b=n+k;idx.push(a2,b,a2+1,a2+1,b,b+1)}n+=K2+1;run=1}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  const pr=o.prio??dy*10,m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2-pr*.1,polygonOffsetUnits:-2-pr*.5,...(o.mat||{})}));m.receiveShadow=true;scene.add(m);if(o.tex)regTex(m,o.tex);return m}
+  const pr=o.prio??dy*10,m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.5-pr*.01,polygonOffsetUnits:-4-pr*.08,...(o.mat||{})}));m.receiveShadow=true;scene.add(m);if(o.tex)regTex(m,o.tex);return m}
 /* 道のつなぎ目：格の上の道（舗装＞砂利＞土、同じなら先の道）を上にかき、下の道は分かれ目で広げて角を丸くする */
 const RANK={asphalt:3,gravel:2,dirt:1},rprio=R=>RANK[R.kind]*20-Math.min(R.i,15);
 for(const R of ROADS){const above=ROADS.filter(R2=>R2!==R&&rprio(R2)>rprio(R));for(const p of R.P){p.ud=99;p.uhw=0;for(const R2 of above){if(Math.abs(p.x-R2.P[0].x)>600)continue;let bd=1e9;for(let i=1;i<R2.P.length;i++){const a=R2.P[i-1],b=R2.P[i];if(Math.abs(a.x-p.x)>30||Math.abs(a.z-p.z)>30)continue;const [d]=segDist(p.x,p.z,a.x,a.z,b.x,b.z);if(d<bd)bd=d}if(bd-R2.hw<p.ud-p.uhw){p.ud=bd;p.uhw=R2.hw}}}}
