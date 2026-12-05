@@ -1,5 +1,5 @@
 /* スマホ・タブレット用の画面ボタン。
-   ゲームのキー操作（W・A・S・D・スペース・M・Q・F・E・R・G・Z・X・L・C・Esc）を、画面のボタンから送る。
+   ゲームのキー操作（W・A・S・D・スペース・M・Q・F・E・R・G・Z・X・L・C・Y・Esc）を、画面のボタンから送る。
    stage.html と america.html の両方で使う。パソコンでは表示しない（?touch=1 を付けると表示して試せる）。 */
 (()=>{
   const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||/[?&]touch=1/.test(location.search);
@@ -51,6 +51,7 @@
      <div class="b sm" data-tap="KeyR">道にもどる</div>
      <div class="b sm" data-tap="KeyX">ロー<br>ハイ</div>
      <div class="b sm" data-tap="KeyL">デフ<br>ロック</div>
+     <div class="b sm" data-tap="KeyY">給油</div>
      <div class="b sm" data-tap="KeyG" data-opt="repair">整備</div>
      <div class="b sm" data-tap="KeyT" data-opt="fix">荷物を固定</div>
    </div>
