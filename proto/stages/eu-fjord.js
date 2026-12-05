@@ -31,6 +31,6 @@ export default {
   {name:'日用品を山の上の村へ',from:'harbor',to:'north',item:'supply',n:6,pay:1100,text:'フェリーで届いた日用品を、つづら折りの道で山の上の村へ運びます。'},
   {name:'日用品を南の崖の村へ',from:'harbor',to:'south',item:'supply',n:6,pay:1100,text:'崖を登る道で、南の村へ運びます。'},
   {name:'干し草を谷の奥の農場へ',from:'fish',to:'farm',item:'hay',n:4,pay:900,text:'谷の奥の農場へ、冬にそなえた干し草を運びます。川は浅瀬でわたります。'}],
- traffic:[{road:'A',kind:'pickup',v:8}],
+ traffic:[{road:'A',kind:'pickup',v:8},{road:'A',kind:'logtruck',v:7,s:300}],
  radio:[{id:'sunny',text:'めずらしく晴れて、フィヨルドの水面が青く光っています。'},{id:'rain',text:'冷たい雨が続き、砂利の道がぬかるんでいます。'}],
  start:{x:-150,z:-41,yaw:0}};

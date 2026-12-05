@@ -38,6 +38,6 @@ export default {
   {name:'村の学校の工事（2）木材',from:'port',to:'v2',item:'logs',n:4,pay:1100,stage:2,text:'柱にする木材を運びます。長い荷物なので、曲がり角で落とさないように走ります。'},
   {name:'村の学校の工事（3）屋根',from:'port',to:'v2',item:'roof',n:4,pay:1100,stage:3,text:'屋根のトタン板を運びます。これで学校ができあがります。'}],
  project:{at:'v2',name:'丘の村の学校',dx:-26,dz:6,w:16,d:9,wall:0xe6cfa8,roof:0x8a9096},
- traffic:[{road:'A',kind:'pickup',v:9},{road:'A',kind:'npctruck',v:8,s:300}],
+ traffic:[{road:'A',kind:'minibus',v:9},{road:'A',kind:'logtruck',v:8,s:300}],
  radio:[{id:'sunny',text:'雨がやみ、日ざしが強い一日です。'},{id:'rain',text:'夜のうちに強い雨が降り、赤土の道がぬかるんでいます。'},{id:'closed',text:'丘の村への道の木の橋は、点検のため、きょうは通れません。',closed:'丘の村への道'}],
  start:{x:-235,z:149,yaw:0}};

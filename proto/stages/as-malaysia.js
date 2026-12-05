@@ -28,6 +28,6 @@ export default {
   {name:'西の農園の実を工場へ',from:'west',to:'mill',item:'ffb',n:6,pay:1000,text:'とったばかりの油やしの実を、すぐに搾油工場へ運びます。実は1房が重く、荷台の上で転がりやすい荷物です。'},
   {name:'東の農園の実を工場へ',from:'east',to:'mill',item:'ffb',n:6,pay:1100,text:'東の農園から、川の浅瀬をわたって運びます。'},
   {name:'パーム油を町へ',from:'mill',to:'town',item:'oil',n:10,pay:800,text:'工場でしぼったパーム油を町へ運びます。'}],
- traffic:[{road:'A',kind:'npctruck',v:9},{road:'A',kind:'pickup',v:10,s:250}],
+ traffic:[{road:'A',kind:'npctruck',v:9},{road:'A',kind:'minibus',v:10,s:250}],
  radio:[{id:'sunny',text:'蒸し暑い晴れの日です。'},{id:'rain',text:'午後のスコールで、農園の土の道がぬかるんでいます。'}],
  start:{x:-28,z:240,yaw:Math.PI/2}};

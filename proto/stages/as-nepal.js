@@ -33,6 +33,6 @@ export default {
   {name:'西の村の学校の工事（2）木材',from:'bazaar',to:'west',item:'logs',n:2,pay:1000,stage:2,text:'柱にする木材を運びます。'},
   {name:'西の村の学校の工事（3）屋根',from:'bazaar',to:'west',item:'pipe',n:2,pay:1000,stage:3,text:'屋根の材料を運びます。これで学校ができあがります。'}],
  project:{at:'west',name:'山の村の学校',dx:20,dz:-14,w:14,d:8,wall:0xd8cfc0,roof:0x6a4a3a},
- traffic:[{road:'A',kind:'npctruck',v:7}],
+ traffic:[{road:'A',kind:'npctruck',v:7},{road:'A',kind:'minibus',v:6,s:300}],
  radio:[{id:'sunny',text:'晴れて、遠くの雪山までよく見えます。'},{id:'rain',text:'モンスーンの雨で、山道がぬかるんでいます。'},{id:'closed',text:'西の村への道のつり橋は、修理のため、きょうは通れません。',closed:'西の村への道'}],
  start:{x:44,z:240,yaw:Math.PI/2}};

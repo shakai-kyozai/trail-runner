@@ -29,6 +29,6 @@ export default {
   {name:'なつめやしの実を砂漠の町へ',from:'oasis',to:'kasbah',item:'dates',n:8,pay:1000,text:'オアシスでとれたなつめやしの実を、町の市場へ運びます。'},
   {name:'岩塩を砂漠の町へ',from:'mine',to:'kasbah',item:'salt',n:8,pay:1100,text:'砂漠でとれる岩塩を運びます。岩の砂漠の道は、石が多くでこぼこです。'},
   {name:'水を遊牧民のテントへ',from:'kasbah',to:'camp',item:'water',n:6,pay:1200,text:'家畜を連れて移動する遊牧民のテントへ、水を届けます。砂丘の道は砂がやわらかく、進みにくい道です。'}],
- traffic:[{road:'A',kind:'npctruck',v:11}],
+ traffic:[{road:'A',kind:'tanker',v:11}],
  radio:[{id:'sunny',text:'雲ひとつない晴れ。昼はたいへん暑く、夜は冷えこみます。'},{id:'rain',text:'めずらしい大雨のあとで、低い所の土の道がぬかるんでいます。'}],
  start:{x:-240,z:-180,yaw:0}};

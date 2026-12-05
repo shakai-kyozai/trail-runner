@@ -28,6 +28,6 @@ export default {
   {name:'機械の部品を穴の底へ',from:'town',to:'pit',item:'parts',n:4,pay:1300,text:'大きな採掘機械の部品を届けます。かれ川は浅瀬でわたります。'},
   {name:'食料を作業員の宿舎へ',from:'town',to:'camp',item:'food',n:6,pay:800,text:'鉱山で働く人の宿舎へ食料を届けます。遠くの都市から飛行機で通って働く人も多くいます。'},
   {name:'燃料を積みこみ駅へ',from:'town',to:'load',item:'fuel',n:10,pay:1000,text:'駅の機械に使う燃料を届けます。'}],
- traffic:[{road:'A',kind:'npctruck',v:12},{road:'B',kind:'npctruck',v:8}],
+ traffic:[{road:'A',kind:'npctruck',v:12},{road:'B',kind:'haultruck',v:8}],
  radio:[{id:'sunny',text:'晴れてとても暑い日です。赤い土ぼこりに気をつけます。'},{id:'rain',text:'熱帯低気圧の大雨のあとで、かれ川に水が流れ、道がぬかるんでいます。'}],
  start:{x:-240,z:-150,yaw:0}};

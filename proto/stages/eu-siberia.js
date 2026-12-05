@@ -29,6 +29,6 @@ export default {
   {name:'東の伐採地の丸太を港へ',from:'cut2',to:'port',item:'logs',n:4,pay:1300,text:'東の伐採地から、ぬかるんだ道を通って運びます。'},
   {name:'燃料を西の伐採地へ',from:'port',to:'cut1',item:'fuel',n:12,pay:900,text:'チェーンソーや機械に使う燃料を伐採地へ届けます。'},
   {name:'森の村へ燃料を届ける',from:'port',to:'village',item:'fuel',n:10,pay:800,text:'長い冬にそなえて、村へ燃料を運びます。'}],
- traffic:[{road:'A',kind:'npctruck',v:7}],
+ traffic:[{road:'A',kind:'logtruck',v:7}],
  radio:[{id:'rain',text:'夏の雨と、とけた凍土のせいで、土の道がひどくぬかるんでいます。'},{id:'sunny',text:'短い夏の晴れ間です。蚊が多いので窓は閉めておきましょう。'}],
  start:{x:-240,z:100,yaw:0}};

@@ -31,6 +31,6 @@ export default {
   {name:'銅の板を港町へ',from:'plant',to:'port',item:'copper',n:6,pay:1500,text:'選鉱・精錬した銅を、海岸の崖を下って港へ運びます。急な下り坂が続きます。'},
   {name:'水を鉱山の宿舎へ',from:'port',to:'camp',item:'water',n:6,pay:1200,text:'雨の降らない砂漠では、水を運ばなければなりません。崖の道を登って届けます。'},
   {name:'食料をオアシスの村へ',from:'port',to:'oasis',item:'food',n:6,pay:1300,text:'海岸の港から、砂漠の奥のオアシスの村へ食料を届けます。'}],
- traffic:[{road:'A',kind:'npctruck',v:12},{road:'C',kind:'npctruck',v:7}],
+ traffic:[{road:'A',kind:'npctruck',v:12},{road:'C',kind:'haultruck',v:7}],
  radio:[{id:'sunny',text:'雲ひとつない晴れです。海岸には朝だけ霧がかかります。'}],
  start:{x:0,z:-240,yaw:-Math.PI/2}};

@@ -27,6 +27,6 @@ export default {
   {name:'鉄管を油田へ',from:'town',to:'field',item:'pipe',n:4,pay:1200,text:'パイプラインを延ばすための鉄管を油田へ運びます。長い荷物なので、曲がり角で振られないように走ります。'},
   {name:'水を作業員の宿舎へ',from:'town',to:'camp',item:'water',n:6,pay:800,text:'雨がほとんど降らない砂漠では、水は大切な荷物です。'},
   {name:'オアシスのなつめやしの実を町へ',from:'oasis',to:'town',item:'dates',n:8,pay:900,text:'オアシスでとれたなつめやしの実を町の市場へ運びます。砂の道は車輪がしずみやすい道です。'}],
- traffic:[{road:'A',kind:'npctruck',v:12},{road:'A',kind:'pickup',v:13,s:300}],
+ traffic:[{road:'A',kind:'tanker',v:12},{road:'A',kind:'pickup',v:13,s:300}],
  radio:[{id:'sunny',text:'雲ひとつない晴れで、たいへん暑くなります。'},{id:'sand',text:'砂あらしのあとで、道に砂が流れこんでいます。'}],
  start:{x:-240,z:2,yaw:0}};

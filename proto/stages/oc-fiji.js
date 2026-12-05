@@ -31,6 +31,6 @@ export default {
   {name:'砂糖を島の港町へ',from:'mill',to:'port',item:'sugar',n:8,pay:1000,text:'砂糖を港へ運びます。砂糖は船で外国へ輸出されます。'},
   {name:'食料を海ぞいのリゾートへ',from:'port',to:'resort',item:'food',n:6,pay:1000,text:'観光客が泊まるリゾートへ、船で運ばれた食料を届けます。'},
   {name:'タロいもを島の港町へ',from:'mountain',to:'port',item:'taro',n:6,pay:1400,text:'山の村で作るタロいもは、島の人々の主食の一つです。急な坂を下って市場へ運びます。'}],
- traffic:[{road:'A',kind:'pickup',v:11},{road:'A',kind:'npctruck',v:10,s:300}],
+ traffic:[{road:'A',kind:'minibus',v:11},{road:'A',kind:'npctruck',v:10,s:300}],
  radio:[{id:'sunny',text:'よく晴れた南の島の一日です。'},{id:'rain',text:'スコールのあとで、山の土の道がぬかるんでいます。'}],
  start:{x:-240,z:150,yaw:0}};

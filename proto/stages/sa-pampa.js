@@ -32,6 +32,6 @@ export default {
   {name:'牛肉を港へ',from:'estancia',to:'port',item:'beef',n:6,pay:1300,text:'大牧場で育てた牛の肉を、冷凍して港へ運びます。牧場の道は小川を浅瀬でわたります。'},
   {name:'干し草をエスタンシアへ',from:'town',to:'estancia',item:'hay',n:4,pay:900,text:'冬に牛のえさにする干し草を運びます。'},
   {name:'石材を平原の町へ',from:'quarry',to:'town',item:'stone',n:6,pay:1200,text:'丘陵の石切り場から、つづら折りを下って石材を運びます。'}],
- traffic:[{road:'A',kind:'npctruck',v:13},{road:'A',kind:'pickup',v:13,s:200},{road:'B',kind:'npctruck',v:11}],
+ traffic:[{road:'A',kind:'npctruck',v:13},{road:'A',kind:'lighttruck',v:13,s:200},{road:'B',kind:'npctruck',v:11}],
  radio:[{id:'sunny',text:'晴れて風のおだやかな日です。'},{id:'rain',text:'雨のあとで、牧場の土の道がぬかるんでいます。'}],
  start:{x:-240,z:0,yaw:0}};

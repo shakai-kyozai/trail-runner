@@ -29,6 +29,6 @@ export default {
   {name:'西の伐採地の丸太を製材所へ',from:'west',to:'mill',item:'logs',n:4,pay:1300,text:'西の斜面のつづら折りを下りて、谷の道を北へ運びます。'},
   {name:'板材を谷の町へ',from:'mill',to:'town',item:'lumber',n:4,pay:900,text:'製材所でできた板材を町へ運びます。'},
   {name:'燃料を東の伐採地へ',from:'town',to:'east',item:'fuel',n:10,pay:1000,text:'機械に使う燃料を伐採地へ届けます。'}],
- traffic:[{road:'A',kind:'npctruck',v:9}],
+ traffic:[{road:'A',kind:'logtruck',v:9}],
  radio:[{id:'sunny',text:'すっきり晴れて、山の雪がよく見えます。'},{id:'rain',text:'雨で山の土の道が滑りやすくなっています。'}],
  start:{x:-40,z:240,yaw:Math.PI/2}};

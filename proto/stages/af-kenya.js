@@ -27,6 +27,6 @@ export default {
   {name:'茶を高原の町へ',from:'tea',to:'town',item:'tea',n:8,pay:800,text:'つみとった茶を、高原の町の工場へ運びます。茶はケニアの大切な輸出品です。'},
   {name:'食料を保護区のロッジへ',from:'town',to:'lodge',item:'food',n:6,pay:1200,text:'崖を下る急な道を通って、谷底のロッジへ食料を届けます。長い下り坂では荷物が前にすべりやすくなります。'},
   {name:'水を谷底の村へ',from:'town',to:'village',item:'water',n:6,pay:1300,text:'乾季で井戸の水が少ない村へ、水を届けます。季節の川は浅瀬でわたります。'}],
- traffic:[{road:'A',kind:'npctruck',v:10},{road:'A',kind:'pickup',v:11,s:250}],
+ traffic:[{road:'A',kind:'npctruck',v:10},{road:'A',kind:'minibus',v:11,s:250}],
  radio:[{id:'sunny',text:'乾季の晴れの日です。谷底はたいへん暑くなります。'},{id:'rain',text:'雨季の雨で、谷底の土の道がぬかるんでいます。'}],
  start:{x:240,z:-232,yaw:Math.PI*.75}};

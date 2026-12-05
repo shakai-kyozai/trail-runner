@@ -28,6 +28,6 @@ export default {
   {name:'綿花を綿の工場へ',from:'village',to:'gin',item:'cotton',n:6,pay:900,text:'つみとった綿花を、綿の工場へ運びます。農地の道は水路を浅瀬でわたります。'},
   {name:'石材を東岸の町へ',from:'quarry',to:'east',item:'stone',n:6,pay:1300,text:'砂漠の高台の石切り場から石材を積み、ナイル川の橋をわたって東岸の町へ運びます。高台からの下り坂は急です。'},
   {name:'綿の製品を東岸の町へ',from:'gin',to:'east',item:'cotton',n:6,pay:900,text:'工場で加工した綿を、東岸の町の市場へ運びます。'}],
- traffic:[{road:'A',kind:'npctruck',v:10},{road:'A',kind:'pickup',v:11,s:300}],
+ traffic:[{road:'A',kind:'npctruck',v:10},{road:'A',kind:'lighttruck',v:11,s:300}],
  radio:[{id:'sunny',text:'雨の降らない晴れの日です。日ざしが強くなります。'},{id:'rain',text:'めずらしい雨で、農地の土の道がぬかるんでいます。'}],
  start:{x:-100,z:240,yaw:Math.PI/2}};

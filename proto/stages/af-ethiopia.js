@@ -22,6 +22,6 @@ export default {
   {name:'南の村のコーヒー豆を集荷所へ',from:'south',to:'coop',item:'coffee',n:6,pay:1300,text:'深い谷を下りて、鉄の橋をわたり、反対側の高原の集荷所まで運びます。橋は重さ12tまでです。'},
   {name:'西の村のコーヒー豆を集荷所へ',from:'west',to:'coop',item:'coffee',n:6,pay:1300,text:'西の村から、谷をこえて運びます。'},
   {name:'日用品を南の村へ',from:'town',to:'south',item:'supply',n:6,pay:1100,text:'町で仕入れた日用品を、谷の向こうの村へ届けます。'}],
- traffic:[{road:'A',kind:'pickup',v:8}],
+ traffic:[{road:'A',kind:'lighttruck',v:8}],
  radio:[{id:'sunny',text:'高原は朝夕は涼しく、昼は晴れて暖かくなります。'},{id:'rain',text:'雨季の雨で、谷を下る土の道が滑りやすくなっています。'}],
  start:{x:-240,z:-130,yaw:0}};

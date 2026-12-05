@@ -28,6 +28,6 @@ export default {
   {name:'コーヒー豆を高原の町へ',from:'farm',to:'town',item:'coffee',n:6,pay:1600,text:'谷底のコーヒー農家から、崖の道を登って高原の町へ運びます。道は細く、片側は深い谷です。'},
   {name:'果物を高原の市場へ',from:'village',to:'market',item:'fruit',n:8,pay:1500,text:'斜面の村でとれた果物を、標高の高い市場へ運びます。高原では果物が育ちにくいので、低い土地から運ばれます。'},
   {name:'日用品を斜面の村へ',from:'town',to:'village',item:'supply',n:6,pay:1200,text:'崖の道を下りて、村へ日用品を届けます。長い下り坂でブレーキを使いすぎないようにします。'}],
- traffic:[{road:'A',kind:'pickup',v:6},{road:'C',kind:'npctruck',v:9}],
+ traffic:[{road:'A',kind:'minibus',v:6},{road:'C',kind:'logtruck',v:9}],
  radio:[{id:'sunny',text:'霧が晴れて、谷底まで見わたせます。'},{id:'rain',text:'雨で崖の道がぬかるみ、滑りやすくなっています。'}],
  start:{x:240,z:-122,yaw:Math.PI}};

@@ -33,6 +33,6 @@ export default {
   {name:'森でとれたナッツを川の港へ',from:'east',to:'port',item:'nuts',n:8,pay:1200,text:'村の人が森で集めたブラジルナッツを、船に積むため川の港へ運びます。森を切らずに収入を得る方法の一つです。'},
   {name:'燃料を東の村へ',from:'port',to:'east',item:'fuel',n:10,pay:1100,text:'船で運ばれてきた燃料を村へ届けます。小川は浅瀬でわたります。'},
   {name:'日用品を伐採地へ',from:'port',to:'logging',item:'supply',n:6,pay:1000,text:'森の小川をわたって、伐採地へ日用品を届けます。'}],
- traffic:[{road:'A',kind:'npctruck',v:10}],
+ traffic:[{road:'A',kind:'logtruck',v:10}],
  radio:[{id:'rain',text:'雨季の大雨で、土の道がぬかるんでいます。小川の水かさも増えています。'},{id:'sunny',text:'雨のやんだ晴れ間です。むし暑い一日になります。'}],
  start:{x:-240,z:-120,yaw:0}};

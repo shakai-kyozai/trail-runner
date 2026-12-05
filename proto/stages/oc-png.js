@@ -29,6 +29,6 @@ export default {
   {name:'北の村のコーヒー豆を高地の町へ',from:'north',to:'town',item:'coffee',n:6,pay:1700,text:'急な山道を下り、谷の急流のつり橋（重さ12tまで）をわたって町へ運びます。'},
   {name:'東の村のコーヒー豆を飛行場へ',from:'east',to:'air',item:'coffee',n:6,pay:1600,text:'東の山の村から、飛行場まで運びます。コーヒーは小さな飛行機で港の町へ運ばれます。'},
   {name:'薬を北の山の村へ',from:'air',to:'north',item:'med',n:6,pay:1500,text:'飛行機で届いた薬を、山の村の診療所へ届けます。'}],
- traffic:[{road:'A',kind:'pickup',v:9}],
+ traffic:[{road:'A',kind:'lighttruck',v:9}],
  radio:[{id:'rain',text:'毎日のように雨が降り、山の土の道がぬかるんでいます。'},{id:'sunny',text:'朝の霧が晴れて、山がよく見えます。'}],
  start:{x:-240,z:60,yaw:0}};

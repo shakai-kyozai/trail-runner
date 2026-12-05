@@ -29,6 +29,6 @@ export default {
   {name:'銅の鉱石を精錬所へ',from:'pit',to:'smelter',bulk:1,t:14,bulkName:'銅鉱石',color:0x5a7a5a,pay:1400,text:'露天掘りの穴の底で鉱石を積み、段々になった急な道を登って精錬所へ運びます。重いダンプでは坂を登るのに時間がかかります。'},
   {name:'銅の板を町の駅へ',from:'smelter',to:'town',item:'copper',n:6,pay:1000,text:'精錬所でできた銅の板を町へ運びます。銅は鉄道で港へ運ばれ、外国へ輸出されます。'},
   {name:'食料を南の村へ',from:'town',to:'village',item:'food',n:6,pay:900,text:'町から南の村へ食料を届けます。川の鉄の橋は重さ10tまでです。'}],
- traffic:[{road:'A',kind:'npctruck',v:10},{road:'B',kind:'npctruck',v:6}],
+ traffic:[{road:'A',kind:'npctruck',v:10},{road:'B',kind:'haultruck',v:6}],
  radio:[{id:'sunny',text:'乾季の晴れの日です。鉱山の道は土ぼこりが舞っています。'},{id:'rain',text:'雨季の大雨で、土の道がぬかるんでいます。'}],
  start:{x:-240,z:-20,yaw:0}};
