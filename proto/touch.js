@@ -20,7 +20,8 @@
   #tcR{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   #tcL,#tcR,#tcTool{position:absolute;pointer-events:none}
   #tcL .b,#tcR .b,#tcTool .b{position:relative;display:inline-flex;margin:5px}
-  #tcTool{right:calc(8px + env(safe-area-inset-right,0px));top:calc(clamp(56px,16vh,96px) + env(safe-area-inset-top,0px));display:grid;grid-template-columns:repeat(2,auto);justify-items:end}
+  #tcTool{right:calc(8px + env(safe-area-inset-right,0px));top:calc(clamp(56px,14vh,80px) + env(safe-area-inset-top,0px));display:grid;grid-template-columns:repeat(3,auto);justify-items:end}
+  #tcTool .b.sm{width:clamp(48px,11vmin,62px);height:clamp(30px,7.6vmin,40px);font-size:clamp(10px,2.7vmin,13px)}
   #tcTool .b{margin:3px}
   #tcRot{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top,0px));text-align:center;pointer-events:none;z-index:6}
   #tcRot span{display:inline-block;background:rgba(45,52,54,.82);color:#fff;border-radius:999px;padding:.35em 1em;font-size:13px}
@@ -44,12 +45,12 @@
      <div class="b sm" data-tap="KeyQ" data-opt="winch">ウィンチ</div>
      <div class="b sm" data-hold="KeyF" data-opt="winch">巻く</div>
      <div class="b sm" data-tap="KeyE">乗りかえ</div>
-     <div class="b sm" data-tap="KeyC">車を切りかえ</div>
+     <div class="b sm" data-tap="KeyC">車を<br>切りかえ</div>
      <div class="b sm" data-tap="KeyV">視点</div>
      <div class="b sm" data-tap="KeyZ">カメラ</div>
      <div class="b sm" data-tap="KeyR">道にもどる</div>
-     <div class="b sm" data-tap="KeyX">ロー・ハイ</div>
-     <div class="b sm" data-tap="KeyL">デフロック</div>
+     <div class="b sm" data-tap="KeyX">ロー<br>ハイ</div>
+     <div class="b sm" data-tap="KeyL">デフ<br>ロック</div>
      <div class="b sm" data-tap="KeyG" data-opt="repair">修理</div>
      <div class="b sm" data-tap="KeyT" data-opt="fix">荷物を固定</div>
    </div>
