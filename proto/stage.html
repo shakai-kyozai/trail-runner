@@ -41,7 +41,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
  <p class="note" id="mInfo"></p>
  <button id="mBack">運転にもどる</button>
  <button class="sub" id="mMap">紙の地図を開く</button>
- <button class="sub" id="mTex"></button><button class="sub" id="mGrass"></button>
+ <button class="sub" id="mTex"></button><button class="sub" id="mGrass"></button><button class="sub" id="mEzt"></button>
  <button class="sub" id="mMini"></button>
  <button class="sub" id="mView"></button>
  <button class="sub" id="mCam"></button>
@@ -53,7 +53,7 @@ table.price{border-collapse:collapse;margin:.3em 0;font-size:.92em}table.price t
 <section class="scr" id="sQuiz" hidden><div class="card q"><h2>荷物を固定しなおす</h2><p class="note">荷物のロープがゆるんでいます。問題に正しく答えると、荷物を荷台にきちんとならべて、ロープで固定しなおせます。</p><p id="qQ" style="font-weight:700"></p><div id="qC"></div><div id="qR" class="radio" hidden></div><button id="qClose" hidden>運転にもどる</button></div></section>
 <section class="scr" id="sDone" hidden><div class="card"><h2 id="dTitle"></h2><div id="dBody"></div><button id="dNext">次の日へ</button></div></section>
 </div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@dgreenheck/ez-tree":"https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
@@ -781,6 +781,13 @@ const TREES=[];{const R=rng('t'+SID),kinds=Object.entries(B.trees),tot=kinds.red
   const pick=()=>{let r=R()*tot;for(const [k,w] of kinds){if((r-=w)<0)return k}return kinds[0][0]};
   for(let i=0;i<N*4&&TREES.length<N;i++){const x=(R()*2-1)*(HALF-6),z=(R()*2-1)*(HALF-6);const g=fbm(x*.012+9,z*.012-3);if(g<(S.treeThreshold??-.15))continue;const rd=road(x,z);if(rd.d<4)continue;const rv=river(x,z);if(rv&&rv.d<rv.R.width/2+2.5)continue;if(fieldAt(x,z))continue;
     if(PLACES.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+2))continue;if(TR.sea&&seaDist(x,z)>-6)continue;const h=H(x,z);if(TR.sea&&h<.6)continue;if(B.snow&&h>B.snow+6)continue;if(slopeAt(x,z)>1.1)continue;TREES.push({x,z,k:pick(),y:h,s:.8+R()*.55,c:R()})}}
+/* 木の作り方のためし：EZ-Tree（木を自動で作るライブラリー）。Esc のメニューか、アドレスに &ezt=1 で切りかえ（次にステージを開いたときから）。近くの木だけをこれでかき、遠くの木は今までの形 */
+let EZON=false;try{EZON=localStorage.getItem('trail-runner-ezt')==='1'}catch(e){}if(/[?&]ezt=1/.test(location.search))EZON=true;if(/[?&]ezt=0/.test(location.search))EZON=false;
+/* 木の種類 → EZ-Tree のひな形と、高さ（m）・横の広がり・縦のつぶれ */
+const EZMAP={broad:['Oak Medium',8,1,1],tall:['Oak Large',13,1,1],conifer:['Pine Medium',10,1,1],birch:['Aspen Medium',9,1,1],shrub:['Bush 1',1.6,1,1],acacia:['Ash Medium',6,1.5,.65],olive:['Oak Small',4,1.2,.8],eucalyptus:['Aspen Large',11,1,1]};
+const EZ=EZON?await import('@dgreenheck/ez-tree').catch(()=>null):null;
+function ezVariant(k,seed){const M=EZMAP[k];if(!EZ||!M)return null;try{const t=new EZ.Tree();t.options.copy(JSON.parse(JSON.stringify(EZ.TreePreset[M[0]])));t.options.seed=seed;t.generate();const bb=new THREE.Box3().setFromObject(t),hgt=bb.max.y-bb.min.y||1,s=M[1]/hgt;
+  const tg=t.branchesMesh.geometry.clone().scale(s*M[2],s*M[3],s*M[2]),lg=t.leavesMesh.geometry.clone().scale(s*M[2],s*M[3],s*M[2]);const L0=t.leavesMesh.material,lm=new THREE.MeshLambertMaterial({map:L0.map,color:L0.color,side:THREE.DoubleSide,alphaTest:L0.alphaTest});/* 葉の材質は作り直す（元の材質は、たくさん並べると全部が1か所にかかれてしまうため） */return {tg,lg,tm:t.branchesMesh.material,lm}}catch(e){console.warn('ez-tree',e);return null}}
 // ---- 木：近くの木（90 m 以内）は葉のかたまりをいくつも重ねた細かい形、遠くの木は簡単な形でかく。車が動くと入れかえる ----
 const TREEHI=(()=>{const R=rng('tv'+SID);
   const blob=(r,x,y,z,sy=1,jit=.18)=>{let g=mergeVertices(new THREE.IcosahedronGeometry(r,1));const p=g.attributes.position,s2=R()*99;for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i),n=1+jit*vn(vx*1.3+s2,vz*1.3+vy*.7);p.setXYZ(i,vx*n+x,vy*n*sy+y,vz*n+z)}return g};
@@ -819,17 +826,18 @@ const TREEHI=(()=>{const R=rng('tv'+SID);
     let loT,loC;if(GEN[k]){/* 作り方のある木は、遠くでも同じ形（面の数をへらしたもの）でかく */const [cg,y0,y1,tg]=GEN[k](true);shade(cg,y0,y1);tg.computeVertexNormals();loT=new THREE.InstancedMesh(tg,lam(tcol),list.length);loC=new THREE.InstancedMesh(cg,crownMat,list.length)}
     else{loT=new THREE.InstancedMesh(new THREE.CylinderGeometry(K.t[0],K.t[1],K.t[2],6).translate(0,K.t[2]/2,0),lam(tcol),list.length);loC=new THREE.InstancedMesh(K.c(),lam(0xffffff),list.length)}
     loT.castShadow=loC.castShadow=true;loT.frustumCulled=loC.frustumCulled=false;loC.receiveShadow=true;scene.add(loT,loC);
-    const vars=[0,1,2].map(()=>{const [cg,y0,y1,tg0]=(GEN[k]||B2[k])();shade(cg,y0,y1);const tg=tg0?(tg0.computeVertexNormals(),tg0):trunk(K,k);const mt=new THREE.InstancedMesh(tg,lam(tcol),list.length),mc=new THREE.InstancedMesh(cg,crownMat,list.length);mt.castShadow=mc.castShadow=true;mt.frustumCulled=mc.frustumCulled=false;mc.receiveShadow=true;mt.count=mc.count=0;scene.add(mt,mc);return {mt,mc}});
+    const vars=[0,1,2].map((vi)=>{const ez=ezVariant(k,1000+vi*7919+k.length*13);if(ez){const mt=new THREE.InstancedMesh(ez.tg,ez.tm,list.length),mc=new THREE.InstancedMesh(ez.lg,ez.lm,list.length);mt.castShadow=mc.castShadow=true;mt.frustumCulled=mc.frustumCulled=false;mt.count=mc.count=0;scene.add(mt,mc);return {mt,mc,ez:1}}
+      const [cg,y0,y1,tg0]=(GEN[k]||B2[k])();shade(cg,y0,y1);const tg=tg0?(tg0.computeVertexNormals(),tg0):trunk(K,k);const mt=new THREE.InstancedMesh(tg,lam(tcol),list.length),mc=new THREE.InstancedMesh(cg,crownMat,list.length);mt.castShadow=mc.castShadow=true;mt.frustumCulled=mc.frustumCulled=false;mc.receiveShadow=true;mt.count=mc.count=0;scene.add(mt,mc);return {mt,mc}});
     list.forEach(t=>{t.v=Math.floor(t.c*997)%3;t.col=cols[Math.floor(t.c*cols.length)];if(k==='eucalyptus')t.col=0x8a9a7a;if(k==='olive')t.col=0x8a9a6a});
     lo.set(k,{loT,loC,list,vars})}
   let cx=1e9,cz=1e9;
   function place(c){cx=c.x;cz=c.z;const NEAR=90,ch=camMode==='chase',px=camP.x,pz=camP.z,sx=c.x-px,sz=c.z-pz,sl=sx*sx+sz*sz||1;
     /* うしろからの視点では、カメラと車の間にある木をかかない */const hid=t=>{if(!ch)return false;const u=((t.x-px)*sx+(t.z-pz)*sz)/sl;if(u<-.1||u>1.05)return false;return Math.hypot(t.x-(px+sx*u),t.z-(pz+sz*u))<2.2+t.s*1.6};
     for(const [k,o] of lo){let nl=0;const nv=[0,0,0];for(const t of o.list){if(t.down||hid(t))continue;qq.setFromAxisAngle(V3.set(0,1,0),t.c*6.28);mm.compose(V3.set(t.x,t.y-.1,t.z),qq,SC.set(t.s,t.s*(.9+t.c*.3),t.s));cc.setHex(t.col);
-        if(Math.hypot(t.x-c.x,t.z-c.z)<NEAR){const v=o.vars[t.v],n=nv[t.v]++;v.mt.setMatrixAt(n,mm);v.mc.setMatrixAt(n,mm);v.mc.setColorAt(n,cc)}else{o.loT.setMatrixAt(nl,mm);o.loC.setMatrixAt(nl,mm);o.loC.setColorAt(nl,cc);nl++}}
+        if(Math.hypot(t.x-c.x,t.z-c.z)<NEAR){const v=o.vars[t.v],n=nv[t.v]++;v.mt.setMatrixAt(n,mm);v.mc.setMatrixAt(n,mm);if(!v.ez)v.mc.setColorAt(n,cc)}else{o.loT.setMatrixAt(nl,mm);o.loC.setMatrixAt(nl,mm);o.loC.setColorAt(nl,cc);nl++}}
       o.loT.count=o.loC.count=nl;for(const M of [o.loT,o.loC])M.instanceMatrix.needsUpdate=true;if(o.loC.instanceColor)o.loC.instanceColor.needsUpdate=true;
       o.vars.forEach((v,i)=>{v.mt.count=v.mc.count=nv[i];v.mt.instanceMatrix.needsUpdate=v.mc.instanceMatrix.needsUpdate=true;if(v.mc.instanceColor)v.mc.instanceColor.needsUpdate=true})}}
-  let pt=0;return {refresh(){cx=1e9},mesh(t){const o=lo.get(t.k),v=o.vars[t.v],g=new THREE.Group(),a=new THREE.Mesh(v.mt.geometry,v.mt.material),b=new THREE.Mesh(v.mc.geometry,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,color:t.col}));a.castShadow=b.castShadow=true;g.add(a,b);g.scale.set(t.s,t.s*(.9+t.c*.3),t.s);g.rotation.y=t.c*6.28;atmoAll(g);return g},tick(dt,c){uW.value+=dt;pt+=dt;if(Math.hypot(c.x-cx,c.z-cz)>12||(camMode==='chase'&&pt>.25&&Math.hypot(c.x-cx,c.z-cz)>.8)){pt=0;place(c)}}}})();
+  let pt=0;return {refresh(){cx=1e9},mesh(t){const o=lo.get(t.k),v=o.vars[t.v],g=new THREE.Group(),a=new THREE.Mesh(v.mt.geometry,v.mt.material),b=new THREE.Mesh(v.mc.geometry,v.ez?v.mc.material:new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,color:t.col}));a.castShadow=b.castShadow=true;g.add(a,b);g.scale.set(t.s,t.s*(.9+t.c*.3),t.s);g.rotation.y=t.c*6.28;atmoAll(g);return g},tick(dt,c){uW.value+=dt;pt+=dt;if(Math.hypot(c.x-cx,c.z-cz)>12||(camMode==='chase'&&pt>.25&&Math.hypot(c.x-cx,c.z-cz)>.8)){pt=0;place(c)}}}})();
 const TGRID=new Map(),tkey=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20);for(const t of TREES){if(t.k==='shrub')continue;const k=tkey(t.x,t.z);(TGRID.get(k)||TGRID.set(k,[]).get(k)).push(t)}
 // 木の当たり判定：近くの木に柱を立てる。BREAK＝この太さ（m）より細い木は、車で強く押すとたおれる。push＝たおすのに必要な勢い（車の重さkg×速さm/秒）
 const TREEFX={pool:70,BREAK:.32,push:9000};
@@ -1068,10 +1076,10 @@ function boom(vol,low){if(!SND||MUTE)return;const t=AC.currentTime,s2=AC.createB
 function soundTick(){if(!SND)return;const A=cur(),E=A.E,t=AC.currentTime,on=MUTE||mode!=='play'||A.wreck?0:1,cyl=A.id==='car'?4:6,fr=E.rpm/60*cyl/2;SND.o1.frequency.setTargetAtTime(fr,t,.05);SND.o2.frequency.setTargetAtTime(fr*.5,t,.05);SND.o3.frequency.setTargetAtTime(fr*1.01+3,t,.05);
   SND.f.frequency.setTargetAtTime(160+E.pedal*900*(1-.5*A.part.engine),t,.08);SND.g.gain.setTargetAtTime(on*(A.fuel>0?.045+.08*E.pedal:0),t,.06);
   const v=Math.abs(vSpeed(A)),c=A.chassis.position,sf=surf(c.x,c.z),rough={asphalt:.25,pave:.3,gravel:1,dirt:.8,trail:.9,yard:.8,rock:1,sand:.5,mud:.6,water:.7,snow:.5}[sf]??.6;SND.nf.frequency.setTargetAtTime(sf==='mud'||sf==='water'||(A.mud||0)>.3?380:sf==='asphalt'?900:650,t,.1);SND.ng.gain.setTargetAtTime(on*Math.min(.08,v*.006*rough+(E.spin?.03:0)),t,.08)}
-function menuLabels(){$('mView').textContent='視点：'+(camMode==='chase'?'車のうしろから':'上から')+'（切りかえる）';$('mMini').textContent='ミニチュア風の見た目：'+(MINI?'あり（切りかえる）':'なし（切りかえる）');$('mGrass').textContent='地面の草：'+(GRASSON?'あり（切りかえる）':'なし（切りかえる）');$('mTex').textContent='地面の表示：'+(TEXON?(PHOTO?'写真の質感あり':'質感あり')+'（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
+function menuLabels(){$('mView').textContent='視点：'+(camMode==='chase'?'車のうしろから':'上から')+'（切りかえる）';$('mMini').textContent='ミニチュア風の見た目：'+(MINI?'あり（切りかえる）':'なし（切りかえる）');$('mEzt').textContent='木の作り方（近くの木）：'+(EZON?'EZ-Tree（ライブラリー）':'プログラム（ローポリ）')+'（切りかえる）';$('mGrass').textContent='地面の草：'+(GRASSON?'あり（切りかえる）':'なし（切りかえる）');$('mTex').textContent='地面の表示：'+(TEXON?(PHOTO?'写真の質感あり':'質感あり')+'（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
 function openMenu(){mode='menu';for(const k in key)key[k]=0;$('mInfo').textContent=`${S.area}　${S.name}　${day}日目　お金 ${money} ドル`+(job?`　仕事中：${job.name}`:'');menuLabels();$('sMenu').hidden=false}
 function closeMenu(){$('sMenu').hidden=true;mode='play'}
-$('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mTex').onclick=()=>{setTex(!TEXON);menuLabels()};$('mGrass').onclick=()=>{GRASSON=!GRASSON;try{localStorage.setItem('trail-runner-grass',GRASSON?'1':'0')}catch(e){}menuLabels()};$('mMini').onclick=()=>{setMini(!MINI);menuLabels()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};$('mView').onclick=()=>{setCamMode(camMode==='chase'?'back':'chase');menuLabels()};
+$('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mTex').onclick=()=>{setTex(!TEXON);menuLabels()};$('mEzt').onclick=()=>{try{localStorage.setItem('trail-runner-ezt',EZON?'0':'1')}catch(e){}$('mEzt').textContent='木の作り方：次にステージを開いたときから「'+(EZON?'プログラム（ローポリ）':'EZ-Tree（ライブラリー）')+'」になります'};$('mGrass').onclick=()=>{GRASSON=!GRASSON;try{localStorage.setItem('trail-runner-grass',GRASSON?'1':'0')}catch(e){}menuLabels()};$('mMini').onclick=()=>{setMini(!MINI);menuLabels()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};$('mView').onclick=()=>{setCamMode(camMode==='chase'?'back':'chase');menuLabels()};
 $('mRoad').onclick=()=>{closeMenu();respawn()};$('mList').onclick=()=>{save();location.href='stages.html'};
 let meUntil=0;function showMe(){if(mode!=='map')return;meUntil=performance.now()+3000;drawPaper();$('paperMe').disabled=true;setTimeout(()=>{if(mode==='map')drawPaper();$('paperMe').disabled=false},3050)}
 $('paperMe').onclick=e=>{e.stopPropagation();showMe()};if(MAP_ME_ALWAYS){$('paperMe').hidden=true;$('paperTip').textContent='赤い矢印が自分の位置と、車の向いている方向です。地図にはルートが出ないので、川・橋・道の形・目立つ建物を手がかりに、通る道を自分で決めて走ります。　M キーで地図を閉じる'}
