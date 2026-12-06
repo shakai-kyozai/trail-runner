@@ -987,7 +987,7 @@ function wheelFX(A,w,i,x,y,z,s,wet,v,spin,brake,dt){const slide=clamp((1-(w.skid
     if(sub>.15){col=[.82,.88,.94];o={c:col,s0:.2,s1:.9,a:.6,life:.8,grav:1};SMOKE.emit(x,y+.3,z,fv.x*sp*.6+ru()*2,2.5+Math.random()*2.5,fv.z*sp*.6+ru()*2,o);continue}/* 水しぶき */
     if(s==='snow'){SMOKE.emit(x,y+.25,z,fv.x*sp+ru()*2,2+Math.random()*3,fv.z*sp+ru()*2,{c:[.95,.96,1],s0:.25,s1:1.2,a:.75,life:1.2,grav:.6});continue}
     if(w.mud>.25||wet&&!['asphalt','pave','gravel','rock'].includes(s)){col=B.soil.map(c=>c*(.42+Math.random()*.15));SMOKE.emit(x,y+.2,z,fv.x*sp*1.3+ru()*2.5,3+Math.random()*4,fv.z*sp*1.3+ru()*2.5,{c:col,s0:.12,s1:.28,a:.95,life:1+Math.random()*.4,grav:1});continue}/* 泥 */
-    if(s==='asphalt'||s==='pave'){SMOKE.emit(x,y+.25,z,fv.x*1.2+ru()*.8,.4+Math.random()*.6,fv.z*1.2+ru()*.8,{c:[.78,.78,.76],s0:.35,s1:1.8,a:.3,life:1.6+Math.random()*.6});continue}/* タイヤのけむり */
+    if(s==='asphalt'||s==='pave')continue;/* 舗装道路では、けむりを出さない */
     if(s==='gravel'||s==='rock'){SMOKE.emit(x,y+.15,z,fv.x*sp*1.4+ru()*2,1.5+Math.random()*2.5,fv.z*sp*1.4+ru()*2,{c:[.42,.4,.37],s0:.06,s1:.1,a:1,life:.7,grav:1})}/* 小石 */
     if(s==='grass'&&Math.random()<.5){SMOKE.emit(x,y+.15,z,fv.x*sp+ru()*2,2+Math.random()*2,fv.z*sp+ru()*2,{c:[.3,.38,.16],s0:.08,s1:.14,a:1,life:.8,grav:1});continue}/* 草と土のかたまり */
     col=B.soil.map(c=>Math.min(1,c*1.1+.12));SMOKE.emit(x,y+.35,z,fv.x*sp*.5+ru()*1.6,.6+Math.random()*1.4,fv.z*sp*.5+ru()*1.6,{c:col,s0:.6,s1:2.6,a:.45*(DUST_BIOME[S.biome]??1)>.6?.6:.45,life:1.8+Math.random()*.8});if(Math.random()<.4)SMOKE.emit(x,y+.2,z,fv.x*sp+ru()*2,2+Math.random()*2,fv.z*sp+ru()*2,{c:B.soil.map(c=>c*.7),s0:.07,s1:.12,a:1,life:.7,grav:1})}}/* 土ぼこりと土くれ */
