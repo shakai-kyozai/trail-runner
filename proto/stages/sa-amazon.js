@@ -4,7 +4,7 @@ export default {
  intro:['アマゾン川の流域には、世界最大の熱帯林が広がっています。雨が多く、川は雨季になると水かさが増し、森が水につかる所もあります。',
   '森を切り開いた道路は、牧場や畑を広げることにも使われ、熱帯林の減少が問題になっています。人や物の移動には、川の船もよく使われます。'],
  arrive:'森の中の道に着きました。土の道は雨でぬかるみやすく、小さな川は浅瀬でわたります。M キーで紙の地図を開きましょう。',
- biome:'rainforest',elev:60,contour:2,seed:251,treeMul:1.25,
+ ground:{grass:'lp_grass_amazon'},/* 地面のテクスチャ：シダとこけ、黒い腐植土の林床 */biome:'rainforest',elev:60,contour:2,seed:251,treeMul:1.25,
  terrain:{base:5,amp:4,scale:.008,detail:2,rough:.3},
  rivers:[
   {name:'大きな支流',pts:[[-250,170],[-120,150],[0,180],[120,160],[250,190]],width:42,depth:3,valley:3,valleyW:60},
