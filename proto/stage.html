@@ -363,7 +363,9 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(RT0)
 const lam=(color,o={})=>new THREE.MeshLambertMaterial({color,flatShading:true,...o});
 function mergeG(list){const pos=[];for(const g of list){const n=g.index?g.toNonIndexed():g;pos.push(...n.attributes.position.array)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 // ---- 地面と道の質感（テクスチャ）：絵をその場で作る。Esc のメニューで切りかえ ----
-let TEXON=false;try{TEXON=localStorage.getItem('trail-runner-tex')==='1'}catch(e){}
+/* 写真のテクスチャ：ステージのデータに ground:{…} があれば、地面と道に写真の質感をはる（Esc のメニューで切りかえ）。ないステージは、その場で作る絵の質感（ふだんは切） */
+const PHOTO=S.ground||null,TEXKEY=PHOTO?'trail-runner-photo':'trail-runner-tex';
+let TEXON=!!PHOTO;try{const v=localStorage.getItem(TEXKEY);if(v!==null)TEXON=v==='1'}catch(e){}
 const TEXMATS=[];/* [mesh, 色だけの材質, テクスチャの材質] */
 function makeTex(kind,seed){const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),R=rng('tx'+kind+seed),im=c.createImageData(N,N),L=new Float32Array(N*N);
   const vn=(f,o)=>{/* 値ノイズ（つながる） */const g=new Float32Array(f*f);for(let i=0;i<g.length;i++)g[i]=R();return (x,y)=>{const X=x*f/N,Y=y*f/N,x0=Math.floor(X),y0=Math.floor(Y),tx=X-x0,ty=Y-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),G=(a,b)=>g[((a%f+f)%f)*f+((b%f+f)%f)];return lerp(lerp(G(x0,y0),G(x0+1,y0),sx),lerp(G(x0,y0+1),G(x0+1,y0+1),sx),sy)-.5}};
@@ -400,11 +402,30 @@ function texMat(base,o){const m=base.clone();m.onBeforeCompile=sh=>{
    float rk=smoothstep(.42,.75,sl);vec2 ur=vec2(vWP.x*abs(nW.z)+vWP.z*abs(nW.x),vWP.y)*.16;d=mix(d,texture2D(tC,ur).r,rk);`}
    diffuseColor.rgb*=clamp(.5+1.0*d,.35,1.5);`)};
   m.customProgramCacheKey=()=>'tex'+(o.road||'g')+(o.sc||'');return m}
-function regTex(mesh,o){const plain=mesh.material,tm=texMat(plain,o);TEXMATS.push([mesh,plain,tm]);mesh.material=TEXON?tm:plain}
-function setTex(on){TEXON=on;try{localStorage.setItem('trail-runner-tex',on?'1':'0')}catch(e){}for(const [m,a,b] of TEXMATS)m.material=on?b:a}
+/* 写真のテクスチャを読む。色の平均も出しておき、地面の色（地域の色）はそのままに、写真の明るさと色のむらだけをかける */
+const PTX={},PAVG={};
+function photoTex(name){if(PTX[name])return PTX[name];const t=new THREE.TextureLoader().load(`tex/${name}.webp`,tt=>{try{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');g.drawImage(tt.image,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4,lin=v=>Math.pow(v/n/255,2.2);PAVG[name].set(lin(r),lin(gg),lin(b))}catch(e){}});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());PTX[name]=t;PAVG[name]=new THREE.Vector3(.5,.5,.5);return t}
+/* slots：6つまでの写真の名前。tw（4つ）と te（2つ）の頂点の重みでまぜる。single：1つだけをはる（舗装道路）。side：急な斜面に岩の写真を横から当てる */
+function photoMat(base,o){const m=base.clone(),sl=o.slots,nm=k=>sl[k]||sl[0],sc=o.sc||.33;m.onBeforeCompile=sh=>{
+  for(let k=0;k<6;k++){sh.uniforms['pT'+k]={value:photoTex(nm(k))};sh.uniforms['pA'+k]={value:PAVG[nm(k)]}}
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;'+(o.single?'':'\nattribute vec4 tw;attribute vec2 te;varying vec4 vTw;varying vec2 vTe;')).replace('#include <fog_vertex>','#include <fog_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;'+(o.single?'':'vTw=tw;vTe=te;'));
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform sampler2D pT0,pT1,pT2,pT3,pT4,pT5;uniform vec3 pA0,pA1,pA2,pA3,pA4,pA5;'+(o.single?'':'varying vec4 vTw;varying vec2 vTe;')+`
+   vec3 pS(sampler2D T,vec3 A,vec2 u){vec3 c=texture2D(T,u).rgb/max(A,vec3(.02));return c*mix(vec3(1.),texture2D(T,mat2(.8,-.6,.6,.8)*u*.21+.37).rgb/max(A,vec3(.02)),.5);}`).replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 u=vWP.xz*${sc.toFixed(3)};float fd=1.-smoothstep(45.,200.,length(vViewPosition));vec3 r=vec3(1.);
+   if(fd>.01){${o.single?'r=pS(pT0,pA0,u);':`vec3 acc=vec3(0.);float ws=0.;
+    if(vTw.x>.004){acc+=pS(pT0,pA0,u)*vTw.x;ws+=vTw.x;}if(vTw.y>.004){acc+=pS(pT1,pA1,u*1.1)*vTw.y;ws+=vTw.y;}if(vTw.z>.004){acc+=pS(pT2,pA2,u*.8)*vTw.z;ws+=vTw.z;}
+    if(vTw.w>.004){acc+=pS(pT3,pA3,u)*vTw.w;ws+=vTw.w;}if(vTe.x>.004){acc+=pS(pT4,pA4,u*.7)*vTe.x;ws+=vTe.x;}r=ws>.001?acc/ws:vec3(1.);
+    if(vTe.y>.004)r=mix(r,pS(pT5,pA5,u*.9),clamp(vTe.y,0.,1.));`}
+    ${o.side?`vec3 nW=normalize(cross(dFdx(vWP),dFdy(vWP)));float rk=smoothstep(.45,.8,1.-abs(nW.y));if(rk>.01){vec2 us=vec2(vWP.x*abs(nW.z)+vWP.z*abs(nW.x),vWP.y)*${(sc*.8).toFixed(3)};r=mix(r,pS(pT2,pA2,us),rk);}`:''}
+    r=mix(vec3(1.),r,fd*${(o.str||.9).toFixed(2)});}
+   diffuseColor.rgb*=clamp(r,vec3(.25),vec3(2.2));`)};
+  m.customProgramCacheKey=()=>'photo'+sl.join(',')+(o.single?1:0)+(o.side?1:0);return m}
+function regTex(mesh,o){const plain=mesh.material,tm=PHOTO?photoMat(plain,o.road?{slots:[PHOTO[o.road]||PHOTO.asphalt],single:true,sc:.25}:o.unpaved?{slots:[PHOTO.dirt,PHOTO.gravel,PHOTO.trail||PHOTO.dirt,PHOTO.grass,PHOTO.grass,PHOTO.mud],sc:.3}:{slots:[PHOTO.grass,PHOTO.soil,PHOTO.rock,PHOTO.sand,PHOTO.snow||PHOTO.sand,PHOTO.mud],side:true}):texMat(plain,o);TEXMATS.push([mesh,plain,tm]);mesh.material=TEXON?tm:plain}
+function setTex(on){TEXON=on;try{localStorage.setItem(TEXKEY,on?'1':'0')}catch(e){}for(const [m,a,b] of TEXMATS)m.material=on?b:a}
 let GROUND=null;
 // 地面：細かい格子で、なめらかにかげをつける。色は地域ごとにまだら・しま模様・川べりの緑などで変える
-{const S2=MAP.vis,N=Math.round(MAP.size/S2)+1,pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),tid=new Float32Array(N*N),idx=[],dry=S.biome==='desert'||S.biome==='outback'||S.biome==='loess',TIDOF={grass:dry?(S.biome==='desert'?3:1):0,paddy:0,soil:1,mud:1,water:1,sh:1,bank:1,rock:2,sand:3,snow:4};
+{const S2=MAP.vis,N=Math.round(MAP.size/S2)+1,pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),tid=new Float32Array(N*N),tw=new Float32Array(N*N*4),te=new Float32Array(N*N*2),idx=[],dry=S.biome==='desert'||S.biome==='outback'||S.biome==='loess',TIDOF={grass:dry?(S.biome==='desert'?3:1):0,paddy:0,soil:1,mud:1,water:1,sh:1,bank:1,rock:2,sand:3,snow:4};
   const soil=B.soil,pal={grass:B.grass[0],soil:soil,mud:soil.map(c=>c*.75),bank:B.grass[0].map((c,k)=>lerp(c,B.rock[k],.45)),rock:B.rock,sand:B.sand,snow:[.94,.95,.97],water:soil.map(c=>c*.6),paddy:[.42,.58,.4],sh:B.soil.map((c,k)=>lerp(c,B.grass[0][k],.35))};
   const PA=LK.patch,mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=Math.min(i*S2-HALF,HALF),z=Math.min(j*S2-HALF,HALF),h=H(x,z),q=i*N+j;pos[q*3]=x;pos[q*3+1]=h;pos[q*3+2]=z;
@@ -419,9 +440,9 @@ let GROUND=null;
     if(LK.wet&&sf!=='water'){const r=river(x,z);if(r){const t=clamp(1-(r.d-r.R.width/2)/12,0,1)*LK.wet;if(t>0)c=mixc(c,[c[0]*.72,c[1]*.92,c[2]*.7],t)}}
     const k=1+vn(x*.45,z*.45)*.045+vn(x*1.3,z*1.3)*.025,cav=h-(H(x+7,z)+H(x-7,z)+H(x,z+7)+H(x,z-7))/4,ao=clamp(1+cav*.03,.8,1.08);
     c=hazTint(x,z,c);if(mp>.2){/* どろ沼は黒っぽく */const t=Math.min(1,(mp-.2)*1.4)*.55;c=mixc(c,B.soil.map(v=>v*.42),t)}
-    col[q*3]=c[0]*k*ao;col[q*3+1]=c[1]*k*ao;col[q*3+2]=c[2]*k*ao;tid[q]=TIDOF[sf]??0}
+    col[q*3]=c[0]*k*ao;col[q*3+1]=c[1]*k*ao;col[q*3+2]=c[2]*k*ao;tid[q]=TIDOF[sf]??0;{const t=tid[q];if(t<4)tw[q*4+t]=1;else te[q*2]=1;te[q*2+1]=mp>.2?Math.min(1,(mp-.2)*1.6):0}/* 写真の重み：草・土・岩・砂・雪と、泥 */}
   for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++){const a=i*N+j,b=(i+1)*N+j,c=i*N+j+1,d=(i+1)*N+j+1;idx.push(a,c,b,b,c,d)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('tid',new THREE.BufferAttribute(tid,1));g.setIndex(idx);g.computeVertexNormals();
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('tid',new THREE.BufferAttribute(tid,1));g.setAttribute('tw',new THREE.BufferAttribute(tw,4));g.setAttribute('te',new THREE.BufferAttribute(te,2));g.setIndex(idx);g.computeVertexNormals();
   const gm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});gm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(${(B.soil[0]*.55).toFixed(3)},${(B.soil[1]*.5).toFixed(3)},${(B.soil[2]*.45).toFixed(3)})*(.75+.25*sin(vViewPosition.y*2.));`)};gm.customProgramCacheKey=()=>'ground2';
   const m=new THREE.Mesh(g,gm);m.receiveShadow=true;scene.add(m);regTex(m,{});GROUND={g,col,tid,N,S2}}
 {let lo=1e9;for(let i=0;i<HG.length;i+=7)lo=Math.min(lo,HG[i]);const m=new THREE.Mesh(new THREE.BoxGeometry(MAP.size+8,30,MAP.size+8),lam(0x7b5d40));m.position.y=lo-15.6;scene.add(m)}
@@ -441,7 +462,7 @@ for(const R of ROADS){const K=ROADKIND[R.kind],pr=rprio(R),sk=p=>p.cross==='brid
    if(RS.center==='white-dash')ribbon(R.P,0,.16,wh,.11,{dash:1,skip:skl,prio:pr+8});else if(RS.center==='yellow-dash')ribbon(R.P,0,.16,yl,.11,{dash:1,skip:skl,prio:pr+8});else if(RS.center==='double-yellow')for(const o of [-.14,.14])ribbon(R.P,o,.1,yl,.11,{skip:skl,prio:pr+8});
    if(RS.edge)for(const sd of [-1,1])ribbon(R.P,sd*(R.hw-.3),.13,new THREE.Color(RS.edge).getHex(),.11,{skip:skl,prio:pr+8})}}
 // ---- 舗装していない道の細かい面（0.5 m ごと）：でこぼこ・土の色・泥の色 ----
-{const ST=.5,pos=[],col=[],idx=[];let n=0;const mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+{const ST=.5,pos=[],col=[],idx=[],tw=[],te=[];let n=0;const mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
   for(const R of ROADS){if(R.kind==='asphalt')continue;const P=R.P,W=R.hw+.8,K=Math.round(2*W/ST);let run=0;
     for(let s0=0;s0<R.len;s0+=ST){let k=0;while(k<P.length-2&&P[k+1].s<s0)k++;const a=P[k],b=P[k+1],t=clamp((s0-a.s)/((b.s-a.s)||1),0,1),cx=lerp(a.x,b.x,t),cz=lerp(a.z,b.z,t);
       const near=a.cross||b.cross,own=road(cx,cz);if(near||own.r!==R.i&&ROADS[own.r]&&ROADS[own.r].kind==='asphalt'){run=0;continue}
@@ -449,10 +470,11 @@ for(const R of ROADS){const K=ROADKIND[R.kind],pr=rprio(R),sk=p=>p.cross==='brid
       for(let j=0;j<=K;j++){const o=-W+j*ST,x=cx+nx*o,z=cz+nz*o,d0=Math.abs(o),edge=clamp((W-d0)/.8,0,1),bm=bumpAt(x,z),y=H(x,z)+bm*(.4+.6*edge)+.02;pos.push(x,y,z);
         const sf=R.kind,mp=mudAt(x,z,sf,false),lane=Math.exp(-Math.pow((d0-1)/.6,2)),gr=mixc(B.grass[0],B.soil,.35),base=sf==='gravel'?[.62,.58,.5]:B.soil;
         let c=mixc(base,gr,clamp(.25*(vn(x*.09,z*.09)*.5+.5)+Math.max(0,d0/R.hw-.55)*1.1+(d0<.35&&sf==='trail'?.35:0),0,1));if(d0>R.hw)c=mixc(c,B.grass[0],clamp((d0-R.hw)/.8,0,1));
-        c=hazTint(x,z,c);if(mp>.2)c=mixc(c,B.soil.map(v=>v*.42),Math.min(1,(mp-.2)*1.4)*.6);const kk=1+bm*2.2+vn(x*1.7,z*1.7)*.04;col.push(c[0]*kk,c[1]*kk,c[2]*kk)}
+        c=hazTint(x,z,c);if(mp>.2)c=mixc(c,B.soil.map(v=>v*.42),Math.min(1,(mp-.2)*1.4)*.6);const kk=1+bm*2.2+vn(x*1.7,z*1.7)*.04;col.push(c[0]*kk,c[1]*kk,c[2]*kk);
+        {const gr2=d0>R.hw?clamp((d0-R.hw)/.8,0,1):0,w0=1-gr2;tw.push(sf==='dirt'?w0:0,sf==='gravel'?w0:0,sf==='trail'?w0:0,gr2);te.push(0,mp>.2?Math.min(1,(mp-.2)*1.6):0)}/* 写真の重み：土の道・砂利・林道・道ばたの草と、泥 */}
       if(run)for(let j=0;j<K;j++){const a2=n-(K+1)+j,b2=n+j;idx.push(a2,b2,a2+1,a2+1,b2,b2+1)}n+=K+1;run=1}}
-  if(n){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3}));m.receiveShadow=true;scene.add(m)}}
+  if(n){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('tw',new THREE.Float32BufferAttribute(tw,4));g.setAttribute('te',new THREE.Float32BufferAttribute(te,2));g.setIndex(idx);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3}));m.receiveShadow=true;scene.add(m);if(PHOTO)regTex(m,{unpaved:1})}}
 // ---- 舗装していない道の、水たまり・泥・石ころ ----
 {const R0=rng('rubble'+SID),pud=[],rub=[];for(const R of ROADS){if(R.kind==='asphalt')continue;for(let i=3;i<R.P.length-3;i+=2){const p=R.P[i];if(p.cross)continue;const q=R.P[i+1],dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;
     const m=mudAt(p.x,p.z,R.kind,false);if(m>.45&&R0()<.5){const off=(R0()-.5)*R.hw*1.2,x=p.x+nx*off,z=p.z+nz*off;pud.push({x,z,r:1.1+m*1.6+R0()*.8,a:R0()*3})}
@@ -1028,7 +1050,7 @@ function boom(vol,low){if(!SND||MUTE)return;const t=AC.currentTime,s2=AC.createB
 function soundTick(){if(!SND)return;const A=cur(),E=A.E,t=AC.currentTime,on=MUTE||mode!=='play'||A.wreck?0:1,cyl=A.id==='car'?4:6,fr=E.rpm/60*cyl/2;SND.o1.frequency.setTargetAtTime(fr,t,.05);SND.o2.frequency.setTargetAtTime(fr*.5,t,.05);SND.o3.frequency.setTargetAtTime(fr*1.01+3,t,.05);
   SND.f.frequency.setTargetAtTime(160+E.pedal*900*(1-.5*A.part.engine),t,.08);SND.g.gain.setTargetAtTime(on*(A.fuel>0?.045+.08*E.pedal:0),t,.06);
   const v=Math.abs(vSpeed(A)),c=A.chassis.position,sf=surf(c.x,c.z),rough={asphalt:.25,pave:.3,gravel:1,dirt:.8,trail:.9,yard:.8,rock:1,sand:.5,mud:.6,water:.7,snow:.5}[sf]??.6;SND.nf.frequency.setTargetAtTime(sf==='mud'||sf==='water'||(A.mud||0)>.3?380:sf==='asphalt'?900:650,t,.1);SND.ng.gain.setTargetAtTime(on*Math.min(.08,v*.006*rough+(E.spin?.03:0)),t,.08)}
-function menuLabels(){$('mView').textContent='視点：'+(camMode==='chase'?'車のうしろから':'上から')+'（切りかえる）';$('mMini').textContent='ミニチュア風の見た目：'+(MINI?'あり（切りかえる）':'なし（切りかえる）');$('mTex').textContent='地面の表示：'+(TEXON?'質感あり（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
+function menuLabels(){$('mView').textContent='視点：'+(camMode==='chase'?'車のうしろから':'上から')+'（切りかえる）';$('mMini').textContent='ミニチュア風の見た目：'+(MINI?'あり（切りかえる）':'なし（切りかえる）');$('mTex').textContent='地面の表示：'+(TEXON?(PHOTO?'写真の質感あり':'質感あり')+'（切りかえる）':'色だけ（切りかえる）');$('mCam').textContent='カメラの距離：'+CAMN[zoom]+'（切りかえる）'}
 function openMenu(){mode='menu';for(const k in key)key[k]=0;$('mInfo').textContent=`${S.area}　${S.name}　${day}日目　お金 ${money} ドル`+(job?`　仕事中：${job.name}`:'');menuLabels();$('sMenu').hidden=false}
 function closeMenu(){$('sMenu').hidden=true;mode='play'}
 $('mBack').onclick=closeMenu;$('mMap').onclick=()=>{closeMenu();toggleMap()};$('mTex').onclick=()=>{setTex(!TEXON);menuLabels()};$('mMini').onclick=()=>{setMini(!MINI);menuLabels()};$('mCam').onclick=()=>{zoom=(zoom+1)%3;menuLabels()};$('mView').onclick=()=>{setCamMode(camMode==='chase'?'back':'chase');menuLabels()};
