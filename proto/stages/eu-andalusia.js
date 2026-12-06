@@ -19,11 +19,11 @@ export default {
   {id:'T4',name:'西のけもの道',kind:'trail',ford:'ford',pts:[[-56,-168],[-68,-180],[-76,-180],[-92,-196],[-112,-196],[-152,-156],[-152,-144],[-160,-136],[-164,-124],[-192,-92],[-184,-80],[-184,-72],[-192,-64],[-192,-52],[-200,-44],[-196,-40],[-204,-36],[-200,-32],[-204,-32],[-208,-24],[-220,-24],[-232,-16],[-220,0],[-208,0],[-224,20],[-220,20],[-224,24],[-212,36]]}],
  blocks:[{x:31,z:27}],
  places:[
-  {id:'village',name:'白い村',x:-60,z:-185,type:'village',style:'adobe',noModel:1,n:11,landmarks:[{type:'church',dx:22,dz:4}]},
+  {id:'village',name:'白い村',x:-60,z:-185,type:'village',style:'white',n:11,landmarks:[{type:'church',dx:22,dz:4,model:'bld/common/whitechapel'}]},
   {id:'mill',name:'オリーブ油の工場',x:-110,z:55,type:'factory',n:1,landmarks:[{type:'factory',dx:-20,dz:12},{type:'tanks',dx:18,dz:14,n:2}]},
-  {id:'east',name:'東の農園',x:190,z:-175,type:'farm',style:'adobe',noModel:1,n:3},
-  {id:'north',name:'北の農園',x:-20,z:225,type:'farm',style:'adobe',noModel:1,n:3},
-  {id:'town',name:'谷の町',x:180,z:50,type:'town',style:'adobe',noModel:1,n:10}],
+  {id:'east',name:'東の農園',x:190,z:-175,type:'farm',style:'white',n:3},
+  {id:'north',name:'北の農園',x:-20,z:225,type:'farm',style:'white',n:3},
+  {id:'town',name:'谷の町',x:180,z:50,type:'town',style:'white',n:10}],
  fields:[{crop:'olive',x0:-200,x1:-120,z0:-150,z1:-60,cell:5},{crop:'olive',x0:60,x1:140,z0:-160,z1:-80,cell:5},{crop:'olive',x0:180,x1:240,z0:-120,z1:-40,cell:5},{crop:'olive',x0:-200,x1:-130,z0:120,z1:200,cell:5},{crop:'olive',x0:30,x1:120,z0:90,z1:190,cell:5},{crop:'vine',x0:-60,x1:0,z0:100,z1:150,cell:2.5}],
  items:{olive:{name:'オリーブの実のかご',kg:300,size:[1.1,.8,1.1],color:0x4a5a2a},oil:{name:'オリーブ油の缶の箱',kg:400,size:[1.1,.9,1.1],color:0xc8b048}},
  jobs:[
