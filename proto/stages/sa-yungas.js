@@ -18,8 +18,8 @@ export default {
   {id:'T4',name:'東の林道',kind:'trail',ford:'ford',pts:[[125,-73],[133,-73],[135,-78],[146,-81],[146,-99],[127,-118],[117,-118],[109,-126],[93,-126],[77,-145],[77,-147],[82,-150]]}],
  blocks:[{x:-220,z:-19}],
  places:[
-  {id:'town',name:'高原の町',x:215,z:-140,type:'town',style:'stone',n:11,landmarks:[{type:'church',dx:-14,dz:-18}]},
-  {id:'market',name:'高原の市場',x:-195,z:-210,type:'market',style:'stone',n:5},
+  {id:'town',name:'高原の町',x:215,z:-140,type:'town',style:'stoneperu',n:11,landmarks:[{type:'church',dx:-14,dz:-18}]},
+  {id:'market',name:'高原の市場',x:-195,z:-210,type:'market',style:'stoneperu',n:5},
   {id:'village',name:'斜面の村',x:70,z:115,type:'village',style:'tin',n:8,landmarks:[{type:'church',dx:20,dz:6}]},
   {id:'farm',name:'コーヒー農家',x:-220,z:190,type:'farm',style:'tin',n:3}],
  fields:[{crop:'coffee',x0:-190,x1:-120,z0:150,z1:220,cell:3},{crop:'coffee',x0:110,x1:200,z0:150,z1:210,cell:3},{crop:'potato',x0:-60,x1:60,z0:-230,z1:-180,cell:2.5}],

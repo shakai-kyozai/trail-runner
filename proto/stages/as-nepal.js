@@ -19,10 +19,10 @@ export default {
   {id:'T4',name:'西の山道2',kind:'trail',ford:'ford',pts:[[-150,61],[-142,69],[-142,74],[-121,93],[-115,93],[-110,98],[-105,98],[-102,101],[-97,98],[-83,109],[-78,106],[-78,101],[-62,101],[-49,87],[-41,74],[-41,61]]}],
  blocks:[{x:-139,z:23}],
  places:[
-  {id:'bazaar',name:'谷のバザールの町',x:62,z:-120,type:'town',style:'stone',n:10},
-  {id:'east',name:'東の山の村',x:165,z:-70,type:'village',style:'stone',n:7},
-  {id:'west',name:'西の山の村',x:-158,z:72,type:'village',style:'stone',n:7},
-  {id:'gompa',name:'山の上の寺',x:-110,z:-182,type:'camp',n:2,style:'stone',landmarks:[{type:'stupa',dx:-14,dz:-8}]}],
+  {id:'bazaar',name:'谷のバザールの町',x:62,z:-120,type:'town',style:'stoneasia',n:10},
+  {id:'east',name:'東の山の村',x:165,z:-70,type:'village',style:'stoneasia',n:7,landmarks:[{type:'lodge',dx:-16,dz:10,model:'bld/common/teahouse'}]},
+  {id:'west',name:'西の山の村',x:-158,z:72,type:'village',style:'stoneasia',n:7,landmarks:[{type:'lodge',dx:14,dz:-12,model:'bld/common/teahouse'}]},
+  {id:'gompa',name:'山の上の寺',x:-110,z:-182,type:'camp',n:2,style:'stoneasia',landmarks:[{type:'stupa',dx:-14,dz:-8,model:'bld/common/stupa'}]}],
  fields:[{crop:'rice',x0:110,x1:150,z0:-110,z1:-78,terrace:1.6,cell:2.5},{crop:'rice',x0:180,x1:225,z0:-50,z1:0,terrace:1.6,cell:2.5},{crop:'corn',x0:-210,x1:-170,z0:20,z1:55,terrace:1.8,cell:2.5},{crop:'rice',x0:-135,x1:-95,z0:85,z1:120,terrace:1.6,cell:2.5}],
  items:{rice:{name:'米の袋（パレット）',kg:500,size:[1.1,.7,1.1],color:0xe6dcc0},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a},cement:{name:'セメントの袋',kg:800,size:[1.1,.8,1.1],color:0xb9b6ae}},
  jobs:[
@@ -33,6 +33,6 @@ export default {
   {name:'西の村の学校の工事（2）木材',from:'bazaar',to:'west',item:'logs',n:2,pay:1000,stage:2,text:'柱にする木材を運びます。'},
   {name:'西の村の学校の工事（3）屋根',from:'bazaar',to:'west',item:'pipe',n:2,pay:1000,stage:3,text:'屋根の材料を運びます。これで学校ができあがります。'}],
  project:{at:'west',name:'山の村の学校',dx:20,dz:-14,w:14,d:8,wall:0xd8cfc0,roof:0x6a4a3a},
- traffic:[{road:'A',kind:'npctruck',v:7},{road:'A',kind:'minibus',v:6,s:300}],
+ traffic:[{road:'A',kind:'decotruck',v:7},{road:'A',kind:'minibus',v:6,s:300}],
  radio:[{id:'sunny',text:'晴れて、遠くの雪山までよく見えます。'},{id:'rain',text:'モンスーンの雨で、山道がぬかるんでいます。'},{id:'closed',text:'西の村への道のつり橋は、修理のため、きょうは通れません。',closed:'西の村への道'}],
  start:{x:44,z:240,yaw:Math.PI/2}};

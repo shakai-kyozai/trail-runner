@@ -17,10 +17,10 @@ export default {
   {id:'T4',name:'南の山道',kind:'trail',ford:'ford',pts:[[55,47],[31,63],[34,71],[47,79],[37,87],[39,98],[50,106],[71,98],[85,101],[93,95],[98,101],[101,111],[93,122],[77,119],[74,117],[45,114],[39,119],[42,133],[53,138],[74,130],[87,130],[95,138],[95,146],[90,151],[85,151],[74,157],[69,157],[66,154],[29,154],[26,157],[21,157],[15,151],[-3,151],[-14,165]]}],
  blocks:[{x:81,z:-117}],
  places:[
-  {id:'town',name:'北の谷の町',x:-120,z:-210,type:'town',style:'stone',n:11,landmarks:[{type:'church',dx:-16,dz:-12}]},
-  {id:'market',name:'北の谷の市場',x:140,z:-212,type:'market',style:'stone',n:5},
-  {id:'village',name:'南の谷の村',x:-215,z:125,type:'village',style:'stone',n:8},
-  {id:'pasture',name:'高原の放牧地',x:75,z:-50,type:'camp',style:'stone',n:2}],
+  {id:'town',name:'北の谷の町',x:-120,z:-210,type:'town',style:'stoneperu',n:11,landmarks:[{type:'church',dx:-16,dz:-12}]},
+  {id:'market',name:'北の谷の市場',x:140,z:-212,type:'market',style:'stoneperu',n:5},
+  {id:'village',name:'南の谷の村',x:-215,z:125,type:'village',style:'stoneperu',n:8},
+  {id:'pasture',name:'高原の放牧地',x:75,z:-50,type:'camp',style:'stoneperu',n:2}],
  fields:[{crop:'potato',x0:-160,x1:-80,z0:-160,z1:-110,cell:2.5,terrace:2},{crop:'potato',x0:-200,x1:-120,z0:70,z1:120,cell:2.5,terrace:2},{crop:'corn',x0:-60,x1:10,z0:130,z1:150,cell:2.5},{crop:'corn',x0:150,x1:230,z0:-180,z1:-150,cell:2.5}],
  items:{potato:{name:'じゃがいもの袋',kg:500,size:[1.1,.8,1.1],color:0xb08a5a},wool:{name:'アルパカの毛の束',kg:200,size:[1.2,1,1.2],color:0xe8e0cc},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a}},
  jobs:[

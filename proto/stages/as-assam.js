@@ -28,6 +28,6 @@ export default {
   {name:'つみとった茶葉を工場へ',from:'labor',to:'factory',item:'tealeaf',n:8,pay:800,text:'村でつみとった茶葉を、新しいうちに工場へ運びます。茶葉は軽いけれど、かごが高く積まれていて揺れやすい荷物です。'},
   {name:'東の茶園の茶葉を工場へ',from:'east',to:'factory',item:'tealeaf',n:8,pay:900,text:'東の丘の茶園から運びます。小川は浅瀬でわたります。'},
   {name:'できた茶を駅へ',from:'factory',to:'town',item:'tea',n:8,pay:900,text:'工場でできた茶を、川ぞいの町の駅へ運びます。茶はインド国内や外国へ送られます。'}],
- traffic:[{road:'A',kind:'npctruck',v:8},{road:'A',kind:'lighttruck',v:9,s:300},{road:'A',kind:'threewheel',v:7,s:150}],
+ traffic:[{road:'A',kind:'decotruck',v:8},{road:'A',kind:'lighttruck',v:9,s:300},{road:'A',kind:'threewheel',v:7,s:150}],
  radio:[{id:'sunny',text:'くもりですが、雨は降らない見こみです。'},{id:'rain',text:'雨季の大雨で、丘の道がぬかるんでいます。'},{id:'closed',text:'小川ぞいの道の木の橋は、増水のため通れません。',closed:'小川ぞいの道'}],
  start:{x:-240,z:150,yaw:0}};
