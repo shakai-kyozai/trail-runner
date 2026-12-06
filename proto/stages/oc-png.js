@@ -26,7 +26,7 @@ export default {
  fields:[{crop:'coffee',x0:-200,x1:-150,z0:-90,z1:-40,cell:3},{crop:'coffee',x0:110,x1:170,z0:100,z1:140,cell:3},{crop:'potato',x0:-90,x1:-30,z0:90,z1:130,cell:2.5}],
  items:{coffee:{name:'コーヒー豆の袋（パレット）',kg:540,size:[1.1,.8,1.1],color:0x8a6a48},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a},med:{name:'薬の箱',kg:150,size:[.8,.6,.8],color:0xe8e8e8}},
  jobs:[
-  {name:'北の村のコーヒー豆を高地の町へ',from:'north',to:'town',item:'coffee',n:6,pay:1700,text:'急な山道を下り、谷の急流のつり橋（重さ12tまで）をわたって町へ運びます。'},
+  {name:'北の村のコーヒー豆を高地の町へ',from:'north',to:'town',item:'coffee',n:6,pay:1700,text:'急な山道を下り、谷の急流のつり橋をわたって町へ運びます。'},
   {name:'東の村のコーヒー豆を飛行場へ',from:'east',to:'air',item:'coffee',n:6,pay:1600,text:'東の山の村から、飛行場まで運びます。コーヒーは小さな飛行機で港の町へ運ばれます。'},
   {name:'薬を北の山の村へ',from:'air',to:'north',item:'med',n:6,pay:1500,text:'飛行機で届いた薬を、山の村の診療所へ届けます。'}],
  traffic:[{road:'A',kind:'lighttruck',v:9}],

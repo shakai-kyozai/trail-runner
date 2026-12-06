@@ -19,7 +19,7 @@ export default {
  fields:[{crop:'coffee',x0:150,x1:230,z0:80,z1:130,cell:3},{crop:'coffee',x0:-220,x1:-140,z0:80,z1:120,cell:3},{crop:'wheat',x0:-80,x1:-10,z0:150,z1:200,cell:2.5},{crop:'wheat',x0:30,x1:100,z0:-200,z1:-150,cell:2.5}],
  items:{coffee:{name:'コーヒー豆の袋（パレット）',kg:540,size:[1.1,.8,1.1],color:0x8a6a48},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a}},
  jobs:[
-  {name:'南の村のコーヒー豆を集荷所へ',from:'south',to:'coop',item:'coffee',n:6,pay:1300,text:'深い谷を下りて、鉄の橋をわたり、反対側の高原の集荷所まで運びます。橋は重さ12tまでです。'},
+  {name:'南の村のコーヒー豆を集荷所へ',from:'south',to:'coop',item:'coffee',n:6,pay:1300,text:'深い谷を下りて、鉄の橋をわたり、反対側の高原の集荷所まで運びます。'},
   {name:'西の村のコーヒー豆を集荷所へ',from:'west',to:'coop',item:'coffee',n:6,pay:1300,text:'西の村から、谷をこえて運びます。'},
   {name:'日用品を南の村へ',from:'town',to:'south',item:'supply',n:6,pay:1100,text:'町で仕入れた日用品を、谷の向こうの村へ届けます。'}],
  traffic:[{road:'A',kind:'lighttruck',v:8}],

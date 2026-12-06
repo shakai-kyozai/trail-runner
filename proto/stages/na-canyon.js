@@ -25,7 +25,7 @@ export default {
  items:{ore:{name:'鉱石の袋',kg:800,size:[1.1,.8,1.1],color:0x6a7a6a},water:{name:'水のタンク',kg:500,size:[1.1,1.1,1.1],color:0x6aa0c8},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a}},
  jobs:[
   {name:'鉱石を台地の町へ',from:'mine',to:'town',bulk:1,t:12,bulkName:'銅鉱石',color:0x6a7a6a,pay:1100,text:'銅の鉱山から、台地の町の工場へ鉱石を運びます。'},
-  {name:'日用品を南の台地の村へ',from:'town',to:'south',item:'supply',n:6,pay:1500,text:'峡谷を下りて鉄の橋をわたり、南の台地へ登ります。崖ぞいの道は細く、橋は重さ10tまでです。'},
+  {name:'日用品を南の台地の村へ',from:'town',to:'south',item:'supply',n:6,pay:1500,text:'峡谷を下りて鉄の橋をわたり、南の台地へ登ります。崖ぞいの道は細いので、ゆっくり走ります。'},
   {name:'水を牧場へ',from:'town',to:'ranch',item:'water',n:5,pay:1300,text:'乾いた牧場へ、水を届けます。峡谷ごえの道を通ります。'}],
  traffic:[{road:'A',kind:'pickup',v:12}],
  radio:[{id:'sunny',text:'晴れて乾いた一日です。峡谷の底はとても暑くなります。'},{id:'rain',text:'夏の夕立のあとで、低い所の土の道がぬかるんでいます。'}],

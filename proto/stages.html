@@ -3,21 +3,23 @@
 <title>世界の州を運ぶ ステージの一覧</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
-:root{--ink:#2b2a26;--paper:#f6f1e4;--line:#d8cfb8;--accent:#b4532a}
-html,body{margin:0;background:#e6ebe0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink)}
-header{padding:22px max(16px,env(safe-area-inset-left,0px)) 6px;max-width:1100px;margin:auto}
-h1{font-size:24px;margin:0 0 6px}
-header p{margin:0;font-size:14px;line-height:1.7}
-main{max-width:1100px;margin:auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 40px}
-h2{font-size:18px;margin:26px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-a.card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--ink)}
-a.card:hover{border-color:var(--accent)}
-.card b{font-size:15px}
-.card span{font-size:13px;line-height:1.6;color:#5a5546}
-.meta{display:flex;justify-content:space-between;font-size:12px;color:#7a7360}
-.stars{color:var(--accent);letter-spacing:2px}
-.saved{color:#3a7a3a}
+:root{--ink:#f3f5f8;--sub:rgba(226,232,240,.68);--line:rgba(255,255,255,.14);--acc:#4da3ff}
+/* ステージの一覧の見た目：暗い背景に、光るタイル */
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 20% -10%,#24364f,#0d1117 60%) fixed,#0d1117;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:var(--ink)}
+header{padding:40px max(20px,env(safe-area-inset-left,0px)) 10px;max-width:1160px;margin:auto}
+h1{font-size:clamp(24px,3.4vw,34px);margin:0 0 10px;letter-spacing:.04em}
+header p{margin:0;font-size:14px;line-height:1.8;color:var(--sub);max-width:52em}
+main{max-width:1160px;margin:auto;padding:0 max(20px,env(safe-area-inset-left,0px)) 60px}
+h2{font-size:13px;letter-spacing:.3em;margin:34px 0 12px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:12px}h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+a.card{position:relative;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,rgba(36,44,57,.92),rgba(20,25,33,.95));border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s;outline:none;overflow:hidden}
+a.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc);opacity:.0;transition:opacity .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px) scale(1.02);border-color:rgba(255,255,255,.9);box-shadow:0 0 0 1px #fff,0 14px 40px rgba(0,0,0,.5),0 0 28px rgba(120,180,255,.35)}a.card:hover::before,a.card:focus-visible::before{opacity:1}
+.card b{font-size:16px;line-height:1.4}
+.card span{font-size:13px;line-height:1.65;color:var(--sub)}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
+.stars{color:#ffb547;letter-spacing:1px}
+.saved{color:#5bd69a;font-weight:700}
 </style></head><body>
 <header><h1>世界の州を運ぶ ステージの一覧</h1>
 <p>各州の6つの地域を、トラックで荷物を運びながらめぐります。地域を選ぶと、その地域の地図から始まります。「道のけわしさ」は、坂やつづら折り、川の浅瀬などの多さのめやすです。</p></header>
@@ -67,11 +69,12 @@ const STAGES=[
  ['オセアニア州','oc-fiji','フィジーの島',2,'火山の島のさとうきびとリゾート'],
 ];
 const saved=id=>{try{return !!localStorage.getItem(id==='america'?'trail-runner-america-v2':'trail-runner-stage-'+id)}catch(e){return false}};
+const notes=id=>{try{const d=JSON.parse(localStorage.getItem('trail-runner-stage-'+id)||'null');return d&&d.nt?d.nt.length:0}catch(e){return 0}};/* 地理ノートで見つけたメモの数 */
 const L=document.getElementById('list');
 for(const A of AREAS){const h=document.createElement('h2');h.textContent=A;L.append(h);const g=document.createElement('div');g.className='grid';L.append(g);
  for(const [a,id,name,k,theme,file] of STAGES.filter(s=>s[0]===A)){const c=document.createElement('a');c.className='card';c.href=file||('stage.html#'+id);
   c.innerHTML=`<b></b><span></span><div class="meta"><span class="stars"></span><span class="saved"></span></div>`;
   c.querySelector('b').textContent=name;c.querySelector('span').textContent=theme;
-  c.querySelector('.stars').textContent='道のけわしさ '+'★'.repeat(k)+'☆'.repeat(3-k);c.querySelector('.saved').textContent=saved(id)?'続きあり':'';g.append(c)}}
+  c.querySelector('.stars').textContent='道のけわしさ '+'★'.repeat(k)+'☆'.repeat(3-k);c.querySelector('.saved').textContent=saved(id)?('続きあり'+(notes(id)?`・メモ ${notes(id)}`:'')):'';g.append(c)}}
 </script>
 </body></html>

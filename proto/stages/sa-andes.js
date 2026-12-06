@@ -26,7 +26,7 @@ export default {
  jobs:[
   {name:'じゃがいもを北の谷の市場へ',from:'village',to:'market',item:'potato',n:8,pay:1500,text:'南の谷の段々畑でとれたじゃがいもを、高い峠をこえて市場へ運びます。'},
   {name:'アルパカの毛を北の谷の町へ',from:'pasture',to:'town',item:'wool',n:8,pay:1000,text:'高原の放牧地で刈ったアルパカの毛を、町の工房へ運びます。毛は軽いので、くずれやすい荷物です。'},
-  {name:'日用品を南の谷の村へ',from:'town',to:'village',item:'supply',n:6,pay:1400,text:'峠の道をこえて、南の谷の村へ日用品を届けます。木の橋は重さ10tまでです。'}],
+  {name:'日用品を南の谷の村へ',from:'town',to:'village',item:'supply',n:6,pay:1400,text:'峠の道をこえて、南の谷の村へ日用品を届けます。'}],
  traffic:[{road:'A',kind:'minibus',v:9}],
  radio:[{id:'sunny',text:'晴れて日ざしが強い日です。峠は風が冷たくなります。'},{id:'rain',text:'雨季の雨で、峠の道がぬかるんでいます。'}],
  start:{x:-240,z:-200,yaw:0}};

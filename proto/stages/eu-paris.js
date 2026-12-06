@@ -27,7 +27,7 @@ export default {
  jobs:[
   {name:'東の大農場の小麦を倉庫へ',from:'east',to:'silo',bulk:1,t:12,bulkName:'小麦',color:0xd8c080,pay:1100,text:'収穫した小麦をダンプトラックに積み、穀物倉庫へ運びます。'},
   {name:'西の大農場の小麦を倉庫へ',from:'west',to:'silo',bulk:1,t:12,bulkName:'小麦',color:0xd8c080,pay:1100,text:'西の大農場から運びます。'},
-  {name:'小麦粉の原料を谷の村のパン屋へ',from:'silo',to:'village',item:'wheat',n:6,pay:900,text:'谷へ下る道を通り、石の橋をわたって村へ運びます。橋は重さ14tまでです。'}],
+  {name:'小麦粉の原料を谷の村のパン屋へ',from:'silo',to:'village',item:'wheat',n:6,pay:900,text:'谷へ下る道を通り、石の橋をわたって村へ運びます。'}],
  traffic:[{road:'A',kind:'npctruck',v:11},{road:'A',kind:'pickup',v:12,s:300}],
  radio:[{id:'sunny',text:'夏らしい晴れの日で、小麦の刈り取りが進んでいます。'},{id:'rain',text:'雨で畑の土の道がぬかるんでいます。'},{id:'closed',text:'谷の村への道の石の橋は、工事のため通れません。',closed:'谷の村への道'}],
  start:{x:-240,z:-30,yaw:0}};

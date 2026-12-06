@@ -9,9 +9,9 @@
   html.touch,html.touch body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #tc{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif}
   #tc .b{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;
-    background:rgba(255,253,247,.78);border:2px solid rgba(120,100,70,.35);border-radius:18px;color:#2d3436;font-weight:700;
-    box-shadow:0 3px 10px rgba(0,0,0,.18);touch-action:none;-webkit-tap-highlight-color:transparent;line-height:1.15;text-align:center}
-  #tc .b.on{background:rgba(217,119,43,.88);color:#fff;border-color:rgba(217,119,43,1)}
+    background:rgba(16,20,27,.6);border:1px solid rgba(255,255,255,.24);border-radius:18px;color:#f3f5f8;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none;-webkit-tap-highlight-color:transparent;line-height:1.15;text-align:center}
+  #tc .b.on{background:rgba(243,245,248,.95);color:#0d1117;border-color:#fff}
   #tc .b small{font-size:11px;font-weight:400;opacity:.8}
   #tc .big{width:clamp(64px,17vmin,96px);height:clamp(64px,17vmin,96px);font-size:clamp(20px,5.5vmin,30px)}
   #tc .mid{width:clamp(54px,13vmin,76px);height:clamp(46px,11vmin,62px);font-size:clamp(12px,3.2vmin,15px)}

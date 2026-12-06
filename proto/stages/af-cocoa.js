@@ -32,7 +32,7 @@ export default {
  items:{cocoa:{name:'カカオ豆の袋（パレット）',kg:640,size:[1.1,.8,1.1],color:0x9a6a3e},cement:{name:'セメントの袋',kg:800,size:[1.1,.8,1.1],color:0xb9b6ae},roof:{name:'屋根のトタン板',kg:500,size:[4,.3,1.1],color:0x9aa3ab}},
  jobs:[
   {name:'北の村のカカオ豆を協同組合へ',from:'v1',to:'coop',item:'cocoa',n:6,pay:900,text:'乾かしたカカオ豆の袋を、協同組合の倉庫へ運びます。山道は急で、雨のあとは滑りやすくなります。'},
-  {name:'丘の村のカカオ豆を協同組合へ',from:'v2',to:'coop',item:'cocoa',n:6,pay:800,text:'丘の村から、木の橋をわたって運びます。橋は重さ8tまでです。'},
+  {name:'丘の村のカカオ豆を協同組合へ',from:'v2',to:'coop',item:'cocoa',n:6,pay:800,text:'丘の村から、木の橋をわたって運びます。'},
   {name:'カカオ豆を港へ',from:'coop',to:'port',item:'cocoa',n:8,pay:700,text:'協同組合で集めたカカオ豆を、輸出する港へ運びます。港から船でヨーロッパなどへ運ばれます。'},
   {name:'村の学校の工事（1）セメント',from:'port',to:'v2',item:'cement',n:6,pay:1000,stage:1,text:'港に届いたセメントを、丘の村の学校の工事現場へ運びます。'},
   {name:'村の学校の工事（2）木材',from:'port',to:'v2',item:'logs',n:4,pay:1100,stage:2,text:'柱にする木材を運びます。長い荷物なので、曲がり角で落とさないように走ります。'},

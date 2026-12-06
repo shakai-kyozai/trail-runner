@@ -26,7 +26,7 @@ export default {
  landmarks:[{type:'pivot',x:-60,z:-210,r:45},{type:'pivot',x:60,z:-200,r:45},{type:'pivot',x:-190,z:40,r:45},{type:'pivot',x:210,z:-230,r:30}],
  items:{wheat:{name:'小麦の袋（パレット）',kg:700,size:[1.1,.8,1.1],color:0xd8c080}},
  jobs:[
-  {name:'西の農場の小麦をエレベーターへ',from:'farmw',to:'elev',bulk:1,t:12,bulkName:'小麦',color:0xd8c080,pay:1100,text:'収穫した小麦をダンプトラックで運びます。木の橋は重さ12tまでなので、満載のときは別の道を考えます。'},
+  {name:'西の農場の小麦をエレベーターへ',from:'farmw',to:'elev',bulk:1,t:12,bulkName:'小麦',color:0xd8c080,pay:1100,text:'収穫した小麦をダンプトラックで運びます。'},
   {name:'東の農場のとうもろこしをエレベーターへ',from:'farme',to:'elev',bulk:1,t:12,bulkName:'とうもろこし',color:0xe0b44e,pay:1100,text:'東の農場から、まっすぐな砂利道を北へ走ります。'},
   {name:'小麦の種を西の農場へ',from:'town',to:'farmw',item:'wheat',n:6,pay:900,text:'秋にまく小麦の種を、町から西の農場へ届けます。'}],
  traffic:[{road:'A',kind:'npctruck',v:12},{road:'A',kind:'pickup',v:12,s:300}],

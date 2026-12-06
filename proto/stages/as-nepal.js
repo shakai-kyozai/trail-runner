@@ -2,7 +2,7 @@
 export default {
  id:'as-nepal',area:'アジア州',name:'ネパール・ヒマラヤの谷',mapTitle:'ヒマラヤの山間の谷（架空の地図）',
  intro:['ヒマラヤ山脈の南にあるネパールは、国土の多くが山地です。急な斜面を切り開いた段々畑で、米やとうもろこしを作っています。',
-  '谷底の町と山の上の村は、つづら折りの山道でつながっています。谷を流れる川には、重さ制限のあるつり橋がかかっています。'],
+  '谷底の町と山の上の村は、つづら折りの山道でつながっています。谷を流れる川には、つり橋がかかっています。'],
  arrive:'谷底の道に着きました。M キーで紙の地図を開き、山の上の村への道をたしかめましょう。',
  ground:{grass:'lp_grass_new_zealand'},/* 地面のテクスチャ：段々畑と山の斜面は青い草 */biome:'highland',scale:1.5,elev:1500,contour:5,seed:21,treeMul:1.1,
  terrain:{base:10,amp:8,scale:.008,detail:3,rough:.5,
@@ -27,9 +27,9 @@ export default {
  items:{rice:{name:'米の袋（パレット）',kg:500,size:[1.1,.7,1.1],color:0xe6dcc0},supply:{name:'日用品の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a},cement:{name:'セメントの袋',kg:800,size:[1.1,.8,1.1],color:0xb9b6ae}},
  jobs:[
   {name:'東の村の米を谷の町へ',from:'east',to:'bazaar',item:'rice',n:6,pay:900,text:'段々畑でとれた米を、谷底のバザールへ運びます。下り坂が長いので、ブレーキをかけながら下ります。'},
-  {name:'日用品を西の村へ',from:'bazaar',to:'west',item:'supply',n:6,pay:1000,text:'町で仕入れた日用品を、西の山の村へ届けます。つり橋は重さ10tまでなので、荷物の重さに気をつけます。'},
+  {name:'日用品を西の村へ',from:'bazaar',to:'west',item:'supply',n:6,pay:1000,text:'町で仕入れた日用品を、西の山の村へ届けます。つり橋は幅がせまいので、ゆっくりわたります。'},
   {name:'寺へ食料を届ける',from:'west',to:'gompa',item:'rice',n:4,pay:900,text:'西の村から、さらに山の上の寺へ米を運びます。'},
-  {name:'西の村の学校の工事（1）セメント',from:'bazaar',to:'west',item:'cement',n:2,pay:900,stage:1,text:'学校の土台のセメントを運びます。つり橋の重さ制限があるので、1回に2袋までにしています。'},
+  {name:'西の村の学校の工事（1）セメント',from:'bazaar',to:'west',item:'cement',n:2,pay:900,stage:1,text:'学校の土台のセメントを運びます。山道は急なので、1回に2袋までにしています。'},
   {name:'西の村の学校の工事（2）木材',from:'bazaar',to:'west',item:'logs',n:2,pay:1000,stage:2,text:'柱にする木材を運びます。'},
   {name:'西の村の学校の工事（3）屋根',from:'bazaar',to:'west',item:'pipe',n:2,pay:1000,stage:3,text:'屋根の材料を運びます。これで学校ができあがります。'}],
  project:{at:'west',name:'山の村の学校',dx:20,dz:-14,w:14,d:8,wall:0xd8cfc0,roof:0x6a4a3a},

@@ -30,7 +30,7 @@ export default {
  jobs:[
   {name:'棚田のもみ米を精米所へ',from:'terrace',to:'mill',item:'rice',n:6,pay:900,text:'棚田でとれたもみ米を精米所へ運びます。火山の斜面は急で、カーブが続きます。'},
   {name:'精米した米を町へ',from:'mill',to:'town',item:'rice',n:8,pay:700,text:'精米した米を海ぞいの町へ運びます。'},
-  {name:'東の村のコーヒー豆を船着き場へ',from:'east',to:'port',item:'coffee',n:6,pay:900,text:'火山の東の斜面で育ったコーヒー豆を、船着き場へ運びます。木の橋は重さ12tまでです。'}],
+  {name:'東の村のコーヒー豆を船着き場へ',from:'east',to:'port',item:'coffee',n:6,pay:900,text:'火山の東の斜面で育ったコーヒー豆を、船着き場へ運びます。'}],
  traffic:[{road:'A',kind:'lighttruck',v:9},{road:'A',kind:'minibus',v:8,s:350},{road:'A',kind:'threewheel',v:7,s:150}],
  radio:[{id:'sunny',text:'朝のうちは晴れ、午後はにわか雨（スコール）がありそうです。'},{id:'rain',text:'夜のスコールで、山の道がぬかるんでいます。'}],
  start:{x:-240,z:180,yaw:0}};
