@@ -49,5 +49,8 @@ export default {
   {name:'食料を谷底の村へ',from:'market',to:'village',item:'food',n:5,pay:700,text:'市場町で仕入れた食料を、谷底の村へ届けます。'},
   {name:'切り花を谷の市場町へ',from:'flower',to:'market',item:'flower',n:5,pay:600,text:'市場町へ切り花を届けます。'}],
  traffic:[{road:'A',kind:'npctruck',v:10},{road:'A',kind:'minibus',v:11,s:400},{road:'B',kind:'minibus',v:9,s:300}],
- radio:[{id:'sunny',text:'乾季の晴れの日です。谷底はたいへん暑くなります。'},{id:'rain',text:'雨季の雨で、谷底の土の道がぬかるんでいます。'}],
+ /* 土地の人の頼まれごと（at＝いる地点、to＝届け先の地点） */
+ people:[{at:'flower',who:'花の農園の人',say:'温室で切ったバラの箱を、高原の町へ運んでください。町から空港へ送ります。',item:'切り花の箱',to:'town',thanks:'ありがとうございます。切り花はしおれやすいので、早く運ぶことが大切です。'},
+  {at:'village',who:'谷底の村の人',say:'水を入れるポリタンクを、谷の市場町で買ってきてください。',item:'ポリタンク',to:'market',thanks:'助かりました。乾季は水場が遠くなるので、水を運ぶ道具が欠かせません。'}],
+ radio:[{id:'sunny',text:'乾季の晴れの日です。谷底はたいへん暑くなります。'},{id:'rain',text:'雨季の雨で、谷底の土の道がぬかるんでいます。'},{id:'herd',text:'谷の道を、牛の群れがわたっています。群れが通りすぎるまで、止まって待ちます。',animal:'cow'},{id:'dust',text:'乾季で、谷底の土の道は砂ぼこりが立っています。'}],
  start:{x:365,z:-270,yaw:-2.0}};

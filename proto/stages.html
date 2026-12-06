@@ -20,6 +20,7 @@ a.card:hover,a.card:focus-visible{transform:translateY(-3px) scale(1.02);border-
 .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
 .stars{color:#ffb547;letter-spacing:1px}
 .saved{color:#5bd69a;font-weight:700}
+.st3{color:#ffb547;letter-spacing:2px;font-size:14px}
 </style></head><body>
 <header><h1>世界の州を運ぶ ステージの一覧</h1>
 <p>各州の6つの地域を、トラックで荷物を運びながらめぐります。地域を選ぶと、その地域の地図から始まります。「道のけわしさ」は、坂やつづら折り、川の浅瀬などの多さのめやすです。</p></header>
@@ -69,12 +70,13 @@ const STAGES=[
  ['オセアニア州','oc-fiji','フィジーの島',2,'火山の島のさとうきびとリゾート'],
 ];
 const saved=id=>{try{return !!localStorage.getItem(id==='america'?'trail-runner-america-v2':'trail-runner-stage-'+id)}catch(e){return false}};
+const starsOf=id=>{try{const d=JSON.parse(localStorage.getItem('trail-runner-stage-'+id)||'null');return d&&d.st?d.st.reduce((a,b)=>a+b,0):-1}catch(e){return -1}};/* 星（仕事・見どころ・人助け）の数 */
 const notes=id=>{try{const d=JSON.parse(localStorage.getItem('trail-runner-stage-'+id)||'null');return d&&d.nt?d.nt.length:0}catch(e){return 0}};/* 地理ノートで見つけたメモの数 */
 const L=document.getElementById('list');
 for(const A of AREAS){const h=document.createElement('h2');h.textContent=A;L.append(h);const g=document.createElement('div');g.className='grid';L.append(g);
  for(const [a,id,name,k,theme,file] of STAGES.filter(s=>s[0]===A)){const c=document.createElement('a');c.className='card';c.href=file||('stage.html#'+id);
   c.innerHTML=`<b></b><span></span><div class="meta"><span class="stars"></span><span class="saved"></span></div>`;
   c.querySelector('b').textContent=name;c.querySelector('span').textContent=theme;
-  c.querySelector('.stars').textContent='道のけわしさ '+'★'.repeat(k)+'☆'.repeat(3-k);c.querySelector('.saved').textContent=saved(id)?('続きあり'+(notes(id)?`・メモ ${notes(id)}`:'')):'';g.append(c)}}
+  c.querySelector('.stars').textContent='道のけわしさ '+'★'.repeat(k)+'☆'.repeat(3-k);c.querySelector('.saved').textContent=saved(id)?('続きあり'+(notes(id)?`・メモ ${notes(id)}`:'')):'';{const n=starsOf(id);if(n>=0){const e=document.createElement('span');e.className='st3';e.textContent='★'.repeat(n)+'☆'.repeat(3-n);c.querySelector('.meta').appendChild(e)}}g.append(c)}}
 </script>
 </body></html>

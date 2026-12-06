@@ -33,5 +33,12 @@ export default {
   {name:'干し草をエスタンシアへ',from:'town',to:'estancia',item:'hay',n:4,pay:900,text:'冬に牛のえさにする干し草を運びます。'},
   {name:'石材を平原の町へ',from:'quarry',to:'town',item:'stone',n:6,pay:1200,text:'丘陵の石切り場から、つづら折りを下って石材を運びます。'}],
  traffic:[{road:'A',kind:'npctruck',v:13},{road:'A',kind:'lighttruck',v:13,s:200},{road:'B',kind:'npctruck',v:11}],
- radio:[{id:'sunny',text:'晴れて風のおだやかな日です。'},{id:'rain',text:'雨のあとで、牧場の土の道がぬかるんでいます。'}],
+ /* 地理ノートの見どころ（at＝その近くの地点の id） */
+ sights:[{name:'パンパ',at:'farm',text:'パンパは、ラプラタ川の流域に広がる平らな草原です。肥えた土で、小麦や大豆の栽培と牛の放牧がさかんです。'},
+  {name:'エスタンシア',at:'estancia',text:'大きな牧場を、エスタンシアといいます。ガウチョとよばれる牧童が、馬に乗って牛の世話をしてきました。'},
+  {name:'港の穀物倉庫',at:'port',text:'アルゼンチンの牛肉や穀物は、港から世界各地へ輸出されています。'}],
+ /* 土地の人の頼まれごと（at＝いる地点、to＝届け先の地点） */
+ people:[{at:'estancia',who:'牧場の人',say:'牛の病気を防ぐ薬を、平原の町で受け取ってきてください。',item:'牛の薬',to:'town',thanks:'ありがとうございます。広い牧場では、一度にたくさんの牛の世話をします。'},
+  {at:'farm',who:'大豆農家',say:'とれた大豆を、港の穀物倉庫へ運んでください。',item:'大豆の袋',to:'port',thanks:'助かりました。港から船で、遠くの国へ運ばれます。'}],
+ radio:[{id:'sunny',text:'晴れて風のおだやかな日です。'},{id:'rain',text:'雨のあとで、牧場の土の道がぬかるんでいます。'},{id:'herd',text:'牛の群れが道をわたっています。止まって待ちます。',animal:'cow'}],
  start:{x:-240,z:0,yaw:0}};
