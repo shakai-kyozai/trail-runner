@@ -4,7 +4,7 @@ export default {
  intro:['ヒマラヤ山脈の南にあるネパールは、国土の多くが山地です。急な斜面を切り開いた段々畑で、米やとうもろこしを作っています。',
   '谷底の町と山の上の村は、つづら折りの山道でつながっています。谷を流れる川には、重さ制限のあるつり橋がかかっています。'],
  arrive:'谷底の道に着きました。M キーで紙の地図を開き、山の上の村への道をたしかめましょう。',
- biome:'highland',scale:1.5,elev:1500,contour:5,seed:21,treeMul:1.1,
+ ground:{grass:'lp_grass'},/* 地面のテクスチャ：段々畑と山の斜面は青い草 */biome:'highland',scale:1.5,elev:1500,contour:5,seed:21,treeMul:1.1,
  terrain:{base:10,amp:8,scale:.008,detail:3,rough:.5,
   peaks:[{x:-160,z:-90,h:75,r:130,sharp:1},{x:170,z:30,h:85,r:135,sharp:1},{x:-140,z:180,h:60,r:110,sharp:1},{x:160,z:-190,h:70,r:110,sharp:1}]},
  rivers:[{name:'谷の川',pts:[[0,-250],[20,-160],[-5,-80],[15,0],[-10,80],[10,160],[0,250]],width:11,depth:2,valley:10,valleyW:55}],

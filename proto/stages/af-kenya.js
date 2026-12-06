@@ -4,8 +4,8 @@ export default {
  intro:['アフリカ大陸の東部には、大地が南北に引きさかれてできた大きな谷、大地溝帯（グレート・リフト・バレー）が続いています。谷の両側は高い崖になっています。',
   '崖の上の高原は涼しく、茶の栽培がさかんです。谷底にはサバナが広がり、切り花の農園や野生動物の保護区があります。高原と谷底を結ぶ道は、遠回りの舗装道路か、急な崖を下る近道です。'],
  arrive:'崖の上の高原に着きました。積む所と届け先は遠く、道によって距離も走りやすさもちがいます。M キーで紙の地図を開き、どの道で行くか考えましょう。',
- /* 地面と道にはる写真（proto/tex の中のファイル名）。草・土・岩・砂・泥と、道の種類ごと。書かなければ、写真をはらない */
-  ground:{grass:'skippers_floor',soil:'khyber_floor',rock:'khyber_rock',sand:'khyber_road',mud:'mud',asphalt:'asphalt',gravel:'gravel',dirt:'yungas_road',trail:'yungas_road'},
+ /* 地面のテクスチャ：ふつうの表（気候ごと）から、ここに書いた所だけ置きかえる */
+  ground:{grass:'lp_drygrass_kenya'},
   biome:'savanna',scale:1.5,size:900,treeMul:.55,elev:1600,contour:5,seed:141,
  terrain:{base:8,amp:7,scale:.005,detail:2,rough:.35,slopes:[{x:40,z:0,dx:1,dz:.15,g:.5,max:48}],peaks:[{x:-260,z:250,h:16,r:70,crater:12},{x:200,z:380,h:10,r:60}]},
  rivers:[
