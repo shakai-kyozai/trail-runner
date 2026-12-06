@@ -18,10 +18,10 @@ export default {
   {id:'T4',name:'北の林道2',kind:'trail',ford:'ford',pts:[[-64,-60],[-56,-64],[-52,-60],[-44,-68],[-40,-64],[-28,-64],[-28,-68],[-24,-64],[-16,-76],[0,-60],[8,-60],[12,-56],[44,-56],[56,-48],[72,-48],[76,-52],[84,-52],[100,-68],[112,-68],[116,-64],[128,-80]]}],
  blocks:[{x:-49,z:107}],
  places:[
-  {id:'cut1',name:'西の伐採地',x:-150,z:-205,type:'camp',style:'chalet',n:3,landmarks:[{type:'sawmill',dx:20,dz:-8}]},
-  {id:'cut2',name:'東の伐採地',x:205,z:-215,type:'camp',style:'chalet',n:2},
-  {id:'port',name:'川の港',x:0,z:135,type:'port',n:3,style:'chalet',landmarks:[{type:'crane',dx:0,dz:24}]},
-  {id:'village',name:'森の村',x:-200,z:-55,type:'village',style:'chalet',n:7,landmarks:[{type:'church',dx:16,dz:8}]}],
+  {id:'cut1',name:'西の伐採地',x:-150,z:-205,type:'camp',style:'logsiberia',n:3,landmarks:[{type:'sawmill',dx:20,dz:-8}]},
+  {id:'cut2',name:'東の伐採地',x:205,z:-215,type:'camp',style:'logsiberia',n:2},
+  {id:'port',name:'川の港',x:0,z:135,type:'port',n:3,style:'logsiberia',landmarks:[{type:'crane',dx:0,dz:24}]},
+  {id:'village',name:'森の村',x:-200,z:-55,type:'village',style:'logsiberia',n:7,landmarks:[{type:'church',dx:16,dz:8}]}],
  fields:[{crop:'potato',x0:-235,x1:-185,z0:-20,z1:20,cell:2.5}],
  items:{fuel:{name:'燃料のドラム缶',kg:220,size:[.9,1,.9],color:0x3a6a8a}},
  jobs:[

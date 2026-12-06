@@ -18,10 +18,10 @@ export default {
   {id:'T4',name:'東の林道3',kind:'trail',ford:'ford',pts:[[23,47],[26,45],[21,39],[21,31],[26,26],[26,21],[31,15],[31,10],[37,5],[37,-1],[69,-30],[79,-30],[90,-35],[95,-43],[114,-49]]}],
  blocks:[{x:75,z:36}],
  places:[
-  {id:'east',name:'東の伐採地',x:172,z:-85,type:'camp',style:'chalet',n:2},
-  {id:'west',name:'西の伐採地',x:-172,z:-40,type:'camp',style:'chalet',n:2},
+  {id:'east',name:'東の伐採地',x:172,z:-85,type:'camp',style:'logcanada',n:2},
+  {id:'west',name:'西の伐採地',x:-172,z:-40,type:'camp',style:'logcanada',n:2},
   {id:'mill',name:'製材所',x:170,z:220,type:'factory',n:1,landmarks:[{type:'sawmill',dx:-16,dz:-6},{type:'sawmill',dx:-40,dz:4}]},
-  {id:'town',name:'谷の町',x:-75,z:220,type:'town',style:'chalet',n:10,landmarks:[{type:'church',dx:20,dz:-6}]}],
+  {id:'town',name:'谷の町',x:-75,z:220,type:'town',style:'logcanada',n:10,landmarks:[{type:'church',dx:20,dz:-6}]}],
  fields:[],
  items:{fuel:{name:'燃料のドラム缶',kg:220,size:[.9,1,.9],color:0xb03a2e},lumber:{name:'板材の束',kg:900,size:[4.4,.5,1.1],color:0xd2a46a}},
  jobs:[
