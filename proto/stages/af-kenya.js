@@ -26,7 +26,7 @@ export default {
   {id:'town',name:'高原の町',x:300,z:330,type:'town',style:'tin',n:12,landmarks:[{type:'church',dx:-26,dz:12},{type:'mosque',dx:28,dz:-8}]},
   {id:'market',name:'谷の市場町',x:-176,z:52,type:'market',style:'tin',n:8},
   {id:'flower',name:'谷の花の農園',x:-86,z:-206,type:'farm',style:'tin',n:3},
-  {id:'lodge',name:'保護区のロッジ',x:-372,z:340,type:'camp',style:'hut',n:5},
+  {id:'lodge',name:'保護区のロッジ',x:-372,z:340,type:'camp',style:'lodge',n:4},
   {id:'village',name:'谷底の村',x:-330,z:-345,type:'village',style:'hut',n:9,landmarks:[{type:'well',dx:12,dz:10}]}],
  fields:[{crop:'tea',x0:370,x1:440,z0:-300,z1:-240,cell:2.5},{crop:'tea',x0:380,x1:440,z0:-420,z1:-360,cell:2.5},{crop:'corn',x0:-300,x1:-250,z0:-310,z1:-270,cell:2.5}],
  items:{tea:{name:'茶の袋（パレット）',kg:400,size:[1.1,.8,1.1],color:0x6a8a4a},flower:{name:'切り花の箱',kg:250,size:[1.1,.7,1.1],color:0xd86a8a},water:{name:'水のタンク',kg:500,size:[1.1,1.1,1.1],color:0x6aa0c8},food:{name:'食料の木箱',kg:400,size:[1.1,1,1.1],color:0xa8784a}},
