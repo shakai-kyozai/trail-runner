@@ -365,8 +365,8 @@ function mergeG(list){const pos=[];for(const g of list){const n=g.index?g.toNonI
 // ---- 地面と道の質感（テクスチャ）：絵をその場で作る。Esc のメニューで切りかえ ----
 /* 写真のテクスチャ：ステージのデータに ground:{…} があれば、地面と道に写真の質感をはる（Esc のメニューで切りかえ）。ないステージは、その場で作る絵の質感（ふだんは切） */
 /* 地面のテクスチャ（proto/tex の中のファイル名）。ふつうはこの表を使い、草地は気候（biome）で変える。ステージのデータに ground:{…} があれば、そこに書いた所だけ置きかえる（ground:false なら写真をはらない） */
-const GROUND_DEF={grass:'lp_grass',soil:'lp_dirtroad',rock:'lp_rock',sand:'lp_sand',snow:'lp_snow',mud:'lp_mud',field:'lp_field',asphalt:'lp_asphalt',gravel:'lp_gravel',dirt:'lp_dirtroad',trail:'lp_dirtroad'};
-const GROUND_GRASS={rainforest:'lp_grass_tropical',tropicalisland:'lp_grass_tropical',savanna:'lp_drygrass',highland:'lp_drygrass',desert:'lp_drygrass_arizona',outback:'lp_drygrass_australia',loess:'lp_drygrass',alpine:'lp_grass_europe',mediterranean:'lp_drygrass',temperate:'lp_grass_europe',taiga:'lp_forestfloor',prairie:'lp_grass'};
+const GROUND_DEF={grass:'lp_grass_new_zealand',soil:'lp_dirtroad',rock:'lp_rock',sand:'lp_sand',snow:'lp_snow',mud:'lp_mud',field:'lp_field',asphalt:'lp_asphalt',gravel:'lp_gravel',dirt:'lp_dirtroad',trail:'lp_dirtroad'};
+const GROUND_GRASS={rainforest:'lp_grass_southeast_asia',tropicalisland:'lp_grass_southeast_asia',savanna:'lp_drygrass_kenya',highland:'lp_drygrass_pampa',desert:'lp_drygrass_arizona',outback:'lp_drygrass_australia',loess:'lp_drygrass_pampa',alpine:'lp_grass_europe',mediterranean:'lp_drygrass_pampa',temperate:'lp_grass_europe',taiga:'lp_forestfloor',prairie:'lp_grass_new_zealand'};
 const PHOTO=S.ground===false?null:{...GROUND_DEF,grass:GROUND_GRASS[S.biome]||GROUND_DEF.grass,...(S.ground||{})},TEXKEY=PHOTO?'trail-runner-photo':'trail-runner-tex';
 let TEXON=!!PHOTO;try{const v=localStorage.getItem(TEXKEY);if(v!==null)TEXON=v==='1'}catch(e){}
 const TEXMATS=[];/* [mesh, 色だけの材質, テクスチャの材質] */

@@ -4,7 +4,7 @@ export default {
  intro:['エチオピアは、コーヒーの木がもともと生えていた地域の一つとされ、今もコーヒーの栽培がさかんです。国土の多くが標高の高い高原で、赤道に近くても涼しい気候です。',
   '高原は深い谷で切りさかれていて、村から村へ行くには、谷を下りてまた登らなければなりません。'],
  arrive:'高原の道に着きました。M キーで紙の地図を開き、深い谷をこえる道をたしかめましょう。',
- biome:'highland',scale:1.5,elev:2000,contour:5,seed:151,
+ ground:{grass:'lp_drygrass_ethiopia'},/* 地面のテクスチャ：黒っぽい火山性の土と草むら */biome:'highland',scale:1.5,elev:2000,contour:5,seed:151,
  terrain:{base:40,amp:8,scale:.006,detail:3,rough:.45,canyons:[{pts:[[-250,10],[-150,-10],[-60,30],[40,0],[140,40],[250,20]],depth:50,w:100}],peaks:[{x:-150,z:-170,h:20,r:80},{x:160,z:170,h:22,r:80}]},
  rivers:[{name:'谷の川',pts:[[-250,10],[-150,-10],[-60,30],[40,0],[140,40],[250,20]],width:10,depth:1.4,valley:0,valleyW:20}],
  roads:[

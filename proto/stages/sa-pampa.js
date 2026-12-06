@@ -4,7 +4,7 @@ export default {
  intro:['アルゼンチンのラプラタ川の周りには、パンパとよばれる草原が広がっています。土が肥えていて、小麦や大豆の栽培と、牛の放牧がさかんです。',
   '広い牧場はエスタンシアとよばれます。平らな草原の南には、岩の多い丘陵があり、石切り場があります。'],
  arrive:'パンパの道に着きました。M キーで紙の地図を開き、港の穀物倉庫の場所をたしかめましょう。',
- biome:'prairie',elev:50,contour:2,seed:261,
+ ground:{grass:'lp_drygrass_pampa'},/* 地面のテクスチャ：一面に広がる乾いた牧草 */biome:'prairie',elev:50,contour:2,seed:261,
  terrain:{base:5,amp:3,scale:.005,detail:1,rough:.2,peaks:[{x:-140,z:180,h:38,r:110,sharp:1},{x:60,z:220,h:30,r:90,sharp:1},{x:200,z:170,h:26,r:80}],
   sea:{dir:'e',at:215,wave:4}},
  rivers:[{name:'牧場の小川',pts:[[-250,-60],[-150,-40],[-40,-80],[60,-50],[180,-70]],width:7,depth:1,valley:2,valleyW:16}],
