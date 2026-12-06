@@ -21,7 +21,7 @@ export default {
   {id:'farm',name:'さとうきび農家',x:-75,z:-125,type:'farm',style:'tin',n:3},
   {id:'town',name:'海ぞいの町',x:120,z:140,type:'town',style:'tin',n:11,landmarks:[{type:'church',dx:22,dz:12}]},
   {id:'port',name:'砂糖の積み出し港',x:125,z:230,type:'factory',n:0,landmarks:[{type:'warehouse',dx:12,dz:-6,w:24,d:12},{type:'crane',dx:24,dz:8}]},
-  {id:'banana',name:'山すその果物農家',x:-215,z:30,type:'farm',style:'stilt',n:3}],
+  {id:'banana',name:'山すその果物農家',x:-215,z:30,type:'farm',style:'stiltoc',n:3}],
  rails:[{pts:[[125,-160],[0,-150],[-120,-150],[-160,-140]]}],
  fields:[{crop:'sugarcane',x0:-60,x1:80,z0:-90,z1:-20,cell:2.5},{crop:'sugarcane',x0:-30,x1:80,z0:50,z1:100,cell:2.5},{crop:'sugarcane',x0:-110,x1:30,z0:-230,z1:-160,cell:2.5},{crop:'sugarcane',x0:-30,x1:70,z0:150,z1:230,cell:2.5}],
  items:{sugar:{name:'砂糖の袋（パレット）',kg:800,size:[1.1,.8,1.1],color:0xf0ece2},fruit:{name:'バナナの箱',kg:350,size:[1.1,.8,1.1],color:0xe0c040}},

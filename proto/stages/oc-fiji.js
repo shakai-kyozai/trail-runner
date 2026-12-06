@@ -21,7 +21,7 @@ export default {
   {id:'mill',name:'製糖工場',x:-170,z:165,type:'factory',n:0,landmarks:[{type:'factory',dx:-12,dz:14},{type:'tanks',dx:16,dz:16}]},
   {id:'farm',name:'さとうきび農家',x:-210,z:-35,type:'farm',style:'tin',n:3},
   {id:'port',name:'島の港町',x:20,z:180,type:'town',style:'tin',n:11,landmarks:[{type:'crane',dx:-20,dz:16},{type:'church',dx:22,dz:-10}]},
-  {id:'resort',name:'海ぞいのリゾート',x:220,z:195,type:'village',style:'stilt',n:7},
+  {id:'resort',name:'海ぞいのリゾート',x:220,z:195,type:'village',style:'stiltoc',n:7},
   {id:'mountain',name:'山の村',x:75,z:-90,type:'village',style:'hut',n:7}],
  rails:[{pts:[[-170,160],[-215,100],[-235,0],[-230,-60]]}],
  fields:[{crop:'sugarcane',x0:-250,x1:-200,z0:20,z1:120,cell:2.5},{crop:'sugarcane',x0:-170,x1:-120,z0:-60,z1:80,cell:2.5},{crop:'sugarcane',x0:-250,x1:-190,z0:-110,z1:-50,cell:2.5}],
