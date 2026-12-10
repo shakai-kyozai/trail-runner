@@ -73,7 +73,7 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
       <div><h3>この山の天気と道のようす</h3><ul class="fc">${F.map(f=>`<li ${f.need?`data-need="${f.need}"`:''} class="${f.must&&!c[f.need]?'warn':''}">${f.need&&iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:'<span class="dot"></span>'}<span>${esc(f.t)}</span></li>`).join('')}</ul></div>
       <div><h3>持ち物（体につける物と、リュック・チョッキに入れる物）</h3>
       <p class="small">リュックやチョッキのます目に、物の大きさの分だけ入ります。重いほど、スタミナが早く減ります。持ってこなかった道具は、山の上では使えません。体の「手」「足」などにつけた物は、出発したときから使っています。</p>
-      <p class="small"><b>山の上では、数字キー 1〜8（または画面左下の列をタッチ）で道具や食料を使えます。</b>左上の数字がその物のキーです。体につけた物とチョッキの物はすぐに出せますが、リュックの中の物は出すのに少し時間がかかり、その間は立ち止まります。</p>
+      <p class="small"><b>山の上では、数字キー 1〜8（または画面の下の列をタッチ）で道具や食料を使えます。</b>左上の数字がその物のキーです。体につけた物とチョッキの物はすぐに出せますが、リュックの中の物は出すのに少し時間がかかり、その間は立ち止まります。</p>
       <div id="invp"></div>${msg?`<p class="warnp">${esc(msg)}</p>`:''}
       ${LEVELS[lv-1].huts?`<p class="small">山小屋へ運ぶ物資は、リュックのます目に入れて運びます（${RIV.cargo.max}つまで）。山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。</p>`:''}
       ${F.some(f=>f.must&&!c[f.need])?'<p class="warnp">この山には、ロープがないと登れない所があります。</p>':''}</div></div>`;

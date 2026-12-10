@@ -1261,7 +1261,7 @@ function drawRiverHud(){if(!S||S.dead||!C.rivers)return;let t=null;const x=CH.ba
   else if(S.brg&&S.plat===S.brg.r.p)t='吊り橋：板がぬけた穴は、↑（奥の列）・↓（手前の列）で列を移ってよけます';
   else if(S.mode==='trav')t='ロープ：F（左手）と J（右手）を交互に押して進みます。体が大きくゆれている間は待ちます';
   else{const r=C.rivers.find(r=>r.rising&&x>r.a-260&&x<r.b+40);if(r)t=`増える川：水かさ ＋${Math.round(riseNow(r)/WPX*100)} cm（時間がたつほど深くなります）`}
-  if(!t)return;G.setTransform(KS,0,0,KS,0,0);G.font='bold 18px "BIZ UDPGothic"';const w=G.measureText(t).width+36;uiPanel((LW-w)/2,LH-118,w,40,20);G.fillStyle='#fff';G.textAlign='center';G.fillText(t,LW/2,LH-92);G.textAlign='left'}
+  if(!t)return;G.setTransform(KS,0,0,KS,0,0);G.font='bold 18px "BIZ UDPGothic"';const w=G.measureText(t).width+36;uiPanel((LW-w)/2,LH-182,w,40,20);G.fillStyle='#fff';G.textAlign='center';G.fillText(t,LW/2,LH-156);G.textAlign='left'}
 /* ===== 吹雪：画面（ゴーグル）に雪の粒がついて、まわりから見えにくくなる。E キー（またはボタンをタップ）で、手で雪をどかす =====
    SCR.rate＝1秒につく雪の粒の数（風が強いほど多い）　SCR.show＝見えにくさがこれをこえると「雪をぬぐう」の知らせを出す
    SCR.wipe＝ぬぐうのにかかる秒数　SCR.max＝粒の数の上限 */
@@ -1924,8 +1924,8 @@ function uiBar(x,y,w,h,f,col){G.fillStyle='rgba(10,16,12,.75)';G.beginPath();G.r
   const ww=Math.max(0,(w-4)*Math.min(1,Math.max(0,f)));if(ww>2){G.fillStyle=col;G.beginPath();G.roundRect(x+2,y+2,ww,h-4,3);G.fill();
   // 目もり（10ごと）
   G.strokeStyle='rgba(10,16,12,.35)';G.lineWidth=1;for(let k=1;k<10;k++){const gx=x+2+(w-4)*k/10;if(gx<x+2+ww){G.beginPath();G.moveTo(gx,y+3);G.lineTo(gx,y+h-3);G.stroke()}}}}
-// すぐ使う物の列（数字キー 1〜8）。画面の左下、タッチのボタンより上にかく
-const QB={x:16,y:LH-176,w:56,h:60,gap:4,hit(sx,sy){if(!S||typeof quickWhere!=='function')return null;for(let i=0;i<ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w&&sy>this.y&&sy<this.y+this.h)return ITEMS[i].k}return null}};
+// すぐ使う物の列（数字キー 1〜8）。画面の下のまん中にかく（案内の文はその上）
+const QB={x:LW/2-238,y:LH-70,w:56,h:60,gap:4,hit(sx,sy){if(!S||typeof quickWhere!=='function')return null;for(let i=0;i<ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w&&sy>this.y&&sy<this.y+this.h)return ITEMS[i].k}return null}};
 function drawQuick(){if(typeof quickWhere!=='function'||S.bag)return;const can=S.mode==='walk';
   ITEMS.forEach((d,i)=>{const x=QB.x+i*(QB.w+QB.gap),y=QB.y,wh=quickWhere(d.k),n=d.k==='food'?S.food:0,on=wh==='body'||(d.k==='food'&&S.eat)||(d.k==='oxy'&&S.eq.oxy);
     G.globalAlpha=wh||(d.k==='food')?(can?1:.55):.35;
@@ -1951,7 +1951,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
     G.fillStyle=UI.yel;G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle=UI.txt;G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
     uiBar(x0+14,y0+34,302,18,a/1.25,a>.8?UI.pk:a>.5?UI.or:UI.cy);G.fillStyle=UI.yel;G.fillRect(x0+14+302*.8/1.25,y0+32,2,22)}
   if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
-    const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
+    const h2=44+lines.length*28,y0=LH-144-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
     G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
   let msg='';const sw=Math.abs(WIND.v);
   if(S.mode==='climb'&&sw>.72)msg='強い風です。手をのばさずに、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
@@ -1959,9 +1959,9 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
   else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
   else if(S.dizzy)msg='めまいがしています。5 キーで酸素ボンベを使います。';else if(S.eat)msg='行動食を食べています。';
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
-  if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-60,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-39,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-33)}
+  if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-124,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-103,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-97)}
   // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
-  if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-118;
+  if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-182;
     for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;uiPanel(x,cy-(on?3:0),52,44,8,on?UI.or:UI.navy);
       G.fillStyle=UI.txt;G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
     const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.font='bold 22px "BIZ UDPGothic"';G.lineWidth=5;G.strokeStyle=UI.ink;G.lineJoin='round';G.strokeText(`リズム ×${o.combo}`,LW/2,cy-12);G.fillStyle=UI.or;G.fillText(`リズム ×${o.combo}`,LW/2,cy-12);G.globalAlpha=1}G.textAlign='left'}
@@ -2564,7 +2564,7 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
       <div><h3>この山の天気と道のようす</h3><ul class="fc">${F.map(f=>`<li ${f.need?`data-need="${f.need}"`:''} class="${f.must&&!c[f.need]?'warn':''}">${f.need&&iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:'<span class="dot"></span>'}<span>${esc(f.t)}</span></li>`).join('')}</ul></div>
       <div><h3>持ち物（体につける物と、リュック・チョッキに入れる物）</h3>
       <p class="small">リュックやチョッキのます目に、物の大きさの分だけ入ります。重いほど、スタミナが早く減ります。持ってこなかった道具は、山の上では使えません。体の「手」「足」などにつけた物は、出発したときから使っています。</p>
-      <p class="small"><b>山の上では、数字キー 1〜8（または画面左下の列をタッチ）で道具や食料を使えます。</b>左上の数字がその物のキーです。体につけた物とチョッキの物はすぐに出せますが、リュックの中の物は出すのに少し時間がかかり、その間は立ち止まります。</p>
+      <p class="small"><b>山の上では、数字キー 1〜8（または画面の下の列をタッチ）で道具や食料を使えます。</b>左上の数字がその物のキーです。体につけた物とチョッキの物はすぐに出せますが、リュックの中の物は出すのに少し時間がかかり、その間は立ち止まります。</p>
       <div id="invp"></div>${msg?`<p class="warnp">${esc(msg)}</p>`:''}
       ${LEVELS[lv-1].huts?`<p class="small">山小屋へ運ぶ物資は、リュックのます目に入れて運びます（${RIV.cargo.max}つまで）。山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。</p>`:''}
       ${F.some(f=>f.must&&!c[f.need])?'<p class="warnp">この山には、ロープがないと登れない所があります。</p>':''}</div></div>`;
