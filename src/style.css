@@ -60,7 +60,7 @@ table.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
 /* 出発前の準備 */
 #yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}
 .prep{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.4fr);gap:16px;align-items:start}
-#yg .inv .stash .food{display:flex;align-items:center;gap:6px;font-size:14px;border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff}#yg .inv .stash .food button{min-height:34px;padding:2px 12px;font-size:18px}.inv .stash .food .fn{font-size:20px;min-width:1.5em;text-align:center}.inv .stash em{font-style:normal;color:#2d6a3e;font-weight:bold}.inv .stash small{color:var(--mute)}
+#yg .inv .stash .tile{min-height:104px;padding:6px 4px;border:2px solid #c9c3b4}#yg .inv .stash .tile.on{background:#e5f4ea;border-color:#2d8a4e}#yg .inv .stash .pm button{min-height:0;padding:0}
 @media (max-width:760px){.prep{grid-template-columns:1fr}}
 .prep h3{margin:4px 0 6px}
 .fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}

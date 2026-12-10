@@ -17,7 +17,7 @@
      trav.step＝ロープで1回に手を進める長さ　trav.st＝1回たぐるたびに減るスタミナ　trav.hang＝ぶら下がっている間に1秒で減るスタミナ　trav.wet＝足が水につかっているときに、さらに1秒で減るスタミナ
      trav.sway＝体のゆれがこれより大きいときに手をはなすと、手がすべる　trav.y・trav.sag＝岸でのロープの高さと、まん中のたるみ
      dirt.cold＝ぬれた服で寒い所にいるとき、1秒で減るスタミナ　dirt.dry＝ぬれた服が1秒で乾く量（1でずぶぬれ）
-     cargo.kg・cargo.max＝物資1つの重さ（kg。リュックとは別の背負子に積むので、リュックの重さの上限には入らないが、スタミナの減りは重くなる）と、背負える数　cargo.food＝物資1つを届けると、お礼にもらえる食料の数 */
+     cargo.kg・cargo.max＝物資1つの重さ（kg。リュックのます目に入れて運ぶ。大きさは engine/inv.js の ISZ.cargo）と、持っていける数　cargo.food＝物資1つを届けると、お礼にもらえる食料の数 */
 const RIV={ford:{slow:.55,st:5,stand:2,ask:25,deep:46,ok:45},rise:{per:.06,ford:16,deep:34,rain:5},bridge:{lane:.22},
   trav:{step:15,st:1.3,hang:1.3,wet:5,sway:1.05,y:72,sag:44},dirt:{cold:.2,dry:.012},cargo:{kg:2,max:3,food:1}};
 const WPX=38,WDX=4;   // 38px で1m。水の柱の幅は 4px
@@ -157,10 +157,9 @@ function drawDirt(){if(!S||!CH||!ready()||(S.dead&&S.dead.off&&Object.keys(S.dea
 function rigIm(v,k){const im=RIG[v]&&RIG[v][k];return DIRTK?dirtTex(im,DIRTK.k):im}
 /* ---- 山小屋へ運ぶ物資：転んだり、落ちかけたりすると、1つ落とす ---- */
 const CARGO_DROP=['trip','fallover','blow','gap','edge','crevasse','ford','bridge','trav','snowslip','rainslip','iceslip','dizzy'];
-function cargoMiss(type){dirtMiss(type);if(!S||!(S.cargo>0)||!CARGO_DROP.includes(type))return;S.cargo--;S.cargoLost=(S.cargoLost||0)+1;
-  S.packK=Math.max(1,(S.packK||1)-PACK.k*RIV.cargo.kg/PACK.cap);
+function cargoMiss(type){dirtMiss(type);if(!S||!(S.cargo>0)||!CARGO_DROP.includes(type))return;invCargoOut(1);S.cargoLost=(S.cargoLost||0)+1;
   const b=CH.base.position;S.fx.push({drop:1,box:1,x:b.x-(S.face||1)*6,y:b.y-34,vx:-(S.face||1)*1.6,vy:-3,life:2.2});
-  setTimeout(()=>{if(S)toast(`背負っていた物資を1つ落としました（のこり ${S.cargo} 個）。`,2.4)},900)}
+  setTimeout(()=>{if(S)toast(`リュックの物資を1つ落としました（のこり ${S.cargo} 個）。`,2.4)},900)}
 /* ---- かく ---- */
 // 奥の物：深い川の谷、吊り橋の奥の列とケーブル、ロープ、選ぶ看板
 function drawRiverBack(){if(!C.rivers||!C.rivers.length)return;W();const V=VIEW();
@@ -209,7 +208,8 @@ function drawChooseSign(r){const x=r.a-30,p=PL[r.bank];if(!p||x<X0(p))return;con
 // 吊り橋の上では、奥の列にいるときは少し上に、手前の列では少し下にかく
 function bridgeLaneOff(){const B=S&&S.brg;if(!B||S.plat!==B.r.p||S.mode!=='walk')return 0;return(B.lz-.5)*5.2}
 // 物資（背負子）：背中に箱をかく
-function drawCargo(){if(!S||!(S.cargo>0)||S.dead||!CH)return;W();const t=CH.torso,face=S.mode==='walk'?(S.face||1):1;
+function drawCargo(){return;   // 物資はリュックの中に入れるので、背中にはかかない
+  if(!S||!(S.cargo>0)||S.dead||!CH)return;W();const t=CH.torso,face=S.mode==='walk'?(S.face||1):1;
   for(let i=0;i<S.cargo;i++){const p=tp(t,CH.o0.x-face*15,CH.o0.y-2-i*9);G.save();G.translate(p.x,p.y);G.rotate(t.angle);G.fillStyle=['#b08a52','#a07a44','#c09a62'][i%3];G.strokeStyle='#4a3420';G.lineWidth=1;G.fillRect(-6,-4.5,12,9);G.strokeRect(-6,-4.5,12,9);G.beginPath();G.moveTo(-6,0);G.lineTo(6,0);G.stroke();G.restore()}}
 // 画面の下の知らせ（岸で選ぶとき・吊り橋・ロープ・増える川）
 function drawRiverHud(){if(!S||S.dead||!C.rivers)return;let t=null;const x=CH.base.position.x;

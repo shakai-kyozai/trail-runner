@@ -10,15 +10,20 @@ function practiceSeed(){let best=null,bs=-1;for(let i=0;i<PRACTICE.tries;i++){co
 const PACKKEY='trailPack',PRACKEY='trailPracticed';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* ---- 持ち物（engine/inv.js の、体の装備とリュック・チョッキのます目）。前に選んだ形を、その端末に覚えておく ---- */
-// p＝{v:2, spec（持ち物の形）, cargo（背負子の物資の数）}。前の形（carry・food）は、大きいリュックとチョッキに入れなおす
+// p＝{v:2, spec（持ち物の形）, cargo（リュックに入れた物資の数。spec の中の cargo の数と同じ）}。前の形（carry・food）は、大きいリュックとチョッキに入れなおす
 function packFit(p){const cg=Math.max(0,Math.min(RIV.cargo.max,(p&&p.cargo)|0));
-  if(!p||p.v!==2||!p.spec)invDefault(p&&p.carry||{pole:1},p&&p.food!=null?p.food:2);else invFromSpec(p.spec);return{v:2,spec:invSpec(),cargo:cg}}
+  if(!p||p.v!==2||!p.spec)invDefault(p&&p.carry||{pole:1},p&&p.food!=null?p.food:2);else invFromSpec(p.spec);
+  // 前の形（物資を数だけで持っていた）は、リュックのます目に入れなおす
+  let n=cargoCount();while(n<cg&&autoPut(mkIt('cargo')))n++;
+  return{v:2,spec:invSpec(),cargo:cargoCount()}}
+const cargoCount=()=>allIt().filter(it=>it.k==='cargo').length;
 function packW(p){packFit(p);return Math.round(allIt().reduce((a,it)=>a+itKg(it),0)*10)/10}
 function packCarry(){const c={};for(const it of allIt())if(!isCont(it.k)&&it.k!=='food'&&it.lost==null)c[it.k]=1;return c}
 function packLoad(lv){let p=null;try{p=JSON.parse(lsGet(PACKKEY)||'null')}catch(e){}if(!p)p={carry:{pole:1},food:LEVELS[lv-1].food==null?2:LEVELS[lv-1].food};return packFit(p)}
-// 物資（背負子）：リュックとは別に背負う。重さの分だけスタミナが早く減る
-function packExtra(p,lv){p=packFit(p);const w=packW(p),c=packCarry(),food=allIt().filter(it=>it.k==='food').length,cg=lv&&!LEVELS[lv-1].huts?0:p.cargo,cw=cg*RIV.cargo.kg;
-  return{inv:p.spec,carry:c,food,oxy:c.oxy?100:0,packK:1+PACK.k*(w-contKg()+cw)/PACK.cap,packW:w,cargo:cg,cargoN:cg,delivered:0}}
+// 物資：リュックのます目に入れて運ぶ。山小屋のない山では、持っていかない
+function packExtra(p,lv){p=packFit(p);if(lv&&!LEVELS[lv-1].huts){for(const it of allIt().filter(o=>o.k==='cargo'))takeOut(it);p={v:2,spec:invSpec(),cargo:0}}
+  const w=allIt().reduce((a,it)=>a+itKg(it),0),c=packCarry(),food=allIt().filter(it=>it.k==='food').length,cg=cargoCount();
+  return{inv:p.spec,carry:c,food,oxy:c.oxy?100:0,packK:1+PACK.k*(w-contKg())/PACK.cap,packW:Math.round(w*10)/10,cargo:cg,cargoN:cg,delivered:0}}
 /* ---- その山の天気と道のようす ---- */
 function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),F=[];
   const slab=c.walls.filter(w=>w.rope).length,wall=c.walls.filter(w=>!w.rope).length,ice=c.plats.filter(p=>p.ice).length,crev=c.gaps.filter(g=>g.kind==='crev').length,gap=c.gaps.length-crev;
@@ -44,14 +49,20 @@ function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),F=[];
 const iconSrc=k=>{const n=aname('icon_'+k,0);if(!n)return'';const im=IMG[n];if(im)return im.src;const emb=window.__yamaAssets||{},base=window.__yamaBase;return emb[n]||(base?base+'assets/'+n+'.webp':'')};
 // 準備の画面（el の中に作る）。左：その山の天気と道のようす。右：持ち物（体の装備・リュック・チョッキ）と置き場。onChange(p) で、選んだ物を返す
 function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p=packFit(p);
-  const save=()=>{p={v:2,spec:invSpec(),cargo:p.cargo};lsSet(PACKKEY,JSON.stringify(p));onChange&&onChange(p)};
+  const save=()=>{p={v:2,spec:invSpec(),cargo:cargoCount()};lsSet(PACKKEY,JSON.stringify(p));onChange&&onChange(p)};
   const canAdd=k=>{const it=mkIt(k);if(autoPut(it)){takeOut(it);INV.ver++;return true}return false};
-  const stash=()=>{const has=packCarry(),fc=allIt().filter(it=>it.k==='food').length,ic=k=>iconSrc(k)?`<img src="${iconSrc(k)}" alt="">`:'';
-    return [...['pack_s','pack_l','vest'].map(k=>{const on=allIt().some(it=>it.k===k);return{html:`<button data-sk="${k}" class="${on?'on':''}"><span><b>${esc(CONT[k].name)}</b>（${esc(CONT[k].sub)}・${CONT[k].kg}kg・${CONT[k].w}×${CONT[k].h}ます）${on?'　<em>つけた</em>':''}</span></button>`}}),
-      ...ITEMS.filter(i=>i.k!=='food').map(it=>{const on=!!has[it.k],dis=!on&&!canAdd(it.k);return{html:`<button data-sk="${it.k}" data-gear="${it.k}" class="${on?'on':''}" ${dis?'disabled':''}>${ic(it.k)}<span><b>${it.name}</b>　${it.kg}kg・${ISZ[it.k][0]}×${ISZ[it.k][1]}${on?'　<em>入れた</em>':''}<br><small>${esc(it.desc)}</small></span></button>`}}),
-      {html:`<div class="food">${ic('food')}<span><b>食料</b>（1つ ${ITEMS.find(i=>i.k==='food').kg}kg・1×1）</span><button data-sk="food" data-sd="-1" data-food="-1" ${fc<=0?'disabled':''}>－</button><b class="fn">${fc}</b><button data-sk="food" data-sd="1" data-food="1" ${canAdd('food')?'':'disabled'}>＋</button></div>`}]};
+  const stash=()=>{const has=packCarry(),fc=allIt().filter(it=>it.k==='food').length,cc=cargoCount(),ic=k=>iconSrc(k)?`<img src="${iconSrc(k)}" alt="">`:'';
+    // 置き場：絵つきのタイルを横に並べる（入れ物 → 道具 → 食料）。入れた物には「✓」がつく
+    const cpic=k=>k==='vest'?'<svg viewBox="0 0 48 48" width="44" height="44"><path d="M14 6l6 6h8l6-6 6 6v30H28V20h-8v22H8V12z" fill="#7a8a5a" stroke="#3a3f46" stroke-width="2"/><rect x="11" y="26" width="8" height="8" fill="#5d6b44"/><rect x="29" y="26" width="8" height="8" fill="#5d6b44"/></svg>'
+      :`<svg viewBox="0 0 48 48" width="${k==='pack_l'?46:36}" height="${k==='pack_l'?46:36}"><path d="M16 10c0-8 16-8 16 0" fill="none" stroke="#3a3f46" stroke-width="3"/><rect x="9" y="10" width="30" height="34" rx="8" fill="#b5722e" stroke="#3a3f46" stroke-width="2"/><rect x="14" y="26" width="20" height="13" rx="3" fill="#8e5720"/><rect x="9" y="16" width="30" height="5" fill="#8e5720"/></svg>`;
+    return [...['pack_s','pack_l','vest'].map(k=>{const on=allIt().some(it=>it.k===k);return{html:`<button data-sk="${k}" class="tile${on?' on':''}" title="${esc(CONT[k].sub)}">${on?'<i>✓</i>':''}<span class="pic">${cpic(k)}</span><b>${esc(CONT[k].name)}</b><small>${CONT[k].kg}kg・${CONT[k].w}×${CONT[k].h}ます</small></button>`}}),
+      {html:'<span class="sep"></span>'},
+      ...ITEMS.filter(i=>i.k!=='food').map(it=>{const on=!!has[it.k],dis=!on&&!canAdd(it.k);return{html:`<button data-sk="${it.k}" data-gear="${it.k}" class="tile${on?' on':''}" ${dis?'disabled':''} title="${esc(it.desc)}">${on?'<i>✓</i>':''}<span class="pic">${ic(it.k)}</span><b>${it.name}</b><small>${it.kg}kg・${ISZ[it.k][0]}×${ISZ[it.k][1]}ます</small></button>`}}),
+      {html:`<div class="tile food${fc>0?' on':''}"><span class="pic">${ic('food')}</span><b>食料</b><small>1つ ${ITEMS.find(i=>i.k==='food').kg}kg・1×1ます</small><span class="pm"><button data-sk="food" data-sd="-1" data-food="-1" ${fc<=0?'disabled':''}>－</button><b class="fn">${fc}</b><button data-sk="food" data-sd="1" data-food="1" ${canAdd('food')?'':'disabled'}>＋</button></span></div>`},
+      ...(LEVELS[lv-1].huts?[{html:`<div class="tile food cargo${cc>0?' on':''}" title="山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。"><span class="pic">${CARGOPIC}</span><b>山小屋への物資</b><small>1つ ${RIV.cargo.kg}kg・${ISZ.cargo[0]}×${ISZ.cargo[1]}ます</small><span class="pm"><button data-sk="cargo" data-sd="-1" data-cargo="-1" ${cc<=0?'disabled':''}>－</button><b class="fn">${cc}</b><button data-sk="cargo" data-sd="1" data-cargo="1" ${cc<RIV.cargo.max&&canAdd('cargo')?'':'disabled'}>＋</button></span></div>`}]:[])]};
   const onStash=(k,d)=>{msg='';
-    if(k==='food'){if(d>0){if(!autoPut(mkIt('food')))msg='食料を入れる場所が空いていません。'}else{const f=allIt().filter(it=>it.k==='food').pop();if(f){takeOut(f);INV.ver++}}}
+    if(k==='cargo'){if(d>0){if(cargoCount()>=RIV.cargo.max)msg=`物資は${RIV.cargo.max}つまでです。`;else if(!autoPut(mkIt('cargo')))msg='物資を入れる場所が空いていません。'}else{const f=allIt().filter(it=>it.k==='cargo').pop();if(f){takeOut(f);INV.ver++}}}
+    else if(k==='food'){if(d>0){if(!autoPut(mkIt('food')))msg='食料を入れる場所が空いていません。'}else{const f=allIt().filter(it=>it.k==='food').pop();if(f){takeOut(f);INV.ver++}}}
     else if(isCont(k)){const cur=allIt().find(it=>it.k===k);if(cur){const s=whereIt(cur).slot;INV.g[s]=[];takeOut(cur);INV.ver++;msg=`${CONT[k].name}をはずしました。中に入れていた物は、置き場にもどしました。`}
       else{const r=equipTo(CONT[k].slot,mkIt(k));if(r&&r.left&&r.left.length)msg='新しい入れ物に入りきらなかった物は、置き場にもどしました。'}}
     else{const cur=allIt().find(it=>it.k===k);if(cur){takeOut(cur);INV.ver++}else if(!autoPut(mkIt(k)))msg='入れる場所が空いていません。'}
@@ -63,13 +74,12 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
       <div><h3>持ち物（体につける物と、リュック・チョッキに入れる物）</h3>
       <p class="small">リュックやチョッキのます目に、物の大きさの分だけ入ります。重いほど、スタミナが早く減ります。持ってこなかった道具は、山の上では使えません。体の「手」「足」などにつけた物は、出発したときから使っています。</p>
       <div id="invp"></div>${msg?`<p class="warnp">${esc(msg)}</p>`:''}
-      ${LEVELS[lv-1].huts?`<div class="food cargo"><span><b>山小屋へ運ぶ物資（背負子）</b>（1つ ${RIV.cargo.kg}kg・${RIV.cargo.max}つまで）<br><small>リュックとは別に背負います。山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。重いほどスタミナが早く減り、転んだり落ちかけたりすると1つ落とします。</small></span>
-          <button data-cargo="-1" ${p.cargo<=0?'disabled':''}>－</button><b class="fn">${p.cargo}</b><button data-cargo="1" ${p.cargo>=RIV.cargo.max?'disabled':''}>＋</button></div>`:''}
+      ${LEVELS[lv-1].huts?`<p class="small">山小屋へ運ぶ物資は、リュックのます目に入れて運びます（${RIV.cargo.max}つまで）。山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。</p>`:''}
       ${F.some(f=>f.must&&!c[f.need])?'<p class="warnp">この山には、ロープがないと登れない所があります。</p>':''}</div></div>`;
     pn=invPanel(el.querySelector('#invp'),{mode:'prep',get stash(){return stash()},onStash,onChange:()=>{save();paint()},
       onClickIt:it=>{if(isCont(it.k))return;const w=whereIt(it);if(w.slot){takeOut(it);if(!autoPut(it))msg='しまう場所が空いていないので、置き場にもどしました。'}else{const s=slotFor(it.k);if(s){const r=equipTo(s,it);if(typeof r==='string'&&r)msg=r}}},
       onUnstash:it=>{if(isCont(it.k)){const s=whereIt(it).slot;INV.g[s]=[]}takeOut(it);INV.ver++}});
-    el.querySelectorAll('[data-cargo]').forEach(b=>b.onclick=()=>{p.cargo=Math.max(0,Math.min(RIV.cargo.max,(p.cargo||0)+(+b.dataset.cargo)));save();paint()})};
+};
   paint();save()}
 /* ---- 山のレベル（rules.chooseLevel が true のとき、生徒がえらぶ。はじめは先生が決めた山のレベル） ---- */
 function lvNames(){const L=Array.isArray(R.levels)?R.levels:[];return [1,2,3,4,5].map(n=>{const x=L.find(l=>+l.level===n)||{};
