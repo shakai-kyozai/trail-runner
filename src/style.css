@@ -60,8 +60,8 @@ table.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
 /* 出発前の準備 */
 #yg .card.wide{max-width:min(1100px,96%);max-height:94%;overflow:auto}
 .prep{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.4fr);gap:16px;align-items:start}
-/* 持ち物の画面は、暗い地に細い線だけの、かざりの少ない見た目（engine/inv.js の INVCSS）。ここでは #yg のボタンの決まりを打ち消す */
-#yg .inv .stash .tile{min-height:100px;padding:6px 4px;border:1px solid #55585c;border-radius:0;background:#3a3d42;color:#e4e1d8;box-shadow:none;font-weight:normal;transform:none}#yg .inv .stash .tile:hover:not(:disabled){background:#474b51}#yg .inv .stash .tile.on{background:#46503a;border-color:#9fb37a}#yg .inv .stash .pm button{min-height:0;padding:0;border:1px solid #55585c;border-radius:0;background:#3a3d41;color:#e4e1d8;box-shadow:none}#yg .inv h4{all:unset;display:block;margin:0 0 4px;font-size:13px;font-weight:bold;color:#9a978f;letter-spacing:.08em;border-bottom:1px solid #55585c;padding-bottom:3px}
+/* 持ち物の画面は、暗い地に細い線だけの、かざりの少ない見た目（engine/inv.js の INVCSS）。色は山の見た目に合わせたくすんだ深緑。ここでは #yg のボタンの決まりを打ち消す */
+#yg .inv .stash .tile{min-height:100px;padding:6px 4px;border:1px solid #5d6e61;border-radius:0;background:#3a4a3f;color:#efe8d6;box-shadow:none;font-weight:normal;transform:none}#yg .inv .stash .tile:hover:not(:disabled){background:#46584b}#yg .inv .stash .tile.on{background:#4f5f37;border-color:#b9cf7a}#yg .inv .stash .pm button{min-height:0;padding:0;border:1px solid #5d6e61;border-radius:0;background:#46584b;color:#efe8d6;box-shadow:none}#yg .inv h4{all:unset;display:block;margin:0 0 4px;font-size:13px;font-weight:bold;color:#b8c4ad;letter-spacing:.08em;border-bottom:1px solid #5d6e61;padding-bottom:3px}
 @media (max-width:760px){.prep{grid-template-columns:1fr}}
 .prep h3{margin:4px 0 6px}
 .fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
@@ -85,29 +85,30 @@ table.res td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
 #yg .lvrow button:disabled.on{opacity:1}
 .lvrow small{color:var(--mute)}.lvrow em{display:block;font-style:normal;color:#8a5a00;font-weight:bold;font-size:12px}
 
-/* ===== ポップな見た目（太いふち・はっきりした色・ななめの見出し・押しこめるボタン） =====
-   色：--ink＝ふちの線　--navy＝こい紺　--yel＝黄色（いちばん目立たせる）　--cy＝水色　--pk＝ピンク（注意）　--gr＝緑（できた） */
-#yg{--ink:#0b0e2a;--navy:#141a4a;--yel:#ffd23f;--cy:#2ec4ff;--pk:#ff4f8b;--gr:#35d07f;--accent:#ff8a1f;--ok:#12a35a;--ng:#e0245e;--line:#c9cdf0;--mute:#565c86;--fg:#141a4a}
-.card{background:#fff;border:4px solid var(--ink);border-radius:18px;box-shadow:0 8px 0 var(--ink),0 16px 32px #0008;padding:20px 24px}
-#yg h1,#yg h2{display:table;background:linear-gradient(90deg,#3b2fd6,#8a3cf0);color:#fff;padding:7px 22px 7px 16px;border-radius:10px;transform:skewX(-7deg);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);letter-spacing:.03em;margin-bottom:14px}
-#yg h3{border-left:8px solid var(--yel);padding:2px 0 2px 9px;font-size:17px}
-#yg button{font-weight:bold;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--ink);transition:transform .06s,box-shadow .06s}
-#yg button:hover:not(:disabled){background:#fff3bf}
-#yg button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-#yg button.main{background:var(--yel);color:var(--ink);border-color:var(--ink);font-size:18px;padding:10px 24px}
-#yg button.main:hover:not(:disabled){background:#ffe070}
-.mt .m{border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--line);padding:10px 14px}
-.ch button{border-radius:14px}
-#yg .ch button.ok{background:#c9f7dc;border-color:var(--ok)}#yg .ch button.ng{background:#ffd3e0;border-color:var(--ng)}
-.bar{height:16px;background:var(--ink);border:3px solid var(--ink);border-radius:9px}.bar i{background:linear-gradient(180deg,#ffe070,var(--accent));border-radius:6px}
-.note{border-left:8px solid var(--cy);background:#ecf7ff;border-radius:10px}
-.tag{background:var(--yel);border:2px solid var(--ink);border-radius:7px;font-weight:bold;padding:1px 8px}
-.toast{background:rgba(20,26,74,.94);color:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font-weight:bold;padding:10px 20px}
-.toast .small,.toast small{color:#cfd6ff!important;font-weight:normal}.toast b{color:var(--yel)}
-.pad button{background:rgba(20,26,74,.85)!important;color:#fff!important;border-color:var(--ink)!important}
-#yg table.res td{border:2px solid var(--line)}
-.vsr{border:3px solid var(--ink);border-radius:14px}.vshc{background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink)}
-.fc li{border-bottom:2px solid var(--line)}.fc li.warn{background:#ffe1ea;border-radius:8px}
-#yg .lvrow button.on,#yg .gear button.on{background:var(--yel);border-color:var(--ink)}
-.ic button.on,.ph button.on{outline:4px solid var(--accent);background:#fff3bf}
+/* ===== 山登りの見た目（道しるべの板・地図の紙・ロープの色） =====
+   色：--ink＝こい緑のふち　--navy＝深い緑（道しるべの板）　--yel＝生成り（地図の紙）　--accent＝ロープのだいだい　--ng＝注意の赤　--ok＝できた
+   カードは地図の紙のように、生成りの地にうすい等高線。見出しは緑の板に生成りの二重線。おもなボタンはだいだい色 */
+#yg{--ink:#18231c;--navy:#2a4434;--yel:#f3ead2;--cy:#8cc3df;--pk:#c9452b;--gr:#5f9a3a;--accent:#e8792f;--ok:#3f7d3a;--ng:#b23a28;--line:#d8cdb0;--mute:#6b6553;--fg:#22301f;--panel:#f7f1e1}
+.card{background-color:var(--panel);background-image:repeating-radial-gradient(ellipse at 85% 110%,transparent 0 22px,rgba(122,82,51,.07) 22px 23px);border:2px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px rgba(42,68,52,.35),0 10px 28px #0007;padding:20px 24px}
+#yg h1,#yg h2{display:table;background:var(--navy);color:var(--yel);padding:7px 18px;border-radius:8px;border:2px solid var(--ink);box-shadow:inset 0 0 0 3px var(--navy),inset 0 0 0 4px rgba(243,234,210,.6);letter-spacing:.06em;margin-bottom:14px}
+#yg h3{border-left:6px solid var(--accent);padding:1px 0 1px 9px;font-size:17px;color:var(--navy)}
+#yg button{font-weight:bold;border:2px solid var(--navy);border-radius:8px;background:#fffaf0;color:var(--navy);box-shadow:0 2px 0 rgba(24,35,28,.35)}
+#yg button:hover:not(:disabled){background:#efe4c6}
+#yg button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+#yg button.main{background:var(--accent);color:#fff;border-color:#8a3f12;font-size:18px;padding:10px 24px;letter-spacing:.04em}
+#yg button.main:hover:not(:disabled){background:#f08a43}
+.mt .m{border:2px solid var(--line);border-left:6px solid var(--navy);border-radius:8px;background:#fffaf0;padding:10px 14px}
+.ch button{border-radius:8px}
+#yg .ch button.ok{background:#dcebcf;border-color:var(--ok)}#yg .ch button.ng{background:#f3d6cf;border-color:var(--ng)}
+.bar{height:12px;background:rgba(24,35,28,.2);border:1px solid rgba(24,35,28,.4);border-radius:4px}.bar i{background:var(--accent);border-radius:3px}
+.note{border-left:6px solid var(--navy);background:#efe6cc;border-radius:6px}
+.tag{background:var(--navy);color:var(--yel);border:0;border-radius:4px;font-weight:bold;padding:2px 8px}
+.toast{background:rgba(36,58,44,.95);color:#f6f0de;border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 3px rgba(36,58,44,.95),inset 0 0 0 4px rgba(243,234,210,.5),0 4px 14px #0006;font-weight:bold;padding:12px 20px}
+.toast .small,.toast small{color:#c9d6c4!important;font-weight:normal}.toast b{color:#f6c27a}
+.pad button{background:rgba(36,58,44,.88)!important;color:#f6f0de!important;border-color:var(--ink)!important}
+#yg table.res td{border:1px solid var(--line)}
+.vsr{border:2px solid var(--line);border-left:6px solid var(--navy);border-radius:8px;background:#fffaf0}.vshc{background:var(--panel);border:2px solid var(--ink);border-radius:10px;box-shadow:0 4px 14px #0006}
+.fc li{border-bottom:1px dashed var(--line)}.fc li.warn{background:#f6dcd3;border-radius:6px}
+#yg .lvrow button.on,#yg .gear button.on{background:#f6d9b9;border-color:var(--accent)}
+.ic button.on,.ph button.on{outline:3px solid var(--accent);background:#fbe8d4}
 .warnp{color:var(--ng)}.vsready{color:var(--ok)}

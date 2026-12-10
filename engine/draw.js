@@ -254,21 +254,31 @@ function drawDark(){const left=S.limit-S.t;if(left>60)return;const a=Math.min(.9
   const r1=S.eq.lamp?150:30,r2=S.eq.lamp?420:150;const gr=G.createRadialGradient(sx,sy,r1,sx,sy,r2);gr.addColorStop(0,'rgba(8,10,24,0)');gr.addColorStop(1,`rgba(8,10,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,LW,LH);
   if(S.eq.lamp){G.globalCompositeOperation='lighter';const lx=sx+S.face*20,lg=G.createRadialGradient(lx,sy-6,10,lx+S.face*160,sy+10,260);lg.addColorStop(0,`rgba(255,240,190,${.28*a})`);lg.addColorStop(1,'rgba(255,240,190,0)');G.fillStyle=lg;G.beginPath();G.moveTo(lx,sy-8);G.lineTo(lx+S.face*360,sy-120);G.lineTo(lx+S.face*360,sy+140);G.closePath();G.fill();G.globalCompositeOperation='source-over'}
   if(!S.toldDark){S.toldDark=1;toast('日がくれてきました。ヘッドランプを使うと足もとが見えます。',3)}}
-/* ---- 画面の部品（ポップな見た目：こい紺の地・太いふち・黄色と水色の目立つ色） ----
-   UI.navy＝パネルの地　UI.ink＝ふちの線　UI.yel・UI.cy・UI.pk・UI.gr＝目立たせる色 */
-const UI={navy:'rgba(20,26,74,.9)',ink:'#0b0e2a',yel:'#ffd23f',cy:'#2ec4ff',pk:'#ff4f8b',gr:'#35d07f',or:'#ff8a1f',txt:'#ffffff',sub:'#cfd6ff'};
-function uiPanel(x,y,w,h,r=12,col=UI.navy){G.fillStyle='rgba(11,14,42,.55)';G.beginPath();G.roundRect(x+3,y+5,w,h,r);G.fill();G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=3;G.beginPath();G.roundRect(x,y,w,h,r);G.fill();G.stroke()}
-// ななめの札（左右のふちをかたむけた四角）
-function uiChip(x,y,w,h,col,sk=10){const path=(dx,dy)=>{G.beginPath();G.moveTo(x+sk+dx,y+dy);G.lineTo(x+w+dx,y+dy);G.lineTo(x+w-sk+dx,y+h+dy);G.lineTo(x+dx,y+h+dy);G.closePath()};
-  G.fillStyle=UI.ink;path(3,5);G.fill();G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=3;G.lineJoin='round';path(0,0);G.fill();G.stroke()}
-// 太いゲージ（f＝0〜1）
-function uiBar(x,y,w,h,f,col){G.fillStyle=UI.ink;G.beginPath();G.roundRect(x,y,w,h,h/2);G.fill();const ww=Math.max(0,(w-6)*Math.min(1,Math.max(0,f)));
-  if(ww>2){G.fillStyle=col;G.beginPath();G.roundRect(x+3,y+3,ww,h-6,(h-6)/2);G.fill();G.fillStyle='rgba(255,255,255,.35)';G.beginPath();G.roundRect(x+5,y+4,Math.max(0,ww-4),(h-6)*.35,2);G.fill()}}
+/* ---- 画面の部品（山の道しるべの見た目：深い緑の板に、生成り色のふち線と文字。目立たせる所はロープのだいだい色） ----
+   UI.navy＝板の地（深い緑）　UI.ink＝外のふち　UI.yel＝生成り色（地図の紙の色。札の地・見出しの文字）
+   UI.cy＝空色（道のり・風）　UI.pk＝注意の赤　UI.gr＝スタミナの若葉色　UI.or＝ロープのだいだい色　UI.txt・UI.sub＝板の上の文字 */
+const UI={navy:'rgba(36,58,44,.93)',ink:'#18231c',yel:'#f3ead2',cy:'#8cc3df',pk:'#c9452b',gr:'#9ccf62',or:'#e8792f',txt:'#f6f0de',sub:'#c9d6c4',wood:'#7a5233'};
+// 道しるべの板：外のふちと、内側に細い生成り色の線（国立公園の案内板のような二重のふち）
+function uiPanel(x,y,w,h,r=10,col=UI.navy){G.fillStyle='rgba(10,16,12,.35)';G.beginPath();G.roundRect(x+2,y+3,w,h,r);G.fill();
+  G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.roundRect(x,y,w,h,r);G.fill();G.stroke();
+  G.strokeStyle=col===UI.yel?'rgba(36,58,44,.55)':'rgba(243,234,210,.55)';G.lineWidth=1.2;G.beginPath();G.roundRect(x+4,y+4,w-8,h-8,Math.max(2,r-4));G.stroke()}
+// 矢印形の道しるべ（右がとがった木の札）
+function uiChip(x,y,w,h,col){const tip=Math.min(16,h*.38),path=(dx,dy)=>{G.beginPath();G.moveTo(x+4+dx,y+dy);G.lineTo(x+w-tip+dx,y+dy);G.lineTo(x+w+dx,y+h/2+dy);G.lineTo(x+w-tip+dx,y+h+dy);G.lineTo(x+4+dx,y+h+dy);G.quadraticCurveTo(x+dx,y+h+dy,x+dx,y+h-4+dy);G.lineTo(x+dx,y+4+dy);G.quadraticCurveTo(x+dx,y+dy,x+4+dx,y+dy);G.closePath()};
+  G.fillStyle='rgba(10,16,12,.35)';path(2,3);G.fill();G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=2;G.lineJoin='round';path(0,0);G.fill();G.stroke();
+  // 木目
+  G.strokeStyle=col===UI.yel?'rgba(122,82,51,.18)':'rgba(255,255,255,.12)';G.lineWidth=1;for(let k=1;k<3;k++){G.beginPath();G.moveTo(x+6,y+h*k/3);G.lineTo(x+w-tip-4,y+h*k/3+(k%2?1.5:-1.5));G.stroke()}
+  // くぎ
+  G.fillStyle=col===UI.yel?'#7a5233':'rgba(243,234,210,.7)';G.beginPath();G.arc(x+8,y+h/2,2,0,7);G.fill()}
+// ゲージ（f＝0〜1）。暗いみぞに、色の帯
+function uiBar(x,y,w,h,f,col){G.fillStyle='rgba(10,16,12,.75)';G.beginPath();G.roundRect(x,y,w,h,4);G.fill();G.strokeStyle='rgba(243,234,210,.35)';G.lineWidth=1;G.stroke();
+  const ww=Math.max(0,(w-4)*Math.min(1,Math.max(0,f)));if(ww>2){G.fillStyle=col;G.beginPath();G.roundRect(x+2,y+2,ww,h-4,3);G.fill();
+  // 目もり（10ごと）
+  G.strokeStyle='rgba(10,16,12,.35)';G.lineWidth=1;for(let k=1;k<10;k++){const gx=x+2+(w-4)*k/10;if(gx<x+2+ww){G.beginPath();G.moveTo(gx,y+3);G.lineTo(gx,y+h-3);G.stroke()}}}}
 function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   // のこり時間（黄色の札。1分を切ると赤）と、いまいる場所（水色の札）
   const left=Math.max(0,Math.ceil(S.limit-S.t)),tx=`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;G.font='bold 26px "BIZ UDPGothic"';const tw=G.measureText(tx).width+44;
-  uiChip(16,14,tw,46,left<=60?UI.pk:UI.yel);G.fillStyle=left<=60?'#fff':UI.ink;G.fillText(tx,16+24,47);
-  const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';if(z){G.font='bold 20px "BIZ UDPGothic"';const zw=G.measureText(z).width+40;uiChip(16+tw+4,14,zw,46,UI.cy);G.fillStyle=UI.ink;G.fillText(z,16+tw+4+21,45)}
+  uiChip(16,14,tw,46,left<=60?UI.pk:UI.yel);G.fillStyle=left<=60?'#fff':UI.ink;G.fillText(tx,16+20,47);
+  const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';if(z){G.font='bold 20px "BIZ UDPGothic"';const zw=G.measureText(z).width+40;uiChip(16+tw+6,14,zw,46,'#3f6b4c');G.fillStyle=UI.txt;G.fillText(z,16+tw+6+18,45)}
   // 体のようす
   uiPanel(16,70,470,102);
   G.font='bold 16px "BIZ UDPGothic"';G.fillStyle=UI.txt;const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}　食料 ${S.food}こ`,32,96);
@@ -277,7 +287,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   // レベルと風
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=182;uiPanel(x0,y0,330,62);
     G.fillStyle=UI.yel;G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle=UI.txt;G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
-    uiBar(x0+14,y0+34,302,18,a/1.25,a>.8?UI.pk:a>.5?UI.or:UI.cy);G.fillStyle='#fff';G.fillRect(x0+14+302*.8/1.25,y0+32,3,22)}
+    uiBar(x0+14,y0+34,302,18,a/1.25,a>.8?UI.pk:a>.5?UI.or:UI.cy);G.fillStyle=UI.yel;G.fillRect(x0+14+302*.8/1.25,y0+32,2,22)}
   if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
     const h2=44+lines.length*28,y0=LH-80-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
     G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
@@ -290,11 +300,17 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-60,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-39,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-33)}
   // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
   if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-118;
-    for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;uiPanel(x,cy-(on?3:0),52,44,10,on?UI.yel:UI.navy);
-      G.fillStyle=on?UI.ink:UI.txt;G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
-    const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.font='bold 22px "BIZ UDPGothic"';G.lineWidth=5;G.strokeStyle=UI.ink;G.lineJoin='round';G.strokeText(`リズム ×${o.combo}`,LW/2,cy-12);G.fillStyle=UI.yel;G.fillText(`リズム ×${o.combo}`,LW/2,cy-12);G.globalAlpha=1}G.textAlign='left'}
-  const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle=UI.ink;G.beginPath();G.roundRect(mx-9,top-3,18,bot-top+6,9);G.fill();G.fillStyle='rgba(255,255,255,.25)';G.beginPath();G.roundRect(mx-5,top,10,bot-top,5);G.fill();const my=bot-(bot-top)*f;G.fillStyle=UI.cy;G.beginPath();G.roundRect(mx-5,my,10,bot-my,5);G.fill();
-  G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=3;G.beginPath();G.arc(mx,my,10,0,7);G.fill();G.stroke();uiChip(mx-34,top-36,62,24,UI.yel,6);G.fillStyle=UI.ink;G.font='bold 13px "BIZ UDPGothic"';G.fillText('山頂',mx-16,top-19)}
+    for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;uiPanel(x,cy-(on?3:0),52,44,8,on?UI.or:UI.navy);
+      G.fillStyle=UI.txt;G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
+    const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.font='bold 22px "BIZ UDPGothic"';G.lineWidth=5;G.strokeStyle=UI.ink;G.lineJoin='round';G.strokeText(`リズム ×${o.combo}`,LW/2,cy-12);G.fillStyle=UI.or;G.fillText(`リズム ×${o.combo}`,LW/2,cy-12);G.globalAlpha=1}G.textAlign='left'}
+  const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(10,16,12,.6)';G.beginPath();G.roundRect(mx-5,top,10,bot-top,5);G.fill();const my=bot-(bot-top)*f;G.fillStyle=UI.or;G.beginPath();G.roundRect(mx-3,my,6,bot-my,3);G.fill();
+  // 標高の目もり
+  G.strokeStyle='rgba(243,234,210,.7)';G.lineWidth=1.5;for(let k=0;k<=4;k++){const ty=top+(bot-top)*k/4;G.beginPath();G.moveTo(mx-11,ty);G.lineTo(mx-6,ty);G.stroke()}
+  // 山頂の旗
+  G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx,top);G.lineTo(mx,top-26);G.stroke();G.fillStyle=UI.pk;G.beginPath();G.moveTo(mx,top-26);G.lineTo(mx+16,top-21);G.lineTo(mx,top-16);G.closePath();G.fill();
+  // いまの位置（登山者の印）
+  G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx,my-11);G.lineTo(mx+9,my+6);G.lineTo(mx-9,my+6);G.closePath();G.fill();G.stroke();
+  G.fillStyle=UI.txt;G.font='bold 13px "BIZ UDPGothic"';G.textAlign='center';G.lineWidth=3;G.strokeStyle='rgba(10,16,12,.7)';G.strokeText('山頂',mx,top-32);G.fillText('山頂',mx,top-32);G.textAlign='left'}
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(typeof invOverlay==='function')invOverlay()}   // リュックの画面は engine/inv.js（HTML）
 

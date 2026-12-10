@@ -105,7 +105,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     C.gaps.push({a:x,b:x+len,kind:'crumble',cr:id,snow});const ps=[];
     for(let i=0;i<n;i++){const x0=x+i*pw,p={id:'p'+(pid++),zk:z,zone:snow?'雪の橋':'もろい岩棚',col:snow?'#e9eef4':'#a58c6c',pts:[[x0,y],[x0+pw,y]],dir:1,exposed:false,cr:id,keep:1};C.plats.push(p);C.legs.push({p:p.id,a:x0,b:x0+pw});ps.push(p.id)}
     C.crumbles.push({id,a:x,b:x+len,y,ps,snow,delay:L.delay});
-    C.signs.push({p:last.id,x:x-46,icon:'',t:[snow?'この先 雪の橋':'この先 もろい岩棚','止まらずにわたる']});
+    // 崩れる足場の前には、立て看板を置かない（先生の希望）。はじめての1つ目だけ、近づいたときに知らせの文が出る
     if(!once.crumble){once.crumble=1;hint(last,x-70,snow?'雪の橋です。乗ると少しして雪がくずれます。止まらずに、ひと続きにわたります。':'もろい岩棚です。乗ると少しして岩がくずれます。止まらずに、ひと続きにわたります。')}
     LS.push({p:ps[Math.floor(n/2)],x:x+(Math.floor(n/2)+.5)*pw,at:'crumble'});x+=len}
   // 川：浅い川（ford）は道を川底まで下げて、歩いてわたる。深い川（deep）は谷にして、吊り橋（板の列が2つ）と、わたるためのロープをかける

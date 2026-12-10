@@ -122,9 +122,9 @@ function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.don
   for(const r of C.rivers||[])if(x>r.b+6&&s.plat!==r.p&&(s.riverSeen=s.riverSeen||{})[r.id]){ok(r.kind==='ford'?'ford':'deep')}
   for(const r of C.rivers||[])if(x>r.a&&x<r.b)(s.riverSeen=s.riverSeen||{})[r.id]=1}
 function drawPractice(){const P=S&&S.practice;if(!P)return;g.setTransform(KS,0,0,KS,0,0);const w=420,x0=LW-80-w,y0=14,h=40+PTASK.length*26;
-  g.fillStyle='rgba(20,26,74,.9)';g.strokeStyle='#0b0e2a';g.lineWidth=3;g.beginPath();g.roundRect(x0,y0,w,h,12);g.fill();g.stroke();
-  g.fillStyle='#ffd23f';g.font='bold 16px "BIZ UDPGothic",sans-serif';g.textAlign='left';g.fillText('やること（練習の山）',x0+12,y0+25);
-  PTASK.forEach(([k,t],i)=>{const y=y0+50+i*26,dn=P.done[k];g.fillStyle=dn?'#35d07f':'#ffffff';g.font=(dn?'':'')+'14px "BIZ UDPGothic",sans-serif';
+  g.fillStyle='rgba(36,58,44,.93)';g.strokeStyle='#18231c';g.lineWidth=3;g.beginPath();g.roundRect(x0,y0,w,h,12);g.fill();g.stroke();
+  g.fillStyle='#f3ead2';g.font='bold 16px "BIZ UDPGothic",sans-serif';g.textAlign='left';g.fillText('やること（練習の山）',x0+12,y0+25);
+  PTASK.forEach(([k,t],i)=>{const y=y0+50+i*26,dn=P.done[k];g.fillStyle=dn?'#9ccf62':'#ffffff';g.font=(dn?'':'')+'14px "BIZ UDPGothic",sans-serif';
     g.fillText((dn?'✓ ':'□ ')+t,x0+14,y)})}
 function practiceDone(){const s=S;s.state='done';hidePads();lsSet(PRACKEY,'1');s.practice.done.top=1;const n=PTASK.filter(t=>s.practice.done[t[0]]).length;
   setTimeout(()=>{stopLoop();S=null;ui.innerHTML=`<div class="ov"><div class="card"><h2>練習の山の山頂に着きました</h2>
