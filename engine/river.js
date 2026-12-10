@@ -19,7 +19,7 @@
      dirt.cold＝ぬれた服で寒い所にいるとき、1秒で減るスタミナ　dirt.dry＝ぬれた服が1秒で乾く量（1でずぶぬれ）
      cargo.kg・cargo.max＝物資1つの重さ（kg。リュックのます目に入れて運ぶ。大きさは engine/inv.js の ISZ.cargo）と、持っていける数　cargo.food＝物資1つを届けると、お礼にもらえる食料の数 */
 const RIV={ford:{slow:.55,st:5,stand:2,ask:25,deep:46,ok:45},rise:{per:.06,ford:16,deep:34,rain:5},bridge:{lane:.22},
-  trav:{step:15,st:1.3,hang:1.3,wet:5,sway:1.05,y:72,sag:44},dirt:{cold:.2,dry:.012},cargo:{kg:2,max:3,food:1}};
+  trav:{step:15,st:1.3,hang:1.3,wet:5,sway:1.05,y:72,sag:44},dirt:{cold:.12,dry:.012},cargo:{kg:2,max:3,food:1}};
 const WPX=38,WDX=4;   // 38px で1m。水の柱の幅は 4px
 let RVK={U:0,D:0};
 // 深い川の谷：上は川はばいっぱい、下へいくほどせまくなる（gorgeHW＝その高さでの谷の半分のはば）
@@ -122,7 +122,9 @@ function onMissOk(type){if(!S)return;
 /* ---- 体の汚れ（wet＝水にぬれる、mud＝泥、snow＝雪）。a＝濃さ（0〜1）、h＝足もとからの高さ（px） ---- */
 let DRT={wet:{a:0,h:0},mud:{a:0,h:0},snow:{a:0,h:0}};
 function dirtReset(){DRT={wet:{a:0,h:0},mud:{a:0,h:0},snow:{a:0,h:0}}}
-function dirtAdd(k,da,h){const o=DRT[k];if(!o||!(da>0))return;o.a=Math.min(1,o.a+da);o.h=Math.max(o.h,Math.min(80,h))}
+// DIRT_TOP＝どろや水の汚れがつく高さの上限（足もとから。胸より下）。雪だけは顔までつくが、E で画面をぬぐうと顔の雪もとれる
+const DIRT_TOP=34;
+function dirtAdd(k,da,h){const o=DRT[k];if(!o||!(da>0))return;o.a=Math.min(1,o.a+da);o.h=Math.max(o.h,Math.min(k==='snow'?80:DIRT_TOP,h))}
 function dirtTick(dt){if(!S||S.dead||!CH)return;const b=CH.base,p=PL[S.plat],gnd=T-S.gnd<.12,mv=gnd&&Math.abs(b.velocity.x)>.3,zk=zoneOfY(b.position.y),snowy=C.snow&&(zk==='snow'||zk==='ridge'),rain=LV.rain>=1;
   if(rain)dirtAdd('wet',dt*.03,S.eq.rain?24:76);
   if(LV.blizzard)dirtAdd('snow',dt*.02,76);
@@ -239,7 +241,7 @@ function scrTick(dt){if(!S||!LV.blizzard||S.dead){if(SNOWS.f.length&&!LV.blizzar
     for(const q of SNOWS.f){const dx=q.x*LW-h.x,dy=q.y*LH-h.y;if(q.push===pass||(Math.abs(dx)<h.hw&&Math.abs(dy)<70)){q.push=pass;q.y+=vy*1.03;q.x+=(Math.random()-.5)*.002;q.a=Math.max(.35,q.a-dt*.4)}}
     SNOWS.f=SNOWS.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){SNOWS.wipe=null;for(const q of SNOWS.f)q.push=0}}
   if(SNOWS.cov>SCR.show&&!SNOWS.told){SNOWS.told=1;toast('ゴーグルに雪がついて、前が見えにくくなってきました。E キーを押すと（画面の「雪をぬぐう」を押しても）、雪をぬぐえます。',3.8)}}
-function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;SNOWS.wipe={t:0,pass:1};for(const q of SNOWS.f)q.push=0;if(typeof sndPlay==='function')sndPlay('rope',.6,.7)}
+function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;DRT.snow.h=Math.min(DRT.snow.h,DIRT_TOP);SNOWS.wipe={t:0,pass:1};for(const q of SNOWS.f)q.push=0;if(typeof sndPlay==='function')sndPlay('rope',.6,.7)}
 // 手の位置（t＝0〜1）：前半は画面の上の外から下の外へ、後半は下から上へもどる。1回目は画面の左半分、2回目は右半分を払う。hw＝雪を払う横のはば（片側）
 function handAt(t){const pass=t<.5?1:2,u=pass===1?t*2:(t-.5)*2,e=u<.5?2*u*u:1-2*(1-u)*(1-u),y=pass===1?LH*(-.25+1.5*e):LH*(1.25-1.5*e);
   return{x:LW*(pass===1?.28:.72)+Math.sin(e*Math.PI)*LW*(pass===1?-.02:.02),y,pass,hw:LW*.27,a:pass===1?.08:-.08}}

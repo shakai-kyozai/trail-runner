@@ -231,17 +231,33 @@ function partRot(v,k,piv,a){const im=rigIm(v,k);if(!im)return;G.save();G.transla
 function sleeve(a,b){G.lineCap='round';if(DIRTK){G.strokeStyle=DIRTK.col;G.lineWidth=4.4;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();return}G.strokeStyle='rgba(0,0,0,.25)';G.lineWidth=6;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();G.strokeStyle=RC.arm;G.lineWidth=4.4;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();
   G.fillStyle=RC.arm;G.beginPath();G.arc(b.x,b.y,3.6,0,7);G.fill();G.strokeStyle='rgba(0,0,0,.3)';G.lineWidth=.8;G.stroke()}
 function torsoFrame(){const t=CH.torso;G.translate(t.position.x,t.position.y);G.rotate(t.angle);G.translate(CH.o0.x,CH.o0.y);G.scale(PS,PS);G.translate(-50,-80)}
+// 酸素ボンベを使っている間の顔：ゴーグルと酸素マスク（体の絵の座標。頭の絵は 100×120 の中にある）
+const OXF={eyeY:47,mouthY:62,cx:50};
+function drawOxyFace(){const F=OXF;G.save();
+  // ゴーグルのバンド
+  G.fillStyle='#2b2f36';G.fillRect(F.cx-30,F.eyeY-5,60,10);
+  // ゴーグルのレンズ（2つがつながった形）
+  G.fillStyle='#3a4250';G.beginPath();G.roundRect(F.cx-24,F.eyeY-10,48,20,9);G.fill();
+  const lg=G.createLinearGradient(0,F.eyeY-8,0,F.eyeY+8);lg.addColorStop(0,'#ffb347');lg.addColorStop(1,'#c2571a');G.fillStyle=lg;
+  for(const dx of [-11,11]){G.beginPath();G.ellipse(F.cx+dx,F.eyeY,10,7,0,0,7);G.fill()}
+  G.fillStyle='rgba(255,255,255,.55)';for(const dx of [-14,8]){G.beginPath();G.ellipse(F.cx+dx,F.eyeY-3,3,1.6,-.4,0,7);G.fill()}
+  // 酸素マスク（鼻と口をおおう）と、ボンベへの管
+  G.fillStyle='#e9edf1';G.strokeStyle='#6b7480';G.lineWidth=1.6;G.beginPath();G.moveTo(F.cx-11,F.mouthY-7);G.quadraticCurveTo(F.cx,F.mouthY-12,F.cx+11,F.mouthY-7);G.lineTo(F.cx+9,F.mouthY+7);G.quadraticCurveTo(F.cx,F.mouthY+11,F.cx-9,F.mouthY+7);G.closePath();G.fill();G.stroke();
+  G.fillStyle='#9aa3ad';G.beginPath();G.arc(F.cx,F.mouthY+2,3.2,0,7);G.fill();
+  G.strokeStyle='#4c88c4';G.lineWidth=3;G.lineCap='round';G.beginPath();G.moveTo(F.cx+2,F.mouthY+9);G.quadraticCurveTo(F.cx+16,F.mouthY+24,F.cx+24,F.mouthY+40);G.stroke();
+  G.restore()}
+function drawOxyBack(){const F=OXF;G.fillStyle='#2b2f36';G.fillRect(F.cx-30,F.eyeY-5,60,10);G.fillRect(F.cx-30,F.mouthY-2,60,4)}
 function drawChar(){W();if(!ready()){G.fillStyle='#d9542b';G.fillRect(CH.base.position.x-6,CH.base.position.y-40,12,40);return}
   const back=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='ledge'||S.mode==='trav',dk=DIRTK;
   if(back){const b=CH.base.position;for(const s of [-1,1]){const hip=tp(CH.torso,CH.o0.x+s*4,CH.o0.y+10),f={x:b.x+s*5,y:b.y+4};G.strokeStyle=dk?dk.col:RC.leg;G.lineWidth=6;G.lineCap='round';G.beginPath();G.moveTo(hip.x,hip.y);G.lineTo(f.x,f.y);G.stroke();G.fillStyle=dk?dk.col:RC.boot;G.beginPath();G.roundRect(f.x-5,f.y-2,10,5,2);G.fill()}
-    G.save();torsoFrame();G.drawImage(rigIm('back','body'),0,0,200,208,0,0,100,104);G.drawImage(rigIm('back','head'),0,0,100,120);G.restore();
+    G.save();torsoFrame();G.drawImage(rigIm('back','body'),0,0,200,208,0,0,100,104);G.drawImage(rigIm('back','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyBack();G.restore();
     for(const l of LIMBS)sleeve(shoulder(l),handPt(l))}
   else{if(!dk&&!S.dead&&T-S.gnd<.15){const b=CH.base.position;G.fillStyle='rgba(0,0,0,.22)';G.beginPath();G.ellipse(b.x,b.y+4,11,3,0,0,7);G.fill()}
     const mv=Math.min(1,Math.abs(CH.base.velocity.x)/1.2);const k=Math.sin(S.ph||0)*mv,rest=S.mode==='rest';
     G.save();torsoFrame();const pv=RIG.pivot;if(rest){G.translate(0,10)}partRot('front','legL',pv.legL,rest?-1:k*.5);partRot('front','legR',pv.legR,rest?1:-k*.5);G.restore();
     const off=(S.dead&&S.dead.off)||{},hl=handPt('LH'),hr=handPt('RH');
     const armOf=l=>{if(off[l]){const a=l==='LH'?CH.armL:CH.armR,t1=tp(a,0,-8),t2=tp(a,0,8);sleeve(t1,t2);if(S.dead.blood){G.fillStyle='#8e0d14';G.beginPath();G.arc(t1.x,t1.y,2.4,0,7);G.fill()}}else sleeve(shoulder(l),l==='LH'?hl:hr)};
-    armOf('LH');G.save();torsoFrame();G.drawImage(rigIm('front','body'),0,0,100,120);if(!off.head)G.drawImage(rigIm('front','head'),0,0,100,120);G.restore();
+    armOf('LH');G.save();torsoFrame();G.drawImage(rigIm('front','body'),0,0,100,120);if(!off.head){G.drawImage(rigIm('front','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyFace()}G.restore();
     if(off.head){const hb=off.head;G.save();G.translate(hb.position.x,hb.position.y);G.rotate(hb.angle);G.scale(PS,PS);G.translate(-50,-38);G.drawImage(rigIm('front','head'),0,0,100,120);G.restore();
       if(S.dead.blood){const n=tp(CH.torso,CH.o0.x,CH.o0.y-11);G.fillStyle='#8e0d14';G.beginPath();G.ellipse(n.x,n.y,4,2,CH.torso.angle,0,7);G.fill()}}
     armOf('RH');if(dk)return;
