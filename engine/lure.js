@@ -51,8 +51,8 @@ function drawLure(){if(!C.crumbles&&!C.lost)return;W();
     G.fillStyle='rgba(0,0,0,.22)';G.beginPath();G.ellipse(x,L.y+1,8,1.8,0,0,7);G.fill();
     // 近くにいるときは「F で拾う」、拾っているときは輪をかく
     if(S.pick&&S.pick.L===L){G.strokeStyle='rgba(255,255,255,.95)';G.lineWidth=2;G.beginPath();G.arc(x,y-30,6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,S.pick.t/LOSTT.pick));G.stroke()}
-    else if(S.lostNear===L){G.font='bold 9px "BIZ UDPGothic"';const t='F で拾う',w=G.measureText(t).width+10;G.fillStyle='rgba(20,26,34,.85)';G.beginPath();G.roundRect(x-w/2,y-44,w,14,4);G.fill();G.fillStyle='#ffd25a';G.textAlign='center';G.fillText(t,x,y-34);G.textAlign='left'}
-    const im=aimg('lost_'+L.k,0);if(im){const h=14,w=h*im.width/im.height;G.drawImage(im,x-w/2,L.y+1-h,w,h);continue}
+    else if(S.lostNear===L){G.font='bold 9px "BIZ UDPGothic"';const t='F で拾う',w=G.measureText(t).width+10;G.fillStyle='rgba(20,26,34,.85)';G.beginPath();G.roundRect(x-w/2,y-80,w,14,4);G.fill();G.fillStyle='#ffd25a';G.textAlign='center';G.fillText(t,x,y-70);G.textAlign='left'}
+    const im=aimg('lost_'+L.k,0);if(im){const h=18,w=h*im.width/im.height;G.drawImage(im,x-w/2,L.y+1-h,w,h);continue}
     drawLostItem(L.k,x,y)}}
 // 落とし物の絵（画像がないときのかんたんな絵。長さは 15 ほど）
 function drawLostItem(k,x,y){G.save();G.translate(x,y);G.lineWidth=1;G.strokeStyle='#2b2620';

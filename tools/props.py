@@ -62,7 +62,7 @@ for f in fs:
         w=np.minimum(r[:,None],r[None,:])[...,None]
         Image.fromarray((A*w+B*(1-w)).clip(0,255).astype(np.uint8)).save(os.path.join(dst,nm+'.webp'),quality=78)
     else:
-        im=white_cut(im,name in ('prop_pine','prop_haimatsu','prop_log','prop_flora')) if mode=='white' else blue_cut(im) if mode=='blue' else black_cut(im)
+        im=white_cut(im,name in ('prop_pine','prop_haimatsu','prop_log','prop_flora','lost_binoc')) if mode=='white' else blue_cut(im) if mode=='blue' else black_cut(im)
         im=trim(im)
         im.thumbnail(size if isinstance(size,tuple) else (size,size),Image.LANCZOS)
         im.save(os.path.join(dst,nm+'.webp'),quality=82)
