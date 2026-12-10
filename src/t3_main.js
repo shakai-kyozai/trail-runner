@@ -13,6 +13,9 @@ Object.assign(TUNE.ev,{
   edge:{name:'踏みはずし',pre:.5,death:'drop',lead:'道のはしから足をふみはずし、縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると手がはなれます。'},
   trip:{name:'つまずき',pre:.35,death:'slide',lead:'つかれて足がもつれ、転びました！',ok:'手をついて起き上がりました。食料でスタミナをもどします。',head:'正しく答えると、起き上がれます。まちがえると斜面を転げ落ちます。'},
   dizzy:{name:'高山病のめまい',pre:.35,death:'slide',lead:'目の前がぐるぐる回り、ひざをつきました！',ok:'深く息をして、めまいがおさまるのを待ちました。酸素ボンベを使います。',head:'正しく答えると、持ちなおせます。まちがえると斜面を転げ落ちます。'},
+  ford:{name:'川の流れ',pre:.5,death:'drop',lead:'川の流れに足をとられそうです！',ok:'足をふんばって、流れにたえました。',head:'正しく答えると、ふんばれます。まちがえると流されます。'},
+  bridge:{name:'吊り橋の穴',pre:.5,death:'drop',lead:'吊り橋の板がぬけて、板のはしにぶら下がりました！',ok:'板のはしからはい上がって、吊り橋にもどりました。',head:'正しく答えると、はい上がれます。まちがえると川へ落ちます。'},
+  trav:{name:'ロープの渡河',pre:.45,death:'drop',lead:'ロープから手がすべりました！',ok:'ロープをつかみ直しました。',head:'正しく答えると、ロープをつかみ直せます。まちがえると川へ落ちます。'},
   fallover:{name:'転倒',pre:.5,death:'slide',lead:'バランスをくずして、たおれました！',ok:'すぐに起き上がりました。',head:'正しく答えると、起き上がれます。'}});
 TUNE.ev.blow.ok='姿勢を低くして、風にたえました。';TUNE.ev.lightning.ok='姿勢を低くして、雷をやりすごしました。';TUNE.ev.slip.ok='ピッケルを雪に突きさして止まりました。';
 TUNE.ev.gap=Object.assign({},TUNE.ev.gap,{lead:'穴に落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると穴の底へ落ちます。'});
@@ -25,10 +28,16 @@ function drawIdle(){drawBackdrop()}
 function drawBackdrop(){g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#7fb0d6');gr.addColorStop(1,'#d9e8f0');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
   g.fillStyle='#b5c9d6';g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=40)g.lineTo(x,330-90*Math.sin(x/170)-40*Math.sin(x/53));g.lineTo(VW,VH);g.fill()}
 // 写真の背景（あれば使う）。登るほど、遠くの山なみが下に沈んで見える
+const BGW={npterr:1,nphigh:0,npgorge:0};
 function drawBg(){loadBg();g.setTransform(1,0,0,1,0,0);
   if(BG.imgs.sky&&BG.imgs.far&&BG.imgs.mid){g.drawImage(BG.imgs.sky,0,0,VW,VH);const alt=Math.max(0,-(cam.y+200));
-    ['far','mid','near'].forEach((n,i)=>{const c=BG.imgs[n];if(!c)return;const L=BGL[n],info=(BGINFO[n]||{sky:150});
-      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.26][i]*KS,ox=-(((cam.x*KS*L.pf*2)%c.width)+c.width)%c.width;for(let x=ox;x<VW;x+=c.width)g.drawImage(c,x,y)});return}
+    // いる場所に合わせて、中くらいの山と近い山の間に、地域の絵を重ねる（ゆっくり切りかえる）
+    const zk=CH&&S&&!S.dead?zoneOfY(CH.base.position.y):null,px=CH?CH.base.position.x:0,nearDeep=(C.rivers||[]).some(r=>r.kind==='deep'&&px>r.a-420&&px<r.b+300);
+    const want={npterr:zk==='forest'&&!nearDeep?1:0,nphigh:(zk==='rock'||zk==='scree')&&!nearDeep?1:0,npgorge:nearDeep?1:0};
+    for(const k in want)BGW[k]+=(want[k]-BGW[k])*.03;
+    const lay=(n,i,a)=>{const c=BG.imgs[n];if(!c||a<.01)return;const L=BGL[n],info=(BGINFO[n]||{sky:150});
+      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.22,.26][i]*KS,ox=-(((cam.x*KS*L.pf*2)%c.width)+c.width)%c.width;g.globalAlpha=a;for(let x=ox;x<VW;x+=c.width)g.drawImage(c,x,y);g.globalAlpha=1};
+    lay(BG.imgs.npfar?'npfar':'far',0,1);lay('mid',1,1);for(const k of ['npterr','nphigh','npgorge'])lay(k,2,BGW[k]);lay('near',3,1);return}
   g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
 /* ---- 道のり（標識の位置は、ふもとから山頂までを 0〜10000 で記録する） ---- */
 function posAt(rx){rx=Math.max(0,Math.min(ROUTE_LEN-1,rx));const L=C.legs;for(let i=0;i<L.length;i++){const l=L[i];if(rx<=l.s+l.len){
@@ -65,7 +74,7 @@ async function startClimb(mtn,seed,pack){
   // closed は「遊べない時間」と「問題を先生が確かめているところ」の両方で返る。文をそのまま出し、もどるときは gameInit から読みなおす（登れる山と遊べるかを新しくする）
   if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
   if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
-  beginClimb(mtn,qs,marks,seed||null,pack?packExtra(pack):null)}
+  beginClimb(mtn,qs,marks,seed||null,pack?packExtra(pack,Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)))):null)}
 // 山を作って登りはじめる（一人でも、みんなでも同じ）。seed が同じなら同じ形の山になる
 function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
@@ -76,17 +85,17 @@ function beginClimb(mtn,qs,marks,seed,extra){
   toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}リュック（I）に道具が入っています。</span>`,4);return true}
 /* ---- ミスと問題 ---- */
 // ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
-function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;
+function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;cargoMiss(type);
   if(s.qi<s.qs.length){trigger(type,big?'':msg);return}
   // 問題をすべて使ったあとのミス：問題は出ないが、立て直すのに時間とスタミナを使う
-  if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);return}
-  s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);useSt(HUTC.missSt);
+  if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);onMissOk(type);return}
+  s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);onMissOk(type);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
 function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
-  else if(e.phase==='res'&&e.t>=.6){s.ev=null;s.state='run';s.halt=false;toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
+  else if(e.phase==='res'&&e.t>=.6){if(e.ok)onMissOk(e.type);s.ev=null;s.state='run';s.halt=false;toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;

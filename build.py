@@ -18,7 +18,7 @@ game=head+js.replace("'use strict';","'use strict';",1)+"\n})();\n"
 open('game.js','w').write(game)
 import base64
 alist=json.load(open("assets/list.json"));aemb={n:"data:image/webp;base64,"+base64.b64encode(open("assets/"+n+".webp","rb").read()).decode() for k in alist for n in alist[k]}
-emb={n:"data:image/webp;base64,"+base64.b64encode(open("bg/"+n+".webp","rb").read()).decode() for n in ["sky","far","mid","near","volcano"]}
+emb={n:"data:image/webp;base64,"+base64.b64encode(open("bg/"+n+".webp","rb").read()).decode() for n in ["sky","far","mid","near","volcano","npfar","npterr","nphigh","npgorge"]}
 page="""<title>トレイルランナー 試作</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">

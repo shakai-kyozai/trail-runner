@@ -12,6 +12,12 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
   if(TAP&&(S.mode==='climb'||S.mode==='rope')){if(S.mode==='climb'&&Math.abs(R.wind)>.7)return;window.__tapT=window.__tapT||0;if(t>=window.__tapT){window.__tapT=t+TAP;window.__tapL=window.__tapL==='LH'?'RH':'LH';R.handPress(window.__tapL);window.__taps=(window.__taps||0)+1}return}
   if(S.mode==='climb'){if(Math.abs(R.wind)>.7)return;if(t>=nx){nx=t+.42;const m=R.bestMove();if(m)R.cmd(m.l,m.h)}return}
   if(S.mode==='rope'){if(t>=nx){const sv=Math.abs(S.rp.segs[S.rp.on.LH].velocity.x);if(sv<.6){nx=t+.4;R.ropePull(S.rp.last==='LH'?'RH':'LH')}}return}
+  // 川：深い川の岸では吊り橋かロープを選ぶ（RIV=bridge・rope、なければ交互）。吊り橋では、前の穴をよけて列を移る。ロープではゆれが小さいときにたぐる
+  if(S.mode==='trav'){if(t>=nx&&Math.abs(CH.torso.velocity.x)<.55){nx=t+.38;R.travPress(S.tv.last==='LH'?'RH':'LH')}return}
+  if(S.mode==='walk'&&S.choose){const w=(new URLSearchParams(location.search).get('riv'))||window.__riv||((window.__rc=(window.__rc||0)+1)%2?'bridge':'rope');window.__blog.push(w+'@'+Math.round(t));if(w==='rope')R.startTrav(S.choose);else R.chooseBridge(S.choose);return}
+  if(S.mode==='walk'&&S.brg&&S.plat===S.brg.r.p){const B=S.brg,bx=CH.base.position.x,ln=B.lane,h=B.r.holes.find(o=>o.lane===ln&&o.x1>bx-2&&o.x0-bx<34);if(h){const o2=B.r.holes.find(o=>o.lane!==ln&&o.x1>bx-6&&o.x0-bx<26);if(!o2)B.lane=1-ln}
+    if(Math.abs(B.lz-B.lane)>.3&&B.r.holes.some(o=>o.lane===(B.lz<.5?0:1)&&o.x0-bx<10&&o.x1>bx))return}
+  if(S.mode==='walk'){const rv=(C.rivers||[]).find(r=>r.kind==='ford'&&r.a-CH.base.position.x>0&&r.a-CH.base.position.x<70);if(rv&&S.stam<70&&S.food>0&&!S.eat&&S.t-S.gnd<.12){R.useItem('food');return}}
   if(S.mode!=='walk')return;
   const x=CH.base.position.x,y=CH.base.position.y,p=R.PL[S.plat];const li=C.legs.findIndex(l=>l.p===S.plat);if(li<0&&p&&p.det&&S.mode==='walk'){const q1=p.dir<0;if(q1){if(x<R.X0(p)+16)K.R=1;else K.L=1}else K.R=1;return}const L=C.legs[li],dir=Math.sign(L.b-L.a)||1,nxt=C.legs[li+1];
   const gnd=S.t-S.gnd<.12;
@@ -40,7 +46,8 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
   // 引っかかったら跳ぶ
   if(Math.abs(x-lastX)<.5){if(t-lastT>.8){R.jump();lastT=t}}else{lastX=x;lastT=t}
  }});
-await p.goto('file://'+ROOT+'engine/index.html'+(process.env.NOITEM==='1'?'?noitem=1':process.env.TAP?'?tap='+process.env.TAP:''));await p.waitForFunction(()=>window.TR);await p.evaluate(([lv,sd])=>TR.start(lv,sd),[+(process.env.LV||1),process.env.SEED||'a']);
+// RIV=bridge または rope で、深い川のわたり方を決める（なければ交互）
+await p.goto('file://'+ROOT+'engine/index.html?'+[process.env.NOITEM==='1'?'noitem=1':'',process.env.TAP?'tap='+process.env.TAP:'',process.env.RIV?'riv='+process.env.RIV:''].filter(Boolean).join('&'));await p.waitForFunction(()=>window.TR);await p.evaluate(([lv,sd])=>TR.start(lv,sd),[+(process.env.LV||1),process.env.SEED||'a']);
 console.log(await p.evaluate(()=>TR.C.legs.map(l=>l.p?l.p+'('+Math.round(l.a)+'→'+Math.round(l.b)+(TR.PL[l.p].logs?' log'+TR.PL[l.p].logs.map(Math.round):'')+')':l.w+(TR.WL[l.w].rope?'R':'')).join(' ')+' gaps '+JSON.stringify(TR.C.gaps.map(g=>[Math.round(g.a),Math.round(g.b),g.kind]))));
 if(process.env.TP){const [pl,x]=process.env.TP.split(',');await p.evaluate(([pl,x])=>{TR.setChar(+x,TR.surf(TR.PL[pl],+x));TR.S.plat=pl;TR.S.safe={x:+x,plat:pl}},[pl,x])}
 let res=null,k=0,tr=[];for(;k<(+process.env.MAXK||300)&&!res;k++){await p.waitForTimeout(250);res=await p.evaluate(()=>window.__last||null);
@@ -48,4 +55,4 @@ let res=null,k=0,tr=[];for(;k<(+process.env.MAXK||300)&&!res;k++){await p.waitFo
   if(process.env.SHOT&&k%process.env.SHOT==3)await p.screenshot({path:`q_${k}.png`,clip:{x:0,y:0,width:1280,height:720}});}
 if(process.env.TR)console.log(tr.join(' | '));if(process.env.PAIRS)console.log(await p.evaluate(()=>{const C=TR.CH;const out=[];for(let i=0;i<40;i++){}return TR.E1.pairs.list.filter(pr=>pr.isActive).map(pr=>{const n=b=>b.label+(b.plat?b.plat.id:'')+(b===C.base?'BASE':'')+(b.parent===C.torso?'TORSO':'');return n(pr.bodyA)+'-'+n(pr.bodyB)}).join(' ')+' | bodies '+TR.E1.world.bodies.length+' comps '+TR.E1.world.composites.length+' cons '+TR.E1.world.constraints.length}));
 console.log(await p.evaluate(()=>(window.__mlog||[]).join(' ')+' wait'+window.__wait+' go'+window.__go));console.log('STAT '+JSON.stringify(Object.assign({lv:+(process.env.LV||1),seed:process.env.SEED||'a',noitem:process.env.NOITEM==='1'},await p.evaluate(()=>{const s=window.__st,S=TR.S;return{min:Math.round(s.min),zero:Math.round(s.zero),thin:Math.round(s.thin),thinNo:Math.round(s.thinNo),food:s.food,oxy:S?Math.round(S.oxy):null,mlog:(window.__mlog||[]).map(x=>x.split('@')[0])}}),res||{sum:false,timeout:true})));
-console.log(JSON.stringify(res),await p.evaluate(()=>window.__blog.join(',')),errs.slice(0,3));await b.close()})();
+console.log('RIV',await p.evaluate(()=>JSON.stringify((TR.C.rivers||[]).map(r=>[r.kind,Math.round(r.a),Math.round(r.b),r.rising?'rise':'',r.holes?r.holes.length:''])))+' DRT '+await p.evaluate(()=>JSON.stringify(TR.DRT)));console.log(JSON.stringify(res),await p.evaluate(()=>window.__blog.join(',')),errs.slice(0,3));await b.close()})();

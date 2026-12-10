@@ -2,16 +2,19 @@
    座標は上がマイナス。道（plat）は左から右の順に点を並べる。walls＝岩壁（rope:true は一枚岩）、gaps＝すき間・クレバス
    legs＝ふもとから山頂までの道のりの順番。
    branch＝右の折り返しから、さらに右へ進んで岩壁（ロープ）を登る近道の数（つくれる場所があるときだけ）。
-   wallH＝岩壁の高さ、ropeH＝一枚岩（ロープ）の高さ、fork＝岩壁の手前に巻き道（遠回りだが安全な道）をつける割合。 */
+   wallH＝岩壁の高さ、ropeH＝一枚岩（ロープ）の高さ、fork＝岩壁の手前に巻き道（遠回りだが安全な道）をつける割合。
+   river＝川（樹林帯と岩場に出る。どのレベルにも出す）。w＝出やすさ、max＝1つの山に出る数の上限、deep＝深い川（吊り橋かロープでわたる）になる割合、
+     rise＝雨がふっていない日にも、上流の雨や雪どけで水かさが増える川になる割合（雨の日は、すべての川の水かさが増える） */
 const GEN={
- 1:{H:1100,w:{trail:3,sw:2,wall:1.3,gap:.8,slab:0,ice:0},wallH:[120,160],ropeH:[110,140],fork:.6,trav:[0,30],slope:[6,28],steep:.25,tiers:[2,2],thin:0,snowFrom:2,crev:0,branch:1},
- 2:{H:1200,w:{trail:3,sw:2,wall:1.4,gap:1,slab:.8,ice:0},wallH:[150,200],ropeH:[130,170],fork:.6,trav:[0,50],slope:[8,32],steep:.35,tiers:[2,4],thin:0,snowFrom:.72,crev:0,branch:1},
- 3:{H:1300,w:{trail:2.5,sw:2,wall:1.6,gap:1,slab:1,ice:.9},wallH:[190,250],ropeH:[170,220],fork:.55,trav:[0,70],slope:[10,36],steep:.45,tiers:[2,4],thin:0,snowFrom:.58,crev:1,branch:2},
- 4:{H:1400,w:{trail:2.2,sw:2,wall:1.8,gap:1.1,slab:1,ice:1},wallH:[230,300],ropeH:[210,260],fork:.5,trav:[0,90],slope:[12,40],steep:.5,tiers:[2,4],thin:.74,snowFrom:.52,crev:1,branch:2},
- 5:{H:1500,w:{trail:2,sw:2,wall:2,gap:1.2,slab:1.2,ice:1.2},wallH:[260,340],ropeH:[240,300],fork:.5,trav:[0,90],slope:[14,42],steep:.55,tiers:[2,4],thin:.68,snowFrom:.45,crev:1,branch:2}};
+ 1:{H:1100,w:{trail:3,sw:2,wall:1.3,gap:.8,slab:0,ice:0},wallH:[120,160],ropeH:[110,140],fork:.6,trav:[0,30],slope:[6,28],steep:.25,tiers:[2,2],thin:0,snowFrom:2,crev:0,branch:1,river:{w:1.3,max:2,deep:.35,rise:.2}},
+ 2:{H:1200,w:{trail:3,sw:2,wall:1.4,gap:1,slab:.8,ice:0},wallH:[150,200],ropeH:[130,170],fork:.6,trav:[0,50],slope:[8,32],steep:.35,tiers:[2,4],thin:0,snowFrom:.72,crev:0,branch:1,river:{w:1.3,max:3,deep:.45,rise:.3}},
+ 3:{H:1300,w:{trail:2.5,sw:2,wall:1.6,gap:1,slab:1,ice:.9},wallH:[190,250],ropeH:[170,220],fork:.55,trav:[0,70],slope:[10,36],steep:.45,tiers:[2,4],thin:0,snowFrom:.58,crev:1,branch:2,river:{w:1.2,max:3,deep:.5,rise:.4}},
+ 4:{H:1400,w:{trail:2.2,sw:2,wall:1.8,gap:1.1,slab:1,ice:1},wallH:[230,300],ropeH:[210,260],fork:.5,trav:[0,90],slope:[12,40],steep:.5,tiers:[2,4],thin:.74,snowFrom:.52,crev:1,branch:2,river:{w:1.1,max:3,deep:.55,rise:.5}},
+ 5:{H:1500,w:{trail:2,sw:2,wall:2,gap:1.2,slab:1.2,ice:1.2},wallH:[260,340],ropeH:[240,300],fork:.5,trav:[0,90],slope:[14,42],steep:.55,tiers:[2,4],thin:.68,snowFrom:.45,crev:1,branch:2,river:{w:1,max:3,deep:.6,rise:.6}}};
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function genCourse(lv,seed){
+// opt.rivers＝出す川の種類を順に決める（練習の山で使う。例：['ford','deep']）
+function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
   const G=GEN[lv],r=rng(hashStr(seed));let sn=null;try{sn=new SimplexNoise(String(seed))}catch(e){}
   const N=(a,b)=>sn?sn.noise2D(a,b):Math.sin(a*2.3+b)*.6;
   const C={lv,seed,H:G.H,plats:[],walls:[],gaps:[],signs:[],hints:[],legs:[],bigs:{},thinY:G.thin?-G.H*G.thin:-1e9,snow:G.snowFrom<1};
@@ -75,12 +78,34 @@ function genCourse(lv,seed){
     if(crev&&!once.crev){once.crev=1;hint(last,x-90,'クレバスです。幅が広いので、ダッシュ（Shift）しながらジャンプします。')}
     if(!crev&&!once.gap){once.gap=1;hint(last,x-40,'岩のすき間です。手前でジャンプします。')}
     x+=wd;y+=R(-4,2)}
+  // 川：浅い川（ford）は道を川底まで下げて、歩いてわたる。深い川（deep）は谷にして、吊り橋（板の列が2つ）と、わたるためのロープをかける
+  C.rivers=[];
+  function river(){const z=zoneOf(y),dr=r()<G.river.deep,deep=OR&&OR[C.rivers.length]?OR[C.rivers.length]==='deep':dr,id='r'+C.rivers.length,last=C.plats[C.plats.length-1];
+    const rise=r()<G.river.rise;
+    if(!deep){const D=R(32,40),bank=D*1.7,W=R(150,190),pts=[];   // 岸の坂は 41度より急にしない（歩いて下りて、上がれるように）
+      for(let xx=0;xx<=W+.1;xx+=8){const t=Math.min(1,xx/bank,(W-xx)/bank),e=t*t*(3-2*t);pts.push([x+xx,y+D*e+(t>=1?Math.sin(xx*.09)*2:0)])}
+      const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir:1,exposed:false,river:id,keep:1};C.plats.push(p);C.legs.push({p:p.id,a:x,b:x+W});
+      C.rivers.push({id,kind:'ford',a:x,b:x+W,y,wy:y+R(10,14),D,p:p.id,rise});
+      C.signs.push({p:last.id,x:x-50,icon:'',t:['この先 川','歩いてわたる']});
+      if(!once.ford){once.ford=1;hint(last,x-70,'川です。水の中ではスタミナが急に減ります。食料を食べてスタミナをもどしてから、止まらずにわたります。')}
+      x+=W;return}
+    const W=R(150,190),pts=[];for(let xx=0;xx<=W+.1;xx+=6){const t=xx/W;pts.push([x+xx,y+12*4*t*(1-t)])}
+    const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir:1,exposed:true,river:id,bridge:1,keep:1};C.plats.push(p);C.legs.push({p:p.id,a:x,b:x+W});
+    // 板がぬけた穴：奥（0）と手前（1）の列に、同じ所で両方ぬけないように置く
+    const holes=[];let hx=x+R(26,40),ln=r()<.5?0:1;while(hx<x+W-34){const w=R(16,22);holes.push({lane:ln,x0:hx,x1:hx+w});hx+=w+R(26,44);ln=r()<.7?1-ln:ln}
+    C.rivers.push({id,kind:'deep',a:x,b:x+W,y,wy:y+R(72,88),holes,p:p.id,bank:last.id,rise});
+    if(!once.deep){once.deep=1;hint(last,x-60,'深い川です。歩いてはわたれません。岸で ↑ を押すと吊り橋、↓ を押すとロープでわたります。')}
+    x+=W}
   trail(1,R(480,620),{flat:1});
-  let prev='';
+  let prev='',nRiv=0;const firstRiv=G.H*R(.04,.12);
   while(-y<G.H*.88){const z=zoneOf(y);
     const opts=[['trail',G.w.trail],['sw',z!=='ridge'?G.w.sw:0],['wall',z!=='forest'&&prev!=='wall'?G.w.wall:0],['gap',prev!=='gap'?G.w.gap:0],
-      ['slab',z!=='forest'&&prev!=='slab'?G.w.slab:0],['ice',(z==='snow'||z==='ridge')&&prev!=='ice'?G.w.ice:0]];
+      ['slab',z!=='forest'&&prev!=='slab'?G.w.slab:0],['ice',(z==='snow'||z==='ridge')&&prev!=='ice'?G.w.ice:0],
+      ['river',G.river&&(z==='forest'||z==='rock')&&prev!=='river'&&prev!=='sw'&&nRiv<G.river.max?G.river.w:0]];
     let tot=opts.reduce((a,o)=>a+o[1],0),k=r()*tot,ty='trail';for(const o of opts){if((k-=o[1])<=0){ty=o[0];break}}
+    // どの山にも川を1つは出す（ふもとから少し登った所）
+    if(G.river&&nRiv<(OR?OR.length:1)&&G.river.max>0&&-y>firstRiv&&(z==='forest'||z==='rock'||z==='scree')&&prev!=='sw')ty='river';
+    if(ty==='river'){river();nRiv++;trail(1,R(220,320));prev=ty;continue}
     if(ty==='trail')trail(1,R(260,420));
     else if(ty==='sw'){const n=G.tiers[0]+2*Math.floor(r()*((G.tiers[1]-G.tiers[0])/2+1));
       for(let i=0;i<n;i++){const p=trail(i%2?1:-1,R(210,320),{minRise:90});if(i===0&&!once.sw){once.sw=1;hint(C.plats[C.plats.length-2],x+40,'つづら折りです。曲がり角で向きを変えて、上の道へ進みます。')}}}
@@ -91,12 +116,12 @@ function genCourse(lv,seed){
     prev=ty}
   const last=trail(1,R(320,420),{zone:'ridge'});C.summit=x-70;C.summitPlat=last.id;
   // 大きなできごとの場所
-  const pick=(zs,fr)=>{const c=C.plats.filter(p=>!p.det&&zs.includes(p.zk)&&Math.abs(p.pts[p.pts.length-1][0]-p.pts[0][0])>200);if(!c.length)return null;const p=c[Math.floor(r()*c.length)];
+  const pick=(zs,fr)=>{const c=C.plats.filter(p=>!p.det&&!p.river&&zs.includes(p.zk)&&Math.abs(p.pts[p.pts.length-1][0]-p.pts[0][0])>200);if(!c.length)return null;const p=c[Math.floor(r()*c.length)];
     const a=p.pts[0][0],b=p.pts[p.pts.length-1][0];return{p:p.id,x:a+(b-a)*fr}};
   C.bigs={collapse:pick(['rock','scree'],.5),avalanche:pick(['snow'],.5),lightning:pick(['ridge','snow'],.45)};
   for(const k in C.bigs)if(!C.bigs[k])delete C.bigs[k];
   // 道を曲線にする（角を少しずつ削る）。両はし・急な段・分かれ道の点は動かさない
-  for(const p of C.plats)p.pts=smoothPts(p.pts);
+  for(const p of C.plats)if(!p.keep)p.pts=smoothPts(p.pts);
   for(const p of C.plats)if(p.fork){const q=PLf(p.fork.plat),y=surfAt(q,p.fork.x);if(y!=null)p.pts[p.pts.length-1]=[p.fork.x,y]}
   // 近道：つづら折りの右の折り返しから、さらに右へ進み、岩壁（一枚岩）を登って上の道に出る
   makeBranches();

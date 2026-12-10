@@ -44,9 +44,10 @@ function drawDeco(d,x,y){
 // 背景（稜線よりうしろ）。画像（bg/far.webp など）がリポジトリにあれば画像を使い、なければノイズで描く
 const BG={imgs:{},tried:false};
 // 写真の背景（Midjourney で作り、空を透明にしたもの）。sky＝画面いっぱいの空、far・mid・near＝遠くから順の山なみ、volcano＝レベル5の遠景
-const BGL={far:{sc:.62,y:.30,k:.02,pf:.03},mid:{sc:.72,y:.42,k:.04,pf:.07},near:{sc:.85,y:.5,k:.08,pf:.13},volcano:{sc:.66,y:.33,k:.02,pf:.03}};
+// np〜＝トレイルドライバーのネパールの絵。npfar＝ヒマラヤの山なみ（遠い山）、npterr＝段々畑（樹林帯）、nphigh＝高地の村と仏塔（岩場・ガレ場）、npgorge＝谷と吊り橋（深い川の近く）
+const BGL={npfar:{sc:1.2,y:.29,k:.02,pf:.03},npterr:{sc:1.12,y:.45,k:.05,pf:.1},nphigh:{sc:1.12,y:.44,k:.05,pf:.1},npgorge:{sc:1.15,y:.46,k:.05,pf:.1},far:{sc:.62,y:.30,k:.02,pf:.03},mid:{sc:.72,y:.42,k:.04,pf:.07},near:{sc:.85,y:.5,k:.08,pf:.13},volcano:{sc:.66,y:.33,k:.02,pf:.03}};
 function loadBg(){if(BG.tried)return;BG.tried=true;const emb=window.__yamaBG||{},base=window.__yamaBase;
-  ['sky','far','mid','near','volcano'].forEach(n=>{const src=emb[n]||(base?base+'bg/'+n+'.webp':null);if(!src)return;const im=new Image();if(!emb[n])im.crossOrigin='anonymous';
+  ['sky','far','mid','near','volcano','npfar','npterr','nphigh','npgorge'].forEach(n=>{const src=emb[n]||(base?base+'bg/'+n+'.webp':null);if(!src)return;const im=new Image();if(!emb[n])im.crossOrigin='anonymous';
     im.onload=()=>{const L=BGL[n];if(!L){BG.imgs[n]=im;return}const w=Math.round(im.width*L.sc),h=Math.round(im.height*L.sc),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);BG.imgs[n]=c};
     im.src=src})}
 function farLayers(cx,cy,alt){

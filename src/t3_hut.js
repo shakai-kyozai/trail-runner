@@ -12,9 +12,12 @@ function boardText(b){const s=S;if(!s)return'';
   if(b.k==='hut'){const h=(C.huts||[])[b.hut];return h&&h.q?h.q.note:''}
   const q=s.qs[s.qi];return q?q.note:'この先も、足もとと天気に気をつけて進みます。'}
 function onHut(h){const s=S;if(!s||s.state!=='run'||!h.q)return;s.state='hut';s.halt=true;KEY.L=KEY.R=KEY.S=0;s.bag=false;
+  // 背負ってきた物資をわたす（問題に答えなくても受け取ってもらえる）
+  let dm='';if(s.cargo>0){const n=s.cargo,f=Math.min(Math.max(0,HUTC.foodMax-s.food),n*RIV.cargo.food);s.delivered=(s.delivered||0)+n;s.cargo=0;s.packK=Math.max(1,(s.packK||1)-PACK.k*n*RIV.cargo.kg/PACK.cap);s.food+=f;
+    dm=`<p class="note">背負ってきた物資を${n}つ、山小屋にわたしました。${f?`お礼に食料を${f}つもらいました（いま ${s.food}こ）。`:'食料はもう持ちきれないので、お礼は気持ちだけ受け取りました。'}背負子が軽くなり、スタミナが減りにくくなります。</p>`}
   HQ={h,q:h.q,stage:'ask',left:R.timeLimit,done:false};
   ui.innerHTML=`<div class="ov"><div class="card">
-    <h2>山小屋</h2>
+    <h2>山小屋</h2>${dm}
     <p>山小屋の人が、問題を1つ出してくれます。正しく答えると、登山に役立つものを1つもらえます。</p>
     <p>まちがえても滑落はしません。ただし、ここにいる間も、登頂までの時計は進みます。</p>
     <p class="row"><button class="main" id="hutq">問題に答える（1）</button><button id="hutno">寄らずに先へ進む（2）</button></p></div></div>`;

@@ -2,15 +2,20 @@
    準備：山の形（seed）を先に決め、その山の天気と道のようすを見せる。重さに限りのあるリュック（PACK.cap）に、持っていく物を選んで入れる。
          重いほどスタミナが早く減る（PACK.k）。持ってこなかった道具は、山の上では使えない。前に選んだ物は、その端末に覚えておく。
    練習の山：問題も記録もない短い山で、操作を1つずつためす。はじめての人には、先に練習をすすめる。 */
-const PRACTICE={lv:2,seed:'practice-23'};
+// 練習の山：練習するたびに新しく作る。やること（PTASK）をすべてためせるように、岩壁・一枚岩・倒れた木・川（浅い川と深い川）がある形を選ぶ
+const PRACTICE={lv:2,tries:40};
+function practiceSeed(){let best=null,bs=-1;for(let i=0;i<PRACTICE.tries;i++){const sd='p'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,5),c=genCourse(PRACTICE.lv,sd,{rivers:['ford','deep']});
+  const rv=c.rivers||[],sc=(c.walls.some(w=>!w.rope)?1:0)+(c.walls.some(w=>w.rope)?1:0)+(c.plats.some(p=>p.logs&&p.logs.length)?1:0)+(rv.some(r=>r.kind==='ford')?1:0)+(rv.some(r=>r.kind==='deep')?1:0);
+  if(sc>bs){bs=sc;best=sd}if(sc>=5)break}return best}
 const PACKKEY='trailPack',PRACKEY='trailPracticed';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* ---- 持ち物 ---- */
 function packW(p){let w=0;for(const it of ITEMS){if(it.k==='food')w+=it.kg*(p.food||0);else if(p.carry[it.k])w+=it.kg}return Math.round(w*10)/10}
-function packFit(p){p={carry:Object.assign({},p&&p.carry||{}),food:Math.max(0,Math.min(PACK.foodMax,(p&&p.food)|0))};for(const k in p.carry)if(!ITEMS.some(i=>i.k===k&&k!=='food'))delete p.carry[k];
+function packFit(p){p={carry:Object.assign({},p&&p.carry||{}),food:Math.max(0,Math.min(PACK.foodMax,(p&&p.food)|0)),cargo:Math.max(0,Math.min(RIV.cargo.max,(p&&p.cargo)|0))};for(const k in p.carry)if(!ITEMS.some(i=>i.k===k&&k!=='food'))delete p.carry[k];
   while(packW(p)>PACK.cap&&p.food>0)p.food--;for(const it of ITEMS.slice().reverse())if(packW(p)>PACK.cap&&p.carry[it.k])delete p.carry[it.k];return p}
 function packLoad(lv){let p=null;try{p=JSON.parse(lsGet(PACKKEY)||'null')}catch(e){}if(!p)p={carry:{pole:1},food:LEVELS[lv-1].food==null?2:LEVELS[lv-1].food};return packFit(p)}
-function packExtra(p){p=packFit(p);const w=packW(p);return{carry:Object.assign({},p.carry),food:p.food,oxy:p.carry.oxy?100:0,packK:1+PACK.k*w/PACK.cap,packW:w}}
+// 物資（背負子）：リュックの重さの上限には入らないが、重さの分だけスタミナが早く減る
+function packExtra(p,lv){p=packFit(p);const w=packW(p),cg=lv&&!LEVELS[lv-1].huts?0:p.cargo,cw=cg*RIV.cargo.kg;return{carry:Object.assign({},p.carry),food:p.food,oxy:p.carry.oxy?100:0,packK:1+PACK.k*(w+cw)/PACK.cap,packW:w,cargo:cg,cargoN:cg,delivered:0}}
 /* ---- その山の天気と道のようす ---- */
 function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),F=[];
   const slab=c.walls.filter(w=>w.rope).length,wall=c.walls.filter(w=>!w.rope).length,ice=c.plats.filter(p=>p.ice).length,crev=c.gaps.filter(g=>g.kind==='crev').length,gap=c.gaps.length-crev;
@@ -19,6 +24,11 @@ function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),F=[];
   if(slab)F.push({t:`手がかりのない一枚岩が${slab}か所あります。ロープがないと登れません。`,need:'rope',must:1});
   if(wall)F.push({t:`岩壁が${wall}か所あります。手と足で登ります（道具はいりません）。`});
   if(gap)F.push({t:`岩のすき間が${gap}か所あります。手前でジャンプします。`});
+  {const rv=c.rivers||[],fo=rv.filter(r=>r.kind==='ford').length,dp=rv.filter(r=>r.kind==='deep').length,ri=L.rain>=1?rv.length:rv.filter(r=>r.rise).length;
+    if(fo)F.push({t:`浅い川が${fo}か所あります。歩いてわたります。水の中ではスタミナが急に減るので、食料を食べてから入ります。`,need:'food'});
+    if(dp)F.push({t:`深い川が${dp}か所あります。岸で ↑ を押すと吊り橋、↓ を押すとロープでわたります。`});
+    if(ri)F.push({t:`${L.rain>=1?'雨で、':'上流の雨や雪どけで、'}時間がたつほど水かさが増える川が${ri}か所あります。早いうちにわたります。`})}
+  if(L.blizzard)F.push({t:'吹雪で、ゴーグルに雪がついて前が見えにくくなります。E キーで雪をぬぐいます。'});
   if(ice)F.push({t:`凍った斜面が${ice}か所あります。アイゼンがないと、すべります。`,need:'cramp'});
   if(c.snow)F.push({t:'上のほうは雪の斜面です。ピッケルがあると、すべっても止まれます。',need:'axe'});
   if(crev)F.push({t:`雪の割れ目（クレバス）が${crev}か所あります。ピッケルがあると、落ちかけても止まれます。`,need:'axe'});
@@ -41,9 +51,12 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);
         return `<button data-gear="${it.k}" class="${on?'on':''}" ${dis?'disabled':''}>${iconSrc(it.k)?`<img src="${iconSrc(it.k)}" alt="">`:''}<span><b>${it.name}</b>　${it.kg}kg${on?'　<em>入れた</em>':''}<br><small>${esc(it.desc)}</small></span></button>`}).join('')}
         <div class="food">${iconSrc('food')?`<img src="${iconSrc('food')}" alt="">`:''}<span><b>食料</b>（1つ ${ITEMS.find(i=>i.k==='food').kg}kg・${PACK.foodMax}つまで）</span>
           <button data-food="-1" ${p.food<=0?'disabled':''}>－</button><b class="fn">${p.food}</b><button data-food="1" ${p.food>=PACK.foodMax||w+ITEMS.find(i=>i.k==='food').kg>cap+1e-9?'disabled':''}>＋</button></div></div>
+      ${LEVELS[lv-1].huts?`<div class="food cargo"><span><b>山小屋へ運ぶ物資（背負子）</b>（1つ ${RIV.cargo.kg}kg・${RIV.cargo.max}つまで）<br><small>リュックとは別に背負います。山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。重いほどスタミナが早く減り、転んだり落ちかけたりすると1つ落とします。</small></span>
+          <button data-cargo="-1" ${p.cargo<=0?'disabled':''}>－</button><b class="fn">${p.cargo}</b><button data-cargo="1" ${p.cargo>=RIV.cargo.max?'disabled':''}>＋</button></div>`:''}
       ${F.some(f=>f.must&&!p.carry[f.need])?'<p class="warnp">この山には、ロープがないと登れない所があります。</p>':''}</div></div>`;
     el.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{const k=b.dataset.gear;if(p.carry[k])delete p.carry[k];else p.carry[k]=1;p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)});
-    el.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{p.food+=+b.dataset.food;p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)})};
+    el.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{p.food+=+b.dataset.food;p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)});
+    el.querySelectorAll('[data-cargo]').forEach(b=>b.onclick=()=>{p.cargo=(p.cargo||0)+(+b.dataset.cargo);p=packFit(p);lsSet(PACKKEY,JSON.stringify(p));draw();onChange&&onChange(p)})};
   draw();onChange&&onChange(p)}
 /* ---- 山のレベル（rules.chooseLevel が true のとき、生徒がえらぶ。はじめは先生が決めた山のレベル） ---- */
 function lvNames(){const L=Array.isArray(R.levels)?R.levels:[];return [1,2,3,4,5].map(n=>{const x=L.find(l=>+l.level===n)||{};
@@ -67,10 +80,10 @@ function askPractice(go){if(lsGet(PRACKEY)){go();return}
   $('#gopr').onclick=startPractice;$('#nopr').onclick=()=>{lsSet(PRACKEY,'skip');go()}}
 /* ---- 練習の山 ---- */
 const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','I でリュックを開き、ストックを手に持つ'],
-  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','リュックからロープを出して、一枚岩を F・J でたぐって登る'],['eat','リュックから食料を出して食べる'],['top','山頂に着く']];
+  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','リュックからロープを出して、一枚岩を F・J でたぐって登る'],['eat','リュックから食料を出して食べる'],['ford','浅い川を歩いてわたる'],['deep','深い川を、吊り橋（↑）かロープ（↓）でわたる'],['top','山頂に着く']];
 async function startPractice(){vsQuit();await (window.__yamaLibs||Promise.resolve());
   const mtn={name:'練習の山',unitId:'',level:PRACTICE.lv};
-  if(!beginClimb(mtn,[],[],PRACTICE.seed,{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
+  if(!beginClimb(mtn,[],[],practiceSeed(),{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
   LV=Object.assign({},LEVELS[0],{n:0,name:'練習の山',huts:0,trip:.15});C.bigs={};C.huts=[];C.boards=[];
   toast('<b>練習の山</b>です。問題は出ません。右上の「やること」を、上から順にためします。<br><span class="small">Esc で練習をやめます。</span>',5)}
 function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.done,x=CH.base.position.x;if(P.x0==null)P.x0=x;
@@ -82,7 +95,9 @@ function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.don
   if(s.eq&&s.eq.hand==='pole')ok('bag');
   if(s.mode==='mant'&&s.mant&&s.mant.w&&!s.mant.w.rope)ok('wall');
   if(s.mode==='mant'&&s.mant&&s.mant.w&&s.mant.w.rope)ok('rope');
-  if(s.eat)ok('eat')}
+  if(s.eat)ok('eat');
+  for(const r of C.rivers||[])if(x>r.b+6&&s.plat!==r.p&&(s.riverSeen=s.riverSeen||{})[r.id]){ok(r.kind==='ford'?'ford':'deep')}
+  for(const r of C.rivers||[])if(x>r.a&&x<r.b)(s.riverSeen=s.riverSeen||{})[r.id]=1}
 function drawPractice(){const P=S&&S.practice;if(!P)return;g.setTransform(KS,0,0,KS,0,0);const w=420,x0=LW-80-w,y0=14,h=40+PTASK.length*26;
   g.fillStyle='rgba(247,244,238,.95)';g.strokeStyle='#3a3f46';g.lineWidth=2;g.beginPath();g.roundRect(x0,y0,w,h,10);g.fill();g.stroke();
   g.fillStyle='#1d232b';g.font='bold 16px "BIZ UDPGothic",sans-serif';g.textAlign='left';g.fillText('やること（練習の山）',x0+12,y0+25);
