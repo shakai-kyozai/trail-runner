@@ -84,31 +84,31 @@ function invDrop(it){const w=whereIt(it);if(!w)return;if(w.slot&&isCont(it.k)){t
   else toast(`${itName(it)}を置いていきました。この山では、もう使えません。`,2.4);
   if(it.k==='food')INV.sv=INV.ver;invSync()}
 /* ===== 画面（HTML）：体の絵・装備の場所・ます目。出発の準備（prep）と山の上（game）で使う ===== */
-const INVCSS=`.inv{--ink:#0b0e2a;--yel:#ffd23f;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#141a4a;user-select:none;-webkit-user-select:none;touch-action:none}
-.inv h4{margin:0 0 6px;font-size:15px;display:table;background:#141a4a;color:#fff;padding:3px 14px 3px 10px;border-radius:7px;transform:skewX(-7deg);align-self:flex-start}.inv .col{display:flex;flex-direction:column;gap:6px}
-.inv .body{position:relative;width:236px;height:300px;background:linear-gradient(160deg,#3b2fd6,#1a1f66 70%);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink)}
+const INVCSS=`.inv{--ln:#55585c;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#d6d3cb;background:#151617;border:1px solid #000;border-radius:4px;padding:12px;user-select:none;-webkit-user-select:none;touch-action:none}
+.inv h4{margin:0 0 4px;font-size:13px;font-weight:bold;color:#9a978f;letter-spacing:.08em;border-bottom:1px solid var(--ln);padding-bottom:3px}.inv .col{display:flex;flex-direction:column;gap:6px}
+.inv .body{position:relative;width:236px;height:300px;background:#1e2022;border:1px solid var(--ln)}
 .inv .body canvas{position:absolute;left:58px;top:40px;width:120px;height:144px}
-.inv .slot{position:absolute;width:56px;height:56px;border:2px dashed rgba(255,255,255,.65);border-radius:10px;background:rgba(11,14,42,.45);display:flex;align-items:center;justify-content:center}
-.inv .slot>span.l{position:absolute;top:0;left:4px;font-size:11px;color:#cfd6ff}.inv .slot.ok{border-color:#35d07f}
-.inv .grid{position:relative;background-color:#1a1f55;background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);border:3px solid var(--ink);border-radius:10px;box-shadow:0 4px 0 var(--ink)}
-.inv .it{position:absolute;box-sizing:border-box;border:2px solid var(--ink);border-radius:8px;background:linear-gradient(180deg,#dff1ff,#9fd0ff);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden;color:#0b0e2a}
-.inv .it[data-k="food"]{background:linear-gradient(180deg,#e2ffe9,#9be8b4)}.inv .it[data-k="cargo"]{background:linear-gradient(180deg,#ffe9cf,#ffbe78)}.inv .it[data-k^="pack"],.inv .it[data-k="vest"]{background:linear-gradient(180deg,#efe2ff,#c9a8ff)}
-.inv .it img,.inv .it canvas{max-width:80%;max-height:62%;pointer-events:none}.inv .it b{font-size:11px;line-height:1.1;text-align:center;pointer-events:none;padding:0 2px}
-.inv .it.lost{background:linear-gradient(180deg,#fff6c9,#ffd23f)}.inv .slot .it{position:relative;width:100%;height:100%}.inv .slot .it b{font-size:10px;letter-spacing:-.03em}
-.inv .none{color:#565c86;font-size:13px;padding:8px;border:2px dashed #9aa0d0;border-radius:10px}
-.inv .zone{min-width:170px;min-height:64px;border:3px dashed #e0245e;border-radius:12px;background:#ffe1ea;color:#c4104a;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
+.inv .slot{position:absolute;width:56px;height:56px;border:1px solid var(--ln);background:#26282b;display:flex;align-items:center;justify-content:center}
+.inv .slot>span.l{position:absolute;top:1px;left:3px;font-size:10px;color:#8d8a82}.inv .slot.ok{border-color:#9fb37a}
+.inv .grid{position:relative;background-color:#1e2022;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);border:1px solid var(--ln)}
+.inv .it{position:absolute;box-sizing:border-box;border:1px solid #7a7d82;background:#474b51;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden;color:#e4e1d8}
+.inv .it[data-k="food"]{background:#3f4d3d}.inv .it[data-k="cargo"]{background:#54483a}.inv .it[data-k^="pack"],.inv .it[data-k="vest"]{background:#3a3f48}
+.inv .it img,.inv .it canvas,.inv .it svg{max-width:78%;max-height:60%;pointer-events:none}.inv .it b{font-size:10px;font-weight:normal;line-height:1.1;text-align:center;pointer-events:none;padding:0 2px;color:#cfccc4}
+.inv .it.lost{background:#40391f;border-color:#b79a45}.inv .slot .it{position:relative;width:100%;height:100%;border:0}
+.inv .none{color:#8d8a82;font-size:13px;padding:8px;border:1px dashed var(--ln)}
+.inv .zone{min-width:170px;min-height:64px;border:1px dashed #a34b45;background:#2a1c1b;color:#e08a82;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
 .inv .col.wide{flex:1 1 100%;order:-1}.inv .col.wide .tip{max-width:none}
-.inv .stash{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch}.inv .stash .sep{width:3px;background:#c9cdf0;margin:4px 2px;border-radius:2px}
-.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:104px;box-sizing:border-box;text-align:center;font:inherit;font-size:13px;line-height:1.25;padding:6px 4px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:#141a4a;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
-.inv .stash .tile .pic{height:46px;display:flex;align-items:center;justify-content:center}.inv .stash .tile b{font-size:13px}.inv .stash .tile small{font-size:11px;color:#565c86;font-weight:normal}
-.inv .stash .tile i{position:absolute;right:-6px;top:-8px;font-style:normal;font-weight:bold;color:#fff;background:#12a35a;border:2px solid var(--ink);border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
-.inv .stash .tile.on{background:linear-gradient(180deg,#fff6c9,#ffe070)}.inv .stash .tile:disabled{opacity:.45}
-.inv .stash .tile.food{cursor:default;width:116px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:18px;font-weight:bold;width:32px;height:30px;min-height:0;padding:0;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#141a4a;cursor:pointer}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:18px;min-width:1.3em}
+.inv .stash{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;align-items:stretch}.inv .stash .sep{width:1px;background:var(--ln);margin:2px 4px}
+.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:100px;box-sizing:border-box;text-align:center;font:inherit;font-size:12px;line-height:1.25;padding:6px 4px;border:1px solid var(--ln);border-radius:0;background:#26282b;color:#e4e1d8;cursor:pointer;box-shadow:none}
+.inv .stash .tile .pic{height:46px;display:flex;align-items:center;justify-content:center}.inv .stash .tile b{font-size:12px;font-weight:bold}.inv .stash .tile small{font-size:11px;color:#9a978f;font-weight:normal}
+.inv .stash .tile i{position:absolute;right:3px;top:2px;font-style:normal;font-weight:bold;color:#c9dc9a;font-size:14px}
+.inv .stash .tile.on{background:#343a2c;border-color:#9fb37a}.inv .stash .tile:disabled{opacity:.4}
+.inv .stash .tile.food{cursor:default;width:116px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:17px;font-weight:bold;width:32px;height:28px;min-height:0;padding:0;border:1px solid var(--ln);border-radius:0;background:#3a3d41;color:#e4e1d8;cursor:pointer;box-shadow:none}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:17px;min-width:1.3em}
 .inv .stash img{width:44px;height:44px;object-fit:contain}
-.inv .wbar{font-size:14px}.inv .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:13px;color:#5d6672;max-width:250px}
+.inv .wbar{font-size:13px;color:#d6d3cb}.inv .wbar small{color:#9a978f}.inv .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:12px;color:#9a978f;max-width:250px}
 .invov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.45);z-index:20}
-.invov>.card{background:#fff;color:#141a4a;text-align:left;border:4px solid #0b0e2a;border-radius:18px;box-shadow:0 8px 0 #0b0e2a;padding:12px 16px;max-width:96%;max-height:96%;overflow:auto}
-.invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:17px;background:linear-gradient(90deg,#3b2fd6,#8a3cf0);color:#fff;padding:5px 18px 5px 12px;border-radius:9px;transform:skewX(-7deg);border:3px solid #0b0e2a}.invov .hd button{font:inherit;font-weight:bold;padding:6px 14px;border-radius:10px;border:3px solid #0b0e2a;background:#ffd23f;color:#0b0e2a;box-shadow:0 3px 0 #0b0e2a;cursor:pointer}`;
+.invov>.card{box-shadow:none;background:#151617;color:#d6d3cb;text-align:left;border:1px solid #55585c;border-radius:4px;padding:10px 12px;max-width:96%;max-height:96%;overflow:auto}
+.invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:15px;color:#e4e1d8;letter-spacing:.08em}.invov .hd button{font:inherit;padding:5px 14px;border-radius:0;border:1px solid #55585c;background:#33363a;color:#e4e1d8;cursor:pointer}`;
 function invCss(){if(document.getElementById('invcss'))return;const st=document.createElement('style');st.id='invcss';st.textContent=INVCSS;document.head.appendChild(st)}
 const CELL=40;
 // 物資の絵（ひもをかけた木箱）
