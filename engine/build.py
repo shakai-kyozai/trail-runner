@@ -23,7 +23,7 @@ alist=json.load(open(os.path.join(ROOT,'assets/list.json')))
 draw=draw.replace('/*@@ALIST@@*/{}',json.dumps(alist,separators=(',',':')))
 import base64
 AEMB={n:'data:image/webp;base64,'+base64.b64encode(open(os.path.join(ROOT,'assets',n+'.webp'),'rb').read()).decode() for k in alist for n in alist[k]}
-code='\n'.join([rigjs,open('gen.js').read(),open('core.js').read(),open('river.js').read(),open('sound.js').read(),draw,open('pshell.js').read(),open('input.js').read()])
+code='\n'.join([rigjs,open('gen.js').read(),open('core.js').read(),open('river.js').read(),open('lure.js').read(),open('sound.js').read(),draw,open('pshell.js').read(),open('input.js').read()])
 open('engine_draw.js','w').write(draw)
 html=open('page.html').read().replace('/*@@CODE@@*/','window.__yamaAssets='+json.dumps(AEMB)+';\n'+code)
 open('index.html','w').write(html);print(len(html))

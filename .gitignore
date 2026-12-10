@@ -8,3 +8,4 @@ engine/index.html
 *.png
 node_modules/
 __pycache__/
+!engine/page.html

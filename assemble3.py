@@ -95,15 +95,15 @@ fin=fin+'''
 // ポイントのうちわけ（ソーシャルトレイルの gameResult が返す detail）。例：（レベル5 ×1.6・今日4回目 ×0.5・物資 +2）
 let MOCKN=0;
 function ptDetail(d){if(!d||typeof d!=='object')return'';const f=v=>String(Math.round(Number(v)*100)/100),a=[];
-  if(d.level!=null)a.push(`レベル${esc(d.level)} ×${f(d.levelRate)}`);if(d.nth!=null)a.push(`今日${esc(d.nth)}回目${Number(d.countRate)!==1?' ×'+f(d.countRate):''}`);if(Number(d.cargoPoints)>0)a.push(`物資 ＋${esc(d.cargoPoints)}`);
+  if(d.level!=null)a.push(`レベル${esc(d.level)} ×${f(d.levelRate)}`);if(d.nth!=null)a.push(`今日${esc(d.nth)}回目${Number(d.countRate)!==1?' ×'+f(d.countRate):''}`);if(Number(d.cargoPoints)>0)a.push(`物資 ＋${esc(d.cargoPoints)}`);if(Number(d.findPoints)>0)a.push(`落とし物 ＋${esc(d.findPoints)}`);
   return a.length?`<span class="small">（${a.join('・')}）</span>`:''}'''
 fin=R(fin,"mode:'solo',players:1,place:sum?1:0,","mode:VS?'versus':'solo',players:VS?VS.n:1,place:sum?(VS?VS.place||1:1):0,")
 fin=R(fin,"helped:0,rescuedBy:0,","helped:s.helped||0,rescuedBy:s.rescued||0,")
-fin=R(fin,"${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}</p>","${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}${s.cargoN?'　山小屋に届けた物資 '+(s.delivered||0)+'／'+s.cargoN+' 個':''}</p>")
+fin=R(fin,"${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}</p>","${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}${s.cargoN?'　山小屋に届けた物資 '+(s.delivered||0)+'／'+s.cargoN+' 個':''}${s.findsN?'<br>拾った落とし物 '+(s.finds||0)+'／'+s.findsN+' 個'+(s.finds?'（'+esc((C.lost||[]).filter(o=>o.got).map(o=>o.name).join('・'))+'）':''):''}</p>")
 # 結果の画面：ソーシャルトレイルが返すポイントのうちわけ（detail）を出す
 fin=R(fin,"<p>入ったポイント：${res.points}","<p>入ったポイント：${res.points}${ptDetail(res.detail)}")
-keep_mock=R(keep_mock,"return{points:r.summit?10:0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:1}};","MOCKN=(typeof MOCKN==='number'?MOCKN:0)+1;{const lv=+r.level||3,lr=[.5,.75,1,1.3,1.6][lv-1]||1,cr=MOCKN>3?.5:1;return{points:r.summit?Math.round(10*lr*cr):0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:Math.max(0,5-MOCKN)},detail:r.summit?{level:lv,levelRate:lr,nth:MOCKN,countRate:cr,cargoPoints:0}:null}}")
-fin=R(fin,"roomId:null,","roomId:VS?VS.room:null,level:C?C.lv:null,cargo:s.cargoN||0,delivered:s.delivered||0,")
+keep_mock=R(keep_mock,"return{points:r.summit?10:0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:1}};","MOCKN=(typeof MOCKN==='number'?MOCKN:0)+1;{const lv=+r.level||3,lr=[.5,.75,1,1.3,1.6][lv-1]||1,cr=MOCKN>3?.5:1;const fp=MOCKN>5?0:(r.finds|0)*1;return{points:(r.summit?Math.round(10*lr*cr):0)+fp,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:Math.max(0,5-MOCKN)},detail:r.summit||fp?{level:lv,levelRate:r.summit?lr:0,nth:MOCKN,countRate:cr,cargoPoints:0,findPoints:fp}:null}}")
+fin=R(fin,"roomId:null,","roomId:VS?VS.room:null,level:C?C.lv:null,cargo:s.cargoN||0,delivered:s.delivered||0,finds:s.finds||0,findsMax:s.findsN||0,")
 fin=R(fin,"    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>","    ${VS?`<h3>この部屋の結果</h3><div id=\"vsres\">${vsResHtml()}</div>`:''}${s.helped?`<p class=\"small\">仲間を助けた回数：${s.helped}</p>`:''}${s.rescued?`<p class=\"small\">仲間に助けられた回数：${s.rescued}</p>`:''}\n    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>")
 fin=R(fin,"$('#again').onclick=()=>{S=null;","$('#again').onclick=()=>{vsQuit();S=null;")
 loop=R(loop,"if(st==='run'||st==='quiz'||st==='event')step(d);","if(st==='run'||st==='quiz'||st==='event'||st==='hut')step(d);")
@@ -111,6 +111,6 @@ reuse='\n'.join([fn(NP,'phrase'),fn(NP,'toast'),fn(NP,'renderToast'),'let Q=null
   fn(NW,'grayAvatar'),ln(ND,'const BG={'),ln(ND,'const BGL={'),fn(ND,'loadBg')])
 import subprocess;subprocess.run(['python3','build.py'],cwd='engine',check=True,stdout=subprocess.DEVNULL)
 out='\n'.join(["'use strict';",open('src/n_tune.js').read(),keep_mock,sel,reuse,'const BGINFO='+open('bg/info.json').read()+';',
-  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/river.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('src/t3_prep.js').read(),open('engine/input.js').read(),loop])
+  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/river.js').read(),open('engine/lure.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('src/t3_prep.js').read(),open('engine/input.js').read(),loop])
 open('src/main.js','w').write(out)
 print('ok')

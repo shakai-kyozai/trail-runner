@@ -25,4 +25,4 @@ over.querySelector('.lv').innerHTML=lvButtons();bindLv();
 let last=performance.now(),acc=0;function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt*(window.__speed||1);
   let n=0;while(acc>=1/60&&n<12){acc-=1/60;n++;update(1/60)}if(window.__bot&&run&&S)window.__bot();draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.TR={die,setChar,get E1(){return E1},get S(){return S},get C(){return C},get CH(){return CH},KEY,start,cmd,keyTarget,handPress,pickLimb,canMove,bestMove,ropePull,useItem,chooseBridge,startTrav,travPress,waterAt,get DRT(){return DRT},RIV,jump(){jumpQ=1},get wind(){return WIND.v},X0,X1,surf,PL,WL,get DECO(){return DECO},get TREES(){return TREES},get BACKD(){return BACKD},IMG,FX};
+window.TR={die,setChar,get E1(){return E1},get S(){return S},get C(){return C},get CH(){return CH},KEY,start,cmd,keyTarget,handPress,pickLimb,canMove,bestMove,ropePull,useItem,chooseBridge,startTrav,travPress,waterAt,lureBack,get DRT(){return DRT},RIV,jump(){jumpQ=1},get wind(){return WIND.v},X0,X1,surf,PL,WL,get DECO(){return DECO},get TREES(){return TREES},get BACKD(){return BACKD},IMG,FX};

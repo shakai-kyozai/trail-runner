@@ -13,7 +13,9 @@ KIND=[('snowcapped_grey_boulder','prop_snowrock','blue',200),('alpine_cushion_pl
  ('dwarf_stone_pine','prop_haimatsu','white',200),('smooth_light_grey_granite','tex_slab','tex',256),('steep_mountainside_covere','tex_forest','tex',256),
  ('scree_slope','tex_scree','tex',256),('vertical_dark_granite','tex_cliff','tex',256),('weathered_grey_granite_mo','tex_rock','tex',256),('wind-packed_alpine_snow','tex_snow','tex',256),
  ('rock_step_block','prop_step','white',170),('fallen_tree_log','prop_log','white',220),('granite_boulder','prop_boulder','white',150),('conifer_tree','prop_pine','white',220),
- ('cairn','prop_cairn','white',150),('brown_dust','fx_dust','black',(220,220)),('summit_post','prop_summit','white',220),('trail_signpost','prop_sign','white',200),('sea_of_clouds','fx_clouds','black',(1024,256))]
+ ('cairn','prop_cairn','white',150),('brown_dust','fx_dust','black',(220,220)),('summit_post','prop_summit','white',220),('trail_signpost','prop_sign','white',200),('sea_of_clouds','fx_clouds','black',(1024,256)),
+ # 落とし物（遺失物）。Gemini で作った画像は、ファイル名を lost_bottle.png のようにしてから入れる
+ ('lost_bottle','lost_bottle','white',72),('lost_glove','lost_glove','white',72),('lost_map','lost_map','white',72),('lost_cap','lost_cap','white',72),('lost_compass','lost_compass','white',72),('lost_binoc','lost_binoc','white',72)]
 cnt={};out={}
 def white_cut(im,holes=False):
     a=np.asarray(im.convert('RGB')).astype(np.float32);mn=a.min(2);mx=a.max(2)
