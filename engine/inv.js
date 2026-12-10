@@ -134,7 +134,10 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
   function real(it){if(it!=='pend')return it;const L=S.invPend;return mkIt(L.k,{lost:L.i,name:L.name})}
   function done(msg){if(msg)toast(msg,2.2);if(game)invSync();draw();opt.onChange&&opt.onChange()}
   function click(it){if(it==='pend'){const L=S.invPend;if(invPickLost(L))lostGot(L);else toast('空いている所がありません。ほかの物を「捨てる」へ動かします。',2.4);done();return}
-    if(game){if(it.k==='food'){if(typeof useItem==='function'){useItem('food');S.bag=true}done();return}if(it.lost!=null){done(`${itName(it)}：だれかの落とし物です。下山したら届けます。`);return}if(isCont(it.k)){done();return}invToggle(it.k);done();return}
+    if(game){if(it.k==='food'){// クリックした食料をます目から消して、食べたことがわかるようにする
+        if(S.eat){done('いま食べているところです。食べ終わってから、次の食料を食べます。');return}
+        const f0=S.food;if(typeof useItem==='function')useItem('food');S.bag=true;
+        if(S.eat&&S.food===f0-1){takeOut(it);INV.ver++;INV.sv=INV.ver;invSync();done(`食料を1つ食べています（のこり ${S.food} こ）。食べ終わると、スタミナがもどります。`)}else done();return}if(it.lost!=null){done(`${itName(it)}：だれかの落とし物です。下山したら届けます。`);return}if(isCont(it.k)){done();return}invToggle(it.k);done();return}
     if(opt.onClickIt)opt.onClickIt(it);done()}
   function drop(it,gx,gy,px,py){const t=document.elementFromPoint(px,py);const z=t&&t.closest('[data-grid],[data-slot],[data-trash],.stash');if(!z){done();return}
     if(z.dataset.trash){if(it!=='pend')invDrop(it);done();return}

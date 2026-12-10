@@ -1246,7 +1246,7 @@ function drawRiverHud(){if(!S||S.dead||!C.rivers)return;let t=null;const x=CH.ba
 /* ===== 吹雪：画面（ゴーグル）に雪の粒がついて、まわりから見えにくくなる。E キー（またはボタンをタップ）で、手で雪をどかす =====
    SCR.rate＝1秒につく雪の粒の数（風が強いほど多い）　SCR.show＝見えにくさがこれをこえると「雪をぬぐう」の知らせを出す
    SCR.wipe＝ぬぐうのにかかる秒数　SCR.max＝粒の数の上限 */
-const SCR={rate:16,show:.2,wipe:.75,max:520};   // wipe＝手で雪をどかすのにかかる秒数
+const SCR={rate:16,show:.2,wipe:1.2,max:520};   // wipe＝手で雪を払うのにかかる秒数（上から下へ、下から上への1往復）
 let SNOWS={f:[],cov:0,wipe:null,btn:null,told:0};
 window.__snows=()=>SNOWS;
 function scrReset(){SNOWS={f:[],cov:0,wipe:null,btn:null,told:0}}
@@ -1257,23 +1257,28 @@ function scrTick(dt){if(!S||!LV.blizzard||S.dead){if(SNOWS.f.length&&!LV.blizzar
     let x=0,y=0;for(let tr=0;tr<6;tr++){x=Math.random();y=Math.random();const e=Math.max(Math.abs(x-.5),Math.abs(y-.5))*2;if(e>1-.15-SNOWS.cov*1.1||Math.random()<.08)break}
     SNOWS.f.push({x,y,r:6+Math.random()*16,a:0,rot:Math.random()*6,v:Math.floor(Math.random()*4)})}
   let area=0;for(const q of SNOWS.f){q.a=Math.min(1,q.a+dt*1.5);area+=q.r*q.r*3.1*q.a}SNOWS.cov=Math.min(1,area/(LW*LH)*1.6);
-  // 手袋をはめた手を、画面の右下から左上へ大きく動かし、手のひらに当たった雪をかき寄せて、画面の外へどかす
-  if(SNOWS.wipe){const w=SNOWS.wipe;w.t+=dt/SCR.wipe;const h0=handAt(Math.max(0,w.t-dt/SCR.wipe)),h=handAt(Math.min(1,w.t)),vx=(h.x-h0.x)/LW,vy=(h.y-h0.y)/LH;
-    for(const q of SNOWS.f){const dx=q.x*LW-h.x,dy=q.y*LH-h.y;if(q.push||dx*dx/(130*130)+dy*dy/(150*150)<1){q.push=1;q.x+=vx*1.02;q.y+=vy*1.02+(Math.random()-.5)*.002;q.a=Math.max(.35,q.a-dt*.4)}}
-    SNOWS.f=SNOWS.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){SNOWS.wipe=null;SNOWS.f=SNOWS.f.filter(q=>!q.push||(q.x>.02&&q.x<.98&&q.y>.02))}}
+  // 手袋をはめた手で、画面を上から下へ、下から上へと1往復して払う。手のはばに当たった雪は、手といっしょに画面の外へ出ていく
+  if(SNOWS.wipe){const w=SNOWS.wipe,t0=Math.min(1,w.t);w.t+=dt/SCR.wipe;const t1=Math.min(1,w.t),h0=handAt(t0),h=handAt(t1),pass=t1<.5?1:2;
+    if(pass!==w.pass){w.pass=pass;for(const q of SNOWS.f)q.push=0}
+    const vy=pass===h0.pass?(h.y-h0.y)/LH:0;
+    for(const q of SNOWS.f){const dx=q.x*LW-h.x,dy=q.y*LH-h.y;if(q.push===pass||(Math.abs(dx)<h.hw&&Math.abs(dy)<70)){q.push=pass;q.y+=vy*1.03;q.x+=(Math.random()-.5)*.002;q.a=Math.max(.35,q.a-dt*.4)}}
+    SNOWS.f=SNOWS.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){SNOWS.wipe=null;for(const q of SNOWS.f)q.push=0}}
   if(SNOWS.cov>SCR.show&&!SNOWS.told){SNOWS.told=1;toast('ゴーグルに雪がついて、前が見えにくくなってきました。E キーを押すと（画面の「雪をぬぐう」を押しても）、雪をぬぐえます。',3.8)}}
-function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;SNOWS.wipe={t:0};for(const q of SNOWS.f)q.push=0;if(typeof sndPlay==='function')sndPlay('rope',.6,.7)}
-// 手の位置（t＝0〜1）：右下の外から入り、画面のまん中を通って、左上の外へぬける
-function handAt(t){const e=t<.5?2*t*t:1-2*(1-t)*(1-t);return{x:LW*(1.18-1.42*e),y:LH*(.92-.62*e)-Math.sin(e*Math.PI)*LH*.12,a:-.5+.35*e}}
-function drawWipeHand(t){const h=handAt(t);G.save();G.translate(h.x,h.y);G.rotate(h.a);G.globalAlpha=.97;
-  const c1='#3c4350',c2='#2a2f38',c3='#5a6272';
-  // 袖口
-  G.fillStyle=typeof RC!=='undefined'&&RC.arm?RC.arm:'#e2b934';G.beginPath();G.roundRect(40,40,120,95,26);G.fill();G.fillStyle='rgba(0,0,0,.18)';G.fillRect(40,40,22,95);
-  // 手のひら（ミトンの手袋）と親指。手のひらには、かき寄せた雪がつく
-  G.fillStyle=c1;G.beginPath();G.ellipse(-10,0,92,104,0,0,7);G.fill();G.fillStyle=c2;G.beginPath();G.ellipse(14,10,70,86,0,0,7);G.fill();
-  G.fillStyle=c1;G.beginPath();G.ellipse(-34,84,30,52,-.7,0,7);G.fill();G.fillStyle=c3;G.beginPath();G.ellipse(-30,-34,46,40,-.3,0,7);G.fill();
-  G.strokeStyle='rgba(255,255,255,.12)';G.lineWidth=3;G.beginPath();G.ellipse(-10,0,84,96,0,3.6,5.2);G.stroke();
-  G.fillStyle='rgba(240,246,252,.9)';for(let i=0;i<9;i++){const a=2.3+i*.22,r=88+Math.sin(i*2.1)*6;G.beginPath();G.arc(Math.cos(a)*r-10,Math.sin(a)*r,9+Math.sin(i*1.7)*4,0,7);G.fill()}
+function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;SNOWS.wipe={t:0,pass:1};for(const q of SNOWS.f)q.push=0;if(typeof sndPlay==='function')sndPlay('rope',.6,.7)}
+// 手の位置（t＝0〜1）：前半は画面の上の外から下の外へ、後半は下から上へもどる。1回目は画面の左半分、2回目は右半分を払う。hw＝雪を払う横のはば（片側）
+function handAt(t){const pass=t<.5?1:2,u=pass===1?t*2:(t-.5)*2,e=u<.5?2*u*u:1-2*(1-u)*(1-u),y=pass===1?LH*(-.25+1.5*e):LH*(1.25-1.5*e);
+  return{x:LW*(pass===1?.28:.72)+Math.sin(e*Math.PI)*LW*(pass===1?-.02:.02),y,pass,hw:LW*.27,a:pass===1?.08:-.08}}
+function drawWipeHand(t){const h=handAt(t);G.save();G.translate(h.x,h.y);G.rotate(h.a);G.scale(2.2,1.5);G.globalAlpha=.97;
+  const c1='#3c4350',c2='#2a2f38',c3='#5a6272',dn=h.pass===1;
+  // 手首から先の手（手袋）を、指をそろえて横に広げ、画面いっぱいの手のひらで払うように見せる。袖は画面の下（体の側）へのびる
+  G.fillStyle=typeof RC!=='undefined'&&RC.arm?RC.arm:'#e2b934';G.beginPath();G.roundRect(-50,60,100,LH,24);G.fill();G.fillStyle='rgba(0,0,0,.18)';G.fillRect(-50,60,18,LH);
+  G.fillStyle=c1;G.beginPath();G.ellipse(0,0,150,78,0,0,7);G.fill();G.fillStyle=c2;G.beginPath();G.ellipse(10,10,118,56,0,0,7);G.fill();
+  G.fillStyle=c1;G.beginPath();G.ellipse(-150,26,38,24,-.5,0,7);G.fill();G.fillStyle=c3;G.beginPath();G.ellipse(-20,-30,90,28,0,0,7);G.fill();
+  G.strokeStyle='rgba(255,255,255,.12)';G.lineWidth=3;G.beginPath();G.ellipse(0,0,142,70,0,3.4,6.0);G.stroke();
+  // 指の分かれ目（4本の指をそろえた手袋に見せる）
+  G.strokeStyle='rgba(15,18,24,.55)';G.lineWidth=4;for(const fx of [-75,-25,25,75]){G.beginPath();G.moveTo(fx,-74);G.quadraticCurveTo(fx+4,-45,fx,-12);G.stroke()}
+  // 進む向きのふちに、かき寄せた雪がつく
+  G.fillStyle='rgba(240,246,252,.9)';const sy=dn?1:-1;for(let i=0;i<11;i++){const xx=-130+i*26,yy=sy*(62+Math.sin(i*2.1)*6);G.beginPath();G.arc(xx,yy,10+Math.sin(i*1.7)*4,0,7);G.fill()}
   G.restore();G.globalAlpha=1}
 const SNOWIM=[];
 function snowSprite(v){if(SNOWIM[v])return SNOWIM[v];const c=document.createElement('canvas'),s=64;c.width=c.height=s;const x=c.getContext('2d');let sd=v*977+13;const rr=()=>{sd=(sd*1103515245+12345)>>>0;return sd/4294967296};
@@ -1495,7 +1500,10 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
   function real(it){if(it!=='pend')return it;const L=S.invPend;return mkIt(L.k,{lost:L.i,name:L.name})}
   function done(msg){if(msg)toast(msg,2.2);if(game)invSync();draw();opt.onChange&&opt.onChange()}
   function click(it){if(it==='pend'){const L=S.invPend;if(invPickLost(L))lostGot(L);else toast('空いている所がありません。ほかの物を「捨てる」へ動かします。',2.4);done();return}
-    if(game){if(it.k==='food'){if(typeof useItem==='function'){useItem('food');S.bag=true}done();return}if(it.lost!=null){done(`${itName(it)}：だれかの落とし物です。下山したら届けます。`);return}if(isCont(it.k)){done();return}invToggle(it.k);done();return}
+    if(game){if(it.k==='food'){// クリックした食料をます目から消して、食べたことがわかるようにする
+        if(S.eat){done('いま食べているところです。食べ終わってから、次の食料を食べます。');return}
+        const f0=S.food;if(typeof useItem==='function')useItem('food');S.bag=true;
+        if(S.eat&&S.food===f0-1){takeOut(it);INV.ver++;INV.sv=INV.ver;invSync();done(`食料を1つ食べています（のこり ${S.food} こ）。食べ終わると、スタミナがもどります。`)}else done();return}if(it.lost!=null){done(`${itName(it)}：だれかの落とし物です。下山したら届けます。`);return}if(isCont(it.k)){done();return}invToggle(it.k);done();return}
     if(opt.onClickIt)opt.onClickIt(it);done()}
   function drop(it,gx,gy,px,py){const t=document.elementFromPoint(px,py);const z=t&&t.closest('[data-grid],[data-slot],[data-trash],.stash');if(!z){done();return}
     if(z.dataset.trash){if(it!=='pend')invDrop(it);done();return}
