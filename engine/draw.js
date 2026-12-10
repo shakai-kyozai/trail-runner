@@ -255,12 +255,18 @@ function drawChar(){W();if(!ready()){G.fillStyle='#d9542b';G.fillRect(CH.base.po
   else{if(!dk&&!S.dead&&T-S.gnd<.15){const b=CH.base.position;G.fillStyle='rgba(0,0,0,.22)';G.beginPath();G.ellipse(b.x,b.y+4,11,3,0,0,7);G.fill()}
     const mv=Math.min(1,Math.abs(CH.base.velocity.x)/1.2);const k=Math.sin(S.ph||0)*mv,rest=S.mode==='rest';
     G.save();torsoFrame();const pv=RIG.pivot;if(rest){G.translate(0,10)}partRot('front','legL',pv.legL,rest?-1:k*.5);partRot('front','legR',pv.legR,rest?1:-k*.5);G.restore();
-    const off=(S.dead&&S.dead.off)||{},hl=handPt('LH'),hr=handPt('RH');
+    const off=(S.dead&&S.dead.off)||{},hr=handPt('RH');let hl=handPt('LH');
+    // 食べる動き：左手で行動食を口へ運び、3回かじる（S.eat の間）。手は体の前にかく
+    const eat=S.eat&&!S.dead&&!off.LH?Math.min(1,S.eat.t/TT.st.eat):-1;
+    if(eat>=0){const u=Math.max(0,Math.min(1,eat*6,(1-eat)*8))*(.8+.2*Math.cos(Math.PI*6*eat)),m=tp(CH.torso,CH.o0.x+S.face*1.5,CH.o0.y-19);hl={x:hl.x+(m.x-hl.x)*u,y:hl.y+(m.y-hl.y)*u}}
     const armOf=l=>{if(off[l]){const a=l==='LH'?CH.armL:CH.armR,t1=tp(a,0,-8),t2=tp(a,0,8);sleeve(t1,t2);if(S.dead.blood){G.fillStyle='#8e0d14';G.beginPath();G.arc(t1.x,t1.y,2.4,0,7);G.fill()}}else sleeve(shoulder(l),l==='LH'?hl:hr)};
-    armOf('LH');G.save();torsoFrame();G.drawImage(rigIm('front','body'),0,0,100,120);if(!off.head){G.drawImage(rigIm('front','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyFace()}G.restore();
+    if(eat<0)armOf('LH');G.save();torsoFrame();G.drawImage(rigIm('front','body'),0,0,100,120);if(!off.head){G.drawImage(rigIm('front','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyFace()}G.restore();
     if(off.head){const hb=off.head;G.save();G.translate(hb.position.x,hb.position.y);G.rotate(hb.angle);G.scale(PS,PS);G.translate(-50,-38);G.drawImage(rigIm('front','head'),0,0,100,120);G.restore();
       if(S.dead.blood){const n=tp(CH.torso,CH.o0.x,CH.o0.y-11);G.fillStyle='#8e0d14';G.beginPath();G.ellipse(n.x,n.y,4,2,CH.torso.angle,0,7);G.fill()}}
-    armOf('RH');if(dk)return;
+    armOf('RH');if(eat>=0){armOf('LH');if(!dk){// 行動食（包みつきの棒）。かじるほど短くなる
+      const n=Math.min(3,Math.floor(eat*3+.15)),len=6-n*1.6;G.save();G.translate(hl.x,hl.y);G.rotate(-S.face*.5);G.scale(S.face,1);
+      G.fillStyle='#c9452b';G.fillRect(-3,-1.6,3,3.2);if(len>0){G.fillStyle='#b07a3e';G.fillRect(0,-1.4,len,2.8);G.fillStyle='#8a5a2a';G.fillRect(len-1,-1.4,1,2.8)}G.restore()}}
+    if(dk)return;
     // 手に持った道具
     const it=S.eq.hand;if(it&&!S.dead){G.strokeStyle=it==='axe'?'#555':'#777';G.lineWidth=1.6;G.beginPath();G.moveTo(hr.x,hr.y-4);G.lineTo(hr.x+2,hr.y+18);G.stroke();if(it==='axe'){G.beginPath();G.moveTo(hr.x-4,hr.y-4);G.lineTo(hr.x+5,hr.y-3);G.stroke()}if(it==='rope'){G.strokeStyle='#c8432b';G.lineWidth=2;G.beginPath();G.arc(hr.x+2,hr.y+4,4,0,7);G.stroke()}}
     if(S.eq.oxy){const t=CH.torso.position;G.fillStyle='#d8d8d8';G.fillRect(t.x-S.face*13-2,t.y-10,4,12)}
@@ -315,7 +321,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
   G.font='bold 15px "BIZ UDPGothic"';G.fillStyle=UI.yel;G.fillText('スタミナ',32,151);const sf=S.stam/TT.st.max;uiBar(108,134,362,24,sf,sf<.25?UI.pk:S.dashing?UI.or:UI.gr);
   // レベルと風
   {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=182;uiPanel(x0,y0,330,62);
-    G.fillStyle=UI.yel;G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle=UI.txt;G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+170,y0+24);
+    G.fillStyle=UI.yel;G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle=UI.txt;G.textAlign='right';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+316,y0+24);G.textAlign='left';
     uiBar(x0+14,y0+34,302,18,a/1.25,a>.8?UI.pk:a>.5?UI.or:UI.cy);G.fillStyle=UI.yel;G.fillRect(x0+14+302*.8/1.25,y0+32,2,22)}
   if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
     const h2=44+lines.length*28,y0=LH-144-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
@@ -328,7 +334,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-124,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-103,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-97)}
   // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
-  if((S.mode==='climb'||S.mode==='rope')&&!S.bag){const o=S.mode==='climb'?S.cl:S.rp,nx=o.lastL==='LH'?'RH':o.lastL==='RH'?'LH':null,cy=LH-182;
+  if((S.mode==='climb'||S.mode==='rope'||(S.mode==='trav'&&S.tv))&&!S.bag){const o=S.mode==='climb'?S.cl:S.mode==='rope'?S.rp:S.tv,lt=o.lastL||o.last,nx=lt==='LH'?'RH':lt==='RH'?'LH':null,cy=S.mode==='trav'?LH-240:LH-182;
     for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;uiPanel(x,cy-(on?3:0),52,44,8,on?UI.or:UI.navy);
       G.fillStyle=UI.txt;G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
     const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.font='bold 22px "BIZ UDPGothic"';G.lineWidth=5;G.strokeStyle=UI.ink;G.lineJoin='round';G.strokeText(`リズム ×${o.combo}`,LW/2,cy-12);G.fillStyle=UI.or;G.fillText(`リズム ×${o.combo}`,LW/2,cy-12);G.globalAlpha=1}G.textAlign='left'}
