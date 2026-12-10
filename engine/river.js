@@ -217,7 +217,7 @@ function drawRiverHud(){if(!S||S.dead||!C.rivers)return;let t=null;const x=CH.ba
   else if(S.brg&&S.plat===S.brg.r.p)t='吊り橋：板がぬけた穴は、↑（奥の列）・↓（手前の列）で列を移ってよけます';
   else if(S.mode==='trav')t='ロープ：F（左手）と J（右手）を交互に押して進みます。体が大きくゆれている間は待ちます';
   else{const r=C.rivers.find(r=>r.rising&&x>r.a-260&&x<r.b+40);if(r)t=`増える川：水かさ ＋${Math.round(riseNow(r)/WPX*100)} cm（時間がたつほど深くなります）`}
-  if(!t)return;G.setTransform(KS,0,0,KS,0,0);G.font='bold 18px "BIZ UDPGothic"';const w=G.measureText(t).width+36;G.fillStyle='rgba(16,22,30,.82)';G.beginPath();G.roundRect((LW-w)/2,LH-118,w,40,10);G.fill();G.fillStyle='#fff';G.textAlign='center';G.fillText(t,LW/2,LH-92);G.textAlign='left'}
+  if(!t)return;G.setTransform(KS,0,0,KS,0,0);G.font='bold 18px "BIZ UDPGothic"';const w=G.measureText(t).width+36;uiPanel((LW-w)/2,LH-118,w,40,20);G.fillStyle='#fff';G.textAlign='center';G.fillText(t,LW/2,LH-92);G.textAlign='left'}
 /* ===== 吹雪：画面（ゴーグル）に雪の粒がついて、まわりから見えにくくなる。E キー（またはボタンをタップ）で、手で雪をどかす =====
    SCR.rate＝1秒につく雪の粒の数（風が強いほど多い）　SCR.show＝見えにくさがこれをこえると「雪をぬぐう」の知らせを出す
    SCR.wipe＝ぬぐうのにかかる秒数　SCR.max＝粒の数の上限 */
@@ -267,5 +267,5 @@ function drawScreenSnow(){if(!S||!LV.blizzard)return;G.setTransform(KS,0,0,KS,0,
   if(SNOWS.wipe)drawWipeHand(Math.min(1,SNOWS.wipe.t))
   // 「雪をぬぐう」：どのボタンを押すかを書く
   SNOWS.btn=null;if(cv2>SCR.show*.7&&!S.dead&&(!S.state||S.state==='run')){const t1='（雪をぬぐう）',t2=(typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches)?'ここをタップ':'E キーを押す',w=230,h=62,x=LW-w-24,y=LH-h-150;SNOWS.btn={x,y,w,h};
-    const pulse=.75+.25*Math.sin(T*5);G.fillStyle=`rgba(20,28,40,${.82*pulse+.1})`;G.strokeStyle='#ffd25a';G.lineWidth=3;G.beginPath();G.roundRect(x,y,w,h,12);G.fill();G.stroke();
-    G.fillStyle='#ffd25a';G.font='bold 24px "BIZ UDPGothic"';G.textAlign='center';G.fillText(t2,x+w/2,y+27);G.fillStyle='#fff';G.font='bold 18px "BIZ UDPGothic"';G.fillText(t1,x+w/2,y+51);G.textAlign='left'}}
+    const pulse=.75+.25*Math.sin(T*5);G.globalAlpha=.7+.3*pulse;uiPanel(x,y,w,h,14,UI.yel);G.globalAlpha=1;
+    G.fillStyle=UI.ink;G.font='bold 24px "BIZ UDPGothic"';G.textAlign='center';G.fillText(t2,x+w/2,y+27);G.fillStyle=UI.ink;G.font='bold 18px "BIZ UDPGothic"';G.fillText(t1,x+w/2,y+51);G.textAlign='left'}}

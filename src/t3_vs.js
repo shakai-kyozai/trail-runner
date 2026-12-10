@@ -201,13 +201,13 @@ function vsDrawBar(){const v=VS;if(!v||!v.ps)return;G.setTransform(KS,0,0,KS,0,0
   v.ps.forEach(p=>{if(p.uid===v.uid)return;const st=v.st[p.uid],f=st.sum?1:st.step/VSC.steps,y=bot-(bot-top)*f,x=mx-24-(p.i%2)*14;
     G.globalAlpha=st.fell||st.left?.4:1;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(x,y,9,0,7);G.fill();G.fillStyle='#fff';G.fillText(LET[p.i%4],x,y+4.5);G.globalAlpha=1});
   const w=310,x0=LW-80-w,y0=14,h=34+v.ps.length*28;G.textAlign='left';
-  G.fillStyle='rgba(247,244,238,.93)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(x0,y0,w,h,10);G.fill();G.stroke();
-  G.fillStyle='#1d232b';G.font='bold 15px "BIZ UDPGothic",sans-serif';G.fillText(`みんなの進み具合（${v.n}人）`,x0+12,y0+23);
+  G.fillStyle='rgba(20,26,74,.9)';G.strokeStyle='#0b0e2a';G.lineWidth=3;G.beginPath();G.roundRect(x0,y0,w,h,12);G.fill();G.stroke();
+  G.fillStyle='#ffd23f';G.font='bold 15px "BIZ UDPGothic",sans-serif';G.fillText(`みんなの進み具合（${v.n}人）`,x0+12,y0+23);
   v.ps.forEach((p,k)=>{const st=v.st[p.uid],y=y0+34+k*28+14;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(x0+22,y-5,9,0,7);G.fill();
     G.fillStyle='#fff';G.font='bold 12px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(LET[p.i%4],x0+22,y-.5);G.textAlign='left';
-    G.fillStyle='#1d232b';G.font=(p.uid===v.uid?'bold ':'')+'14px "BIZ UDPGothic",sans-serif';let nm=p.uid===v.uid?'あなた':p.label;while(G.measureText(nm).width>170&&nm.length>2)nm=nm.slice(0,-2)+'…';G.fillText(nm,x0+38,y);
+    G.fillStyle='#ffffff';G.font=(p.uid===v.uid?'bold ':'')+'14px "BIZ UDPGothic",sans-serif';let nm=p.uid===v.uid?'あなた':p.label;while(G.measureText(nm).width>170&&nm.length>2)nm=nm.slice(0,-2)+'…';G.fillText(nm,x0+38,y);
     const pl=st.sum?vsPlace(p.uid):0,s=st.sum?`登頂 ${pl}位`:st.fell?'滑落':st.left?'抜けた':st.q?'問題に答えている':`${Math.round(st.step/VSC.steps*100)}％`;
-    G.fillStyle=st.fell||st.left?'#8a3a1c':st.sum?'#2f7a4b':'#444';G.textAlign='right';G.fillText(s,x0+w-12,y);G.textAlign='left'})}
+    G.fillStyle=st.fell||st.left?'#ff8fb3':st.sum?'#35d07f':'#cfd6ff';G.textAlign='right';G.fillText(s,x0+w-12,y);G.textAlign='left'})}
 // 助ける：問題に答えている仲間の知らせ（右）
 function vsBox(){let d=document.getElementById('vsh');if(!d){d=document.createElement('div');d.id='vsh';d.className='vsh';d.hidden=true;ui.parentNode.appendChild(d)}return d}
 function vsHelpView(){const v=VS,d=vsBox();const on=v&&v.ps&&v.stage==='climb'&&S&&S.state!=='done'&&S.state!=='fall'&&!S.dead;

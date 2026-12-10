@@ -111,14 +111,16 @@ const feetY=()=>CH.base.position.y+5;
 
 /* ---- 状態 ---- */
 // 山小屋と看板：道のりの決まった割合の所の、平らで安全な道に置く。看板は小屋の手前に2つ（seed から決めるので、みんなで登るときも同じ場所）
-function placeHuts(seed){C.huts=[];C.boards=[];const n=LV.huts||0;if(!n)return;const fr=n===1?[.5]:n===2?[.36,.7]:Array.from({length:n},(_,i)=>(i+1)/(n+1));
+// HUT_TOP＝山頂の手前、この道のり（ゲームの中の長さ）より上には山小屋を置かない
+const HUT_TOP=420;
+function placeHuts(seed){C.huts=[];C.boards=[];const n=LV.huts||0;if(!n)return;const lastLeg=C.legs[C.legs.length-1];const fr=n===1?[.5]:n===2?[.36,.7]:Array.from({length:n},(_,i)=>(i+1)/(n+1));
   const busy=(p,x,w)=>p.river||(C.rivers||[]).some(r=>x>r.a-w-60&&x<r.b+w+40)||(p.logs||[]).some(v=>Math.abs(v-x)<w+30)||inR(p.scree,x)||inR(p.ice,x)||C.gaps.some(g=>x>g.a-w-40&&x<g.b+w+40)
     ||Object.values(C.bigs||{}).some(b=>b&&b.p===p.id&&Math.abs(b.x-x)<w+100)||(C.signs||[]).some(s=>s.p===p.id&&Math.abs(s.x-x)<w+20);
   // 道のりの長さ（rx）の所が道（岩壁でない）なら、その道と x を返す
   const at=rx=>{for(const l of C.legs){if(rx>=l.s&&rx<=l.s+l.len){if(!l.p)return null;const k=rx-l.s;if(k<12||l.len-k<12)return null;return{p:l.p,x:l.a+Math.sign(l.b-l.a)*k}}}return null};
   for(const f of fr){const want=f*ROUTE_LEN;let best=null,bd=1e9;
-    for(const l of C.legs){if(!l.p||l.len<120)continue;const p=PL[l.p],d0=l.b>l.a?1:-1;
-      for(let k=50;k<=l.len-50;k+=10){const x=l.a+d0*k,rx=l.s+k;if(busy(p,x,50)||Math.abs(surf(p,x-50)-surf(p,x+50))>34)continue;
+    for(const l of C.legs){if(!l.p||l.len<120||l===lastLeg)continue;const p=PL[l.p],d0=l.b>l.a?1:-1;   // 山頂の道には、山小屋を置かない
+      for(let k=50;k<=l.len-50;k+=10){const x=l.a+d0*k,rx=l.s+k;if(rx>ROUTE_LEN-HUT_TOP)continue;if(busy(p,x,50)||Math.abs(surf(p,x-50)-surf(p,x+50))>34)continue;
         // 看板を置けない所は、少し遠くても選ばない（看板2つ＞看板1つ）
         const b1=at(rx-110),b2=at(rx-230)||at(rx-180),nb=(b1&&!busy(PL[b1.p],b1.x,10)?1:0)+(b2&&!busy(PL[b2.p],b2.x,10)?1:0);const d=Math.abs(rx-want)+(2-nb)*400;
         if(d<bd&&!C.huts.some(h=>Math.abs(h.rx-rx)<350)){bd=d;best={p:l.p,x,rx,d:d0,b1:nb&&b1&&!busy(PL[b1.p],b1.x,10)?b1:null,b2:b2&&!busy(PL[b2.p],b2.x,10)?b2:null}}}}

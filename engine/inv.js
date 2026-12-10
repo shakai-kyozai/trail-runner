@@ -84,30 +84,31 @@ function invDrop(it){const w=whereIt(it);if(!w)return;if(w.slot&&isCont(it.k)){t
   else toast(`${itName(it)}を置いていきました。この山では、もう使えません。`,2.4);
   if(it.k==='food')INV.sv=INV.ver;invSync()}
 /* ===== 画面（HTML）：体の絵・装備の場所・ます目。出発の準備（prep）と山の上（game）で使う ===== */
-const INVCSS=`.inv{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#1d232b;user-select:none;-webkit-user-select:none;touch-action:none}
-.inv h4{margin:0 0 6px;font-size:15px}.inv .col{display:flex;flex-direction:column;gap:6px}
-.inv .body{position:relative;width:236px;height:300px;background:#e9e4d8;border:2px solid #9b9384;border-radius:10px}
+const INVCSS=`.inv{--ink:#0b0e2a;--yel:#ffd23f;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#141a4a;user-select:none;-webkit-user-select:none;touch-action:none}
+.inv h4{margin:0 0 6px;font-size:15px;display:table;background:#141a4a;color:#fff;padding:3px 14px 3px 10px;border-radius:7px;transform:skewX(-7deg);align-self:flex-start}.inv .col{display:flex;flex-direction:column;gap:6px}
+.inv .body{position:relative;width:236px;height:300px;background:linear-gradient(160deg,#3b2fd6,#1a1f66 70%);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink)}
 .inv .body canvas{position:absolute;left:58px;top:40px;width:120px;height:144px}
-.inv .slot{position:absolute;width:56px;height:56px;border:2px dashed #8d8676;border-radius:8px;background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center}
-.inv .slot>span.l{position:absolute;top:-1px;left:3px;font-size:11px;color:#5d6672}.inv .slot.ok{border-color:#2d8a4e;background:#e5f4ea}
-.inv .grid{position:relative;background-color:#3b3f44;background-image:linear-gradient(#5b6067 1px,transparent 1px),linear-gradient(90deg,#5b6067 1px,transparent 1px);border:2px solid #23272b;border-radius:6px}
-.inv .it{position:absolute;box-sizing:border-box;border:1.5px solid #c9c3b4;border-radius:5px;background:#f6f3ea;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden}
+.inv .slot{position:absolute;width:56px;height:56px;border:2px dashed rgba(255,255,255,.65);border-radius:10px;background:rgba(11,14,42,.45);display:flex;align-items:center;justify-content:center}
+.inv .slot>span.l{position:absolute;top:0;left:4px;font-size:11px;color:#cfd6ff}.inv .slot.ok{border-color:#35d07f}
+.inv .grid{position:relative;background-color:#1a1f55;background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);border:3px solid var(--ink);border-radius:10px;box-shadow:0 4px 0 var(--ink)}
+.inv .it{position:absolute;box-sizing:border-box;border:2px solid var(--ink);border-radius:8px;background:linear-gradient(180deg,#dff1ff,#9fd0ff);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden;color:#0b0e2a}
+.inv .it[data-k="food"]{background:linear-gradient(180deg,#e2ffe9,#9be8b4)}.inv .it[data-k="cargo"]{background:linear-gradient(180deg,#ffe9cf,#ffbe78)}.inv .it[data-k^="pack"],.inv .it[data-k="vest"]{background:linear-gradient(180deg,#efe2ff,#c9a8ff)}
 .inv .it img,.inv .it canvas{max-width:80%;max-height:62%;pointer-events:none}.inv .it b{font-size:11px;line-height:1.1;text-align:center;pointer-events:none;padding:0 2px}
-.inv .it.lost{background:#fff3cf;border-color:#d9a52b}.inv .it.on{background:#ffe9a8}.inv .slot .it{position:relative;width:100%;height:100%}
-.inv .none{color:#8d8676;font-size:13px;padding:8px;border:2px dashed #b9b2a3;border-radius:6px}
-.inv .zone{min-width:170px;min-height:64px;border:2px dashed #b3261e;border-radius:8px;background:#fbe9e7;color:#b3261e;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
+.inv .it.lost{background:linear-gradient(180deg,#fff6c9,#ffd23f)}.inv .slot .it{position:relative;width:100%;height:100%}.inv .slot .it b{font-size:10px;letter-spacing:-.03em}
+.inv .none{color:#565c86;font-size:13px;padding:8px;border:2px dashed #9aa0d0;border-radius:10px}
+.inv .zone{min-width:170px;min-height:64px;border:3px dashed #e0245e;border-radius:12px;background:#ffe1ea;color:#c4104a;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
 .inv .col.wide{flex:1 1 100%;order:-1}.inv .col.wide .tip{max-width:none}
-.inv .stash{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch}.inv .stash .sep{width:2px;background:#c9c3b4;margin:4px 2px;border-radius:2px}
-.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:104px;box-sizing:border-box;text-align:center;font:inherit;font-size:13px;line-height:1.25;padding:6px 4px;border:2px solid #c9c3b4;border-radius:10px;background:#fff;color:#1d232b;cursor:pointer}
-.inv .stash .tile .pic{height:46px;display:flex;align-items:center;justify-content:center}.inv .stash .tile b{font-size:13px}.inv .stash .tile small{font-size:11px;color:#5d6672}
-.inv .stash .tile i{position:absolute;right:4px;top:2px;font-style:normal;font-weight:bold;color:#fff;background:#2d8a4e;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:13px}
-.inv .stash .tile.on{background:#e5f4ea;border-color:#2d8a4e}.inv .stash .tile:disabled{opacity:.45}
-.inv .stash .tile.food{cursor:default;width:112px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:18px;font-weight:bold;width:32px;height:30px;min-height:0;padding:0;border:1.5px solid #3a3f46;border-radius:8px;background:#fff;color:#1d232b;cursor:pointer}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:18px;min-width:1.3em}
-.inv .stash button.on{background:#e5f4ea;border-color:#2d8a4e}.inv .stash button:disabled{opacity:.45}.inv .stash img{width:44px;height:44px;object-fit:contain}
+.inv .stash{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch}.inv .stash .sep{width:3px;background:#c9cdf0;margin:4px 2px;border-radius:2px}
+.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:104px;box-sizing:border-box;text-align:center;font:inherit;font-size:13px;line-height:1.25;padding:6px 4px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:#141a4a;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.inv .stash .tile .pic{height:46px;display:flex;align-items:center;justify-content:center}.inv .stash .tile b{font-size:13px}.inv .stash .tile small{font-size:11px;color:#565c86;font-weight:normal}
+.inv .stash .tile i{position:absolute;right:-6px;top:-8px;font-style:normal;font-weight:bold;color:#fff;background:#12a35a;border:2px solid var(--ink);border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
+.inv .stash .tile.on{background:linear-gradient(180deg,#fff6c9,#ffe070)}.inv .stash .tile:disabled{opacity:.45}
+.inv .stash .tile.food{cursor:default;width:116px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:18px;font-weight:bold;width:32px;height:30px;min-height:0;padding:0;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#141a4a;cursor:pointer}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:18px;min-width:1.3em}
+.inv .stash img{width:44px;height:44px;object-fit:contain}
 .inv .wbar{font-size:14px}.inv .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:13px;color:#5d6672;max-width:250px}
 .invov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.45);z-index:20}
-.invov>.card{background:rgba(247,244,238,.97);color:#23262b;text-align:left;border:2px solid #3a3f46;border-radius:12px;padding:12px 16px;max-width:96%;max-height:96%;overflow:auto}
-.invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:17px}.invov .hd button{font:inherit;padding:6px 12px;border-radius:8px;border:1.5px solid #3a3f46;background:#fff;cursor:pointer}`;
+.invov>.card{background:#fff;color:#141a4a;text-align:left;border:4px solid #0b0e2a;border-radius:18px;box-shadow:0 8px 0 #0b0e2a;padding:12px 16px;max-width:96%;max-height:96%;overflow:auto}
+.invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:17px;background:linear-gradient(90deg,#3b2fd6,#8a3cf0);color:#fff;padding:5px 18px 5px 12px;border-radius:9px;transform:skewX(-7deg);border:3px solid #0b0e2a}.invov .hd button{font:inherit;font-weight:bold;padding:6px 14px;border-radius:10px;border:3px solid #0b0e2a;background:#ffd23f;color:#0b0e2a;box-shadow:0 3px 0 #0b0e2a;cursor:pointer}`;
 function invCss(){if(document.getElementById('invcss'))return;const st=document.createElement('style');st.id='invcss';st.textContent=INVCSS;document.head.appendChild(st)}
 const CELL=40;
 // 物資の絵（ひもをかけた木箱）
@@ -115,7 +116,7 @@ const CARGOPIC='<svg viewBox="0 0 48 48" width="46" height="46" style="pointer-e
 function itIcon(it){if(it.lost!=null||LKG[it.k]){const im=typeof aimg==='function'?aimg('lost_'+it.k,0):null;if(im&&im.src)return`<img src="${im.src}" alt="">`;return`<canvas data-lostk="${it.k}" width="48" height="48"></canvas>`}
   if(it.k==='cargo')return CARGOPIC;if(CONT[it.k])return'';const n=typeof aname==='function'?aname('icon_'+it.k,0):null;if(!n)return'';const im=IMG[n];const src=im?im.src:((window.__yamaAssets||{})[n]||(window.__yamaBase?window.__yamaBase+'assets/'+n+'.webp':''));return src?`<img src="${src}" alt="">`:''}
 function itHtml(it,inSlot){const st=inSlot?'':`left:${it.x*CELL+1}px;top:${it.y*CELL+1}px;width:${it.w*CELL-2}px;height:${it.h*CELL-2}px;`;
-  return`<div class="it${it.lost!=null?' lost':''}" data-id="${it.id}" style="${st}">${itIcon(it)}<b>${invEsc(itName(it))}${it.k==='oxy'&&S&&S.mode?' '+Math.round(S.oxy)+'%':''}</b></div>`}
+  return`<div class="it${it.lost!=null?' lost':''}" data-k="${it.k}" data-id="${it.id}" style="${st}">${itIcon(it)}<b>${invEsc(itName(it))}${it.k==='oxy'&&S&&S.mode?' '+Math.round(S.oxy)+'%':''}</b></div>`}
 // 体の絵（アバターの正面の部品を重ねる。なければ、かんたんな形）
 function bodyPic(cv){const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);const F=RIG&&RIG.front;
   if(F&&F.body){for(const k of ['legL','legR','body','armL','armR','head'])if(F[k])x.drawImage(F[k],0,0,cv.width,cv.height);return}

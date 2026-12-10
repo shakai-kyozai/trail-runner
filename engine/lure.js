@@ -65,4 +65,4 @@ function drawLostItem(k,x,y){G.save();G.translate(x,y);G.lineWidth=1;G.strokeSty
   else{G.fillStyle='#2f3437';G.beginPath();G.roundRect(-7,-4,6,9,2);G.fill();G.stroke();G.beginPath();G.roundRect(1,-4,6,9,2);G.fill();G.stroke();G.fillStyle='#6d7780';G.fillRect(-1,-2,2,4);G.fillStyle='rgba(160,200,230,.8)';G.beginPath();G.arc(-4,4,2,0,7);G.arc(4,4,2,0,7);G.fill()}
   G.restore()}
 function drawLureHud(){if(!S.findsN)return;G.setTransform(KS,0,0,KS,0,0);const t=`落とし物 ${S.finds}／${S.findsN}`;G.font='bold 16px "BIZ UDPGothic"';const w=G.measureText(t).width+24;
-  G.fillStyle='rgba(247,244,238,.93)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(16,228,w,30,8);G.fill();G.stroke();G.fillStyle='#1d232b';G.textAlign='left';G.fillText(t,28,249)}
+  uiPanel(16,254,w,32,16);G.fillStyle=UI.yel;G.textAlign='left';G.fillText(t,28,276)}
