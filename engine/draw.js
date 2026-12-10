@@ -194,7 +194,8 @@ function drawTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140;for(const d o
       G.strokeStyle='rgba(255,255,255,.9)';G.lineWidth=1.2;G.beginPath();for(let x=s[0]+6;x<s[1];x+=14){const y=surf(p,x);G.moveTo(x,y);G.lineTo(x+5,surf(p,x+5))}G.stroke()}
     for(const L of p.logs||[]){const y=surf(p,L);G.save();G.translate(L,y-8);G.rotate(Math.atan2(surf(p,L+5)-surf(p,L-5),10));const v3=Math.round(L)+C.vseed,i3=aimg('prop_log3d',v3),im=aimg('prop_log',v3);if(i3){const w=112,h=w*i3.height/i3.width;if(v3%2)G.scale(-1,1);G.drawImage(i3,-w/2,10-h,w,h)}else if(im){G.drawImage(im,-32,-12,64,22)}else{G.fillStyle='#6b4a2c';G.beginPath();G.roundRect(-20,-8.5,40,17,8);G.fill();G.fillStyle='#c79a63';G.beginPath();G.ellipse(19,0,4,8,0,0,7);G.fill()}G.restore()}}
   for(const o of C.posts||[]){{const sn=zoneAt(o.y)==='snow'||(zoneAt(o.y)==='ridge'&&C.snow);if(prop(aimg(sn?'prop_boulder_snow':'prop_boulder',Math.round(o.x)+C.vseed),o.x,o.y+15,32,o.x%2<1))continue}G.fillStyle='#6b665e';G.strokeStyle='#3d3a35';G.lineWidth=1.2;G.beginPath();G.moveTo(o.x-6,o.y+14);G.lineTo(o.x-4,o.y-12);G.lineTo(o.x+3,o.y-15);G.lineTo(o.x+6,o.y+14);G.closePath();G.fill();G.stroke()}
-  for(const s of C.signs){const p=PL[s.p],y=surf(p,s.x);if(!prop(aimg('prop_sign',Math.round(s.x)+C.vseed),s.x,y+3,78)){G.strokeStyle='#4a3a28';G.lineWidth=2.5;G.beginPath();G.moveTo(s.x,y);G.lineTo(s.x,y-50);G.stroke()}
+  // 「この先 川」「この先 一枚岩」などの立て看板は出さない（先生の希望）。出すときは SIGNS_ON を true にする
+  if(SIGNS_ON)for(const s of C.signs){const p=PL[s.p],y=surf(p,s.x);if(!prop(aimg('prop_sign',Math.round(s.x)+C.vseed),s.x,y+3,78)){G.strokeStyle='#4a3a28';G.lineWidth=2.5;G.beginPath();G.moveTo(s.x,y);G.lineTo(s.x,y-50);G.stroke()}
     if(s.icon&&SIGNPIC[s.icon]){drawPictoSign(s,y);continue}
     G.font='bold 8px "BIZ UDPGothic"';const w=Math.max(G.measureText(s.t[0]).width,G.measureText(s.t[1]).width)+10;G.fillStyle='rgba(244,239,228,.95)';G.strokeStyle='#4a3a28';G.lineWidth=1;G.beginPath();G.rect(s.x-w/2,y-72,w,24);G.fill();G.stroke();
     G.fillStyle='#222';G.textAlign='center';G.fillText(s.t[0],s.x,y-62);G.font='7px "BIZ UDPGothic"';G.fillText(s.t[1],s.x,y-52);G.textAlign='left'}
@@ -311,6 +312,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   // いまの位置（登山者の印）
   G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx,my-11);G.lineTo(mx+9,my+6);G.lineTo(mx-9,my+6);G.closePath();G.fill();G.stroke();
   G.fillStyle=UI.txt;G.font='bold 13px "BIZ UDPGothic"';G.textAlign='center';G.lineWidth=3;G.strokeStyle='rgba(10,16,12,.7)';G.strokeText('山頂',mx,top-32);G.fillText('山頂',mx,top-32);G.textAlign='left'}
+const SIGNS_ON=false;
 const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(typeof invOverlay==='function')invOverlay()}   // リュックの画面は engine/inv.js（HTML）
 

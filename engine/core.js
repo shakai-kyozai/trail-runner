@@ -3,7 +3,8 @@
 let Engine,Bodies,Body,Composite,Constraint,Events;function initMatter(){({Engine,Bodies,Body,Composite,Constraint,Events}=Matter)}
 const LW=1280,LH=720;let Z=1.5;
 const TT={walk:2.1,jx:2,dash:1.7,jump:6.2,maxDrive:48,step:1000/60,
-  st:{max:100,up:.1,upk:.012,down:.04,dash:5,jump:2.5,move:.9,food:40,eat:2.5,rest:15,restSt:15,low:25,tired:.6}};
+  st:{max:100,up:.1,upk:.012,down:.04,dash:5,jump:2.5,move:.9,food:40,eat:2.5,rest:15,restSt:15,terrace:5,low:25,tired:.6}};
+// terrace＝大岩壁の岩だな（テラス）で立ち止まっている間、1秒にもどるスタミナ
 // food＝行動食1つでもどるスタミナ　eat＝食べ終わるまでの秒数（歩きながら食べる）　rest・restSt＝食料がないときに座って休む秒数と、もどるスタミナ
 // 倒木の当たりの大きさ（横・高さ）
 const LOG={w:60,h:20};
@@ -429,7 +430,7 @@ function engineStep(dt){T+=dt;if(!S)return;
     if(LV.cold&&!S.eq.rain)useSt(LV.cold*dt);
     if(S.eq.oxy){S.oxy=Math.max(0,S.oxy-dt*.6);if(S.oxy<=0){S.eq.oxy=false;toast('酸素ボンベが空になりました。')}}
     if(S.mode!=='walk'){S.burst=null;S.slip=null}
-    if(S.mode==='walk'){walkCtl(dt);if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();hutTick(dt);if(S.halt)return;onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
+    if(S.mode==='walk'){walkCtl(dt);{const tp0=PL[S.plat];if(S.mode==='walk'&&tp0&&tp0.terrace&&T-S.gnd<.12&&!KEY.L&&!KEY.R&&!S.dashing)S.stam=Math.min(TT.st.max,S.stam+TT.st.terrace*dt)}if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();hutTick(dt);if(S.halt)return;onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
     else if(S.mode==='climb')climbCtl(dt);else if(S.mode==='rope')ropeCtl(dt);else if(S.mode==='mant')mantCtl(dt);else if(S.mode==='ledge')ledgeCtl(dt);else if(S.mode==='trav')travCtl(dt);
     else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(TT.st.max,S.stam+TT.st.restSt);S.toldEmpty=0;S.toldLow=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
     else if(S.mode==='trip')tripCtl(dt);

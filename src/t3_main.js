@@ -28,16 +28,16 @@ function drawIdle(){drawBackdrop()}
 function drawBackdrop(){g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#7fb0d6');gr.addColorStop(1,'#d9e8f0');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
   g.fillStyle='#b5c9d6';g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=40)g.lineTo(x,330-90*Math.sin(x/170)-40*Math.sin(x/53));g.lineTo(VW,VH);g.fill()}
 // 写真の背景（あれば使う）。登るほど、遠くの山なみが下に沈んで見える
-const BGW={npterr:1,nphigh:0,npgorge:0};
+// （地域の絵 npterr・nphigh・npgorge は使わない。bg/ の絵はそのまま残す）
 function drawBg(){loadBg();g.setTransform(1,0,0,1,0,0);
   if(BG.imgs.sky&&BG.imgs.far&&BG.imgs.mid){g.drawImage(BG.imgs.sky,0,0,VW,VH);const alt=Math.max(0,-(cam.y+200));
-    // いる場所に合わせて、中くらいの山と近い山の間に、地域の絵を重ねる（ゆっくり切りかえる）
-    const zk=CH&&S&&!S.dead?zoneOfY(CH.base.position.y):null,px=CH?CH.base.position.x:0,nearDeep=(C.rivers||[]).some(r=>r.kind==='deep'&&px>r.a-420&&px<r.b+300);
-    const want={npterr:zk==='forest'&&!nearDeep?1:0,nphigh:(zk==='rock'||zk==='scree')&&!nearDeep?1:0,npgorge:nearDeep?1:0};
-    for(const k in want)BGW[k]+=(want[k]-BGW[k])*.03;
-    const lay=(n,i,a)=>{const c=BG.imgs[n];if(!c||a<.01)return;const L=BGL[n],info=(BGINFO[n]||{sky:150});
-      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.22,.26][i]*KS,ox=-(((cam.x*KS*L.pf*2)%c.width)+c.width)%c.width;g.globalAlpha=a;for(let x=ox;x<VW;x+=c.width)g.drawImage(c,x,y);g.globalAlpha=1};
-    lay(BG.imgs.npfar?'npfar':'far',0,1);lay('mid',1,1);for(const k of ['npterr','nphigh','npgorge'])lay(k,2,BGW[k]);lay('near',3,1);return}
+    // 絵は、1枚おきに左右を反転して並べる（つなぎ目で絵がとぎれないように）。いちばん手前の絵は、下のはしの色を画面の下までのばす
+    const lay=(n,i,a)=>{const c=BG.imgs[n];if(!c||a<.01)return;const L=BGL[n],info=(BGINFO[n]||{sky:150}),w=c.width;
+      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.22,.26][i]*KS,sx=cam.x*KS*L.pf*2,k0=Math.floor(sx/w);g.globalAlpha=a;
+      for(let k=k0,x=k0*w-sx;x<VW;k++,x+=w){if(k%2){g.save();g.translate(x+w,0);g.scale(-1,1);g.drawImage(c,0,y);if(i===3&&y+c.height<VH)g.drawImage(c,0,c.height-2,w,2,0,y+c.height-1,w,VH-y-c.height+1);g.restore()}
+        else{g.drawImage(c,x,y);if(i===3&&y+c.height<VH)g.drawImage(c,0,c.height-2,w,2,x,y+c.height-1,w,VH-y-c.height+1)}}g.globalAlpha=1};
+    // 地域の絵（段々畑の村・高地の村・谷）は、切りぬいたふちが不自然に見えるので使わない。遠い山なみ・中くらいの山・近い山の3枚の写真だけを重ねる（絵のタッチがちがう npfar も使わない）
+    lay('far',0,1);lay('mid',1,1);lay('near',3,1);return}
   g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
 /* ---- 道のり（標識の位置は、ふもとから山頂までを 0〜10000 で記録する） ---- */
 function posAt(rx){rx=Math.max(0,Math.min(ROUTE_LEN-1,rx));const L=C.legs;for(let i=0;i<L.length;i++){const l=L[i];if(rx<=l.s+l.len){

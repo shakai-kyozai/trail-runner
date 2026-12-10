@@ -4,13 +4,16 @@
    branch＝右の折り返しから、さらに右へ進んで岩壁（ロープ）を登る近道の数（つくれる場所があるときだけ）。
    wallH＝岩壁の高さ、ropeH＝一枚岩（ロープ）の高さ、fork＝岩壁の手前に巻き道（遠回りだが安全な道）をつける割合。
    river＝川（樹林帯と岩場に出る。どのレベルにも出す）。w＝出やすさ、max＝1つの山に出る数の上限、deep＝深い川（吊り橋かロープでわたる）になる割合、
-     rise＝雨がふっていない日にも、上流の雨や雪どけで水かさが増える川になる割合（雨の日は、すべての川の水かさが増える） */
+     rise＝雨がふっていない日にも、上流の雨や雪どけで水かさが増える川になる割合（雨の日は、すべての川の水かさが増える）
+   big＝大岩壁（アルパインの大きな岩壁）。[ピッチの数, 1ピッチの高さの下限, 上限, 出はじめる高さの割合]。ピッチの間に、休める小さな岩だな（テラス）がある。
+     空気がうすい所（thin）より下で登り終わるようにしてある。高さを変えるときは、出はじめる割合＋ピッチの高さの合計が thin をこえないようにする。
+     巻き道はない。0 のレベルには出さない */
 const GEN={
- 1:{H:1100,w:{trail:3,sw:2,wall:1.3,gap:.8,slab:0,ice:0},wallH:[120,160],ropeH:[110,140],fork:.6,trav:[0,30],slope:[6,28],steep:.25,tiers:[2,2],thin:0,snowFrom:2,crev:0,branch:1,river:{w:1.3,max:2,deep:.35,rise:.2}},
- 2:{H:1200,w:{trail:3,sw:2,wall:1.4,gap:1,slab:.8,ice:0},wallH:[150,200],ropeH:[130,170],fork:.6,trav:[0,50],slope:[8,32],steep:.35,tiers:[2,4],thin:0,snowFrom:.72,crev:0,branch:1,river:{w:1.3,max:3,deep:.45,rise:.3}},
- 3:{H:1300,w:{trail:2.5,sw:2,wall:1.6,gap:1,slab:1,ice:.9},wallH:[190,250],ropeH:[170,220],fork:.55,trav:[0,70],slope:[10,36],steep:.45,tiers:[2,4],thin:0,snowFrom:.58,crev:1,branch:2,river:{w:1.2,max:3,deep:.5,rise:.4}},
- 4:{H:1400,w:{trail:2.2,sw:2,wall:1.8,gap:1.1,slab:1,ice:1},wallH:[230,300],ropeH:[210,260],fork:.5,trav:[0,90],slope:[12,40],steep:.5,tiers:[2,4],thin:.74,snowFrom:.52,crev:1,branch:2,river:{w:1.1,max:3,deep:.55,rise:.5}},
- 5:{H:1500,w:{trail:2,sw:2,wall:2,gap:1.2,slab:1.2,ice:1.2},wallH:[260,340],ropeH:[240,300],fork:.5,trav:[0,90],slope:[14,42],steep:.55,tiers:[2,4],thin:.68,snowFrom:.45,crev:1,branch:2,river:{w:1,max:3,deep:.6,rise:.6}}};
+ 1:{H:1100,big:0,w:{trail:3,sw:2,wall:1.3,gap:.8,slab:0,ice:0},wallH:[120,160],ropeH:[110,140],fork:.6,trav:[0,30],slope:[6,28],steep:.25,tiers:[2,2],thin:0,snowFrom:2,crev:0,branch:1,river:{w:1.3,max:2,deep:.35,rise:.2}},
+ 2:{H:1200,big:0,w:{trail:3,sw:2,wall:1.4,gap:1,slab:.8,ice:0},wallH:[150,200],ropeH:[130,170],fork:.6,trav:[0,50],slope:[8,32],steep:.35,tiers:[2,4],thin:0,snowFrom:.72,crev:0,branch:1,river:{w:1.3,max:3,deep:.45,rise:.3}},
+ 3:{H:1300,big:0,w:{trail:2.5,sw:2,wall:1.6,gap:1,slab:1,ice:.9},wallH:[190,250],ropeH:[170,220],fork:.55,trav:[0,70],slope:[10,36],steep:.45,tiers:[2,4],thin:0,snowFrom:.58,crev:1,branch:2,river:{w:1.2,max:3,deep:.5,rise:.4}},
+ 4:{H:1400,big:[2,200,250,.33],w:{trail:2.2,sw:2,wall:1.8,gap:1.1,slab:1,ice:1},wallH:[230,300],ropeH:[210,260],fork:.5,trav:[0,90],slope:[12,40],steep:.5,tiers:[2,4],thin:.74,snowFrom:.52,crev:1,branch:2,river:{w:1.1,max:3,deep:.55,rise:.5}},
+ 5:{H:1500,big:[3,170,220,.22],w:{trail:2,sw:2,wall:2,gap:1.2,slab:1.2,ice:1.2},wallH:[260,340],ropeH:[240,300],fork:.5,trav:[0,90],slope:[14,42],steep:.55,tiers:[2,4],thin:.68,snowFrom:.45,crev:1,branch:2,river:{w:1,max:3,deep:.6,rise:.6}}};
 /* ===== ミスを誘うしかけ（レベルごと。先生が数値を変えられる） =====
    rhythm＝リズム崩し：同じ間かくの岩のすき間が n 個続き、最後の1つだけ間かくが短い。w＝出やすさ、n＝すき間の数、step＝ふつうの間かく、short＝最後の短い間かく、gapW＝すき間の幅
    crumble＝崩れる足場：乗ると delay 秒で崩れる足場が、谷の上に len の長さで続く（止まらずにわたれば落ちない）。w＝出やすさ
@@ -58,16 +61,17 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     if(p.scree&&!once.scree){once.scree=1;hint(p,dir>0?p.scree[0][0]:p.scree[0][1],'ガレ場です。止まると足もとがくずれて、ずり落ちます。')}
     if(C.thinY>-1e9&&cy<C.thinY&&!once.thin){once.thin=1;const tx=x0+dir*20;C.signs.push({p:p.id,x:tx,icon:'oxy',t:['この先 空気がうすい','リュック（I）から酸素ボンベ']});hint(p,tx,'空気がうすくなってきました。酸素ボンベを使わないと、すぐにつかれて動きがにぶります。')}
     C.plats.push(p);C.legs.push({p:p.id,a:x0,b:cx});x=cx;y=cy;return p}
-  function wall(rope){const z=zoneOf(y),last=C.plats[C.plats.length-1];
+  function wall(rope,o={}){const z=zoneOf(y),last=C.plats[C.plats.length-1];
     // 岩壁の下に、立てる小さな平らな所をつける
     last.pts.push([x+40,y]);if(last.dir>0)C.legs[C.legs.length-1].b=x+40;
-    const h=rope?R(G.ropeH[0],G.ropeH[1]):R(G.wallH[0],G.wallH[1]),trav=rope?0:R(G.trav[0],G.trav[1])*(r()<.55?1:0);
-    const w={id:'w'+(wid++),rope:!!rope,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁',snowy:z==='snow'||z==='ridge'};
+    const h=o.h||(rope?R(G.ropeH[0],G.ropeH[1]):R(G.wallH[0],G.wallH[1])),trav=rope?0:R(G.trav[0],G.trav[1])*(r()<.55?1:0);
+    const w={id:'w'+(wid++),rope:!!rope,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:o.zone||(rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁'),snowy:z==='snow'||z==='ridge',big:o.big||0};
     last.wall=w.id;C.walls.push(w);C.legs.push({w:w.id});
     if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','リュック（I）からロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。リュック（I）を開いてロープを出してから進みます。')}}
+    else if(o.big){}
     else if(!once.wall){once.wall=1;hint(last,x-20,'岩壁です。光っている手がかりをクリック（タップ）すると、手がそこへのびます。')}
     // 巻き道：岩壁の手前で道が分かれ、左へ折り返して、ゆるい坂を2段登って岩壁の上に出る
-    if(r()<G.fork||!once.fork)detour(last,w);
+    if(!o.big&&(r()<G.fork||!once.fork))detour(last,w);
     x=w.ex;y=w.top}
   function detour(last,w){const F=w.bx-22-70,yF=surfAt(last,F);if(yF==null)return;const D=yF-w.top,end=w.bx-12;
     for(const deg of [7,9,11,13]){const s=Math.tan(deg*Math.PI/180),L1=(D-(end-F)*s)/(2*s);if(L1<160)return;if(L1>1100)continue;
@@ -93,6 +97,13 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     x+=wd;y+=R(-4,2)}
   // リズム崩し：同じ間かくの岩のすき間が続き、最後の1つだけ間かくが短い（ジャンプのリズムがくずれる）
   C.crumbles=[];const LS=[];   // LS＝落とし物を置ける危ない場所
+  // 大岩壁：岩壁を何ピッチも続けて登る。ピッチの間に、立って休める小さな岩だな（テラス）がある。巻き道はない
+  function bigwall(){const [n,h0,h1]=G.big,last=C.plats[C.plats.length-1];
+    C.signs.push({p:last.id,x:x-40,icon:'',t:['この先 大岩壁',`${n}ピッチ・巻き道なし`]});
+    hint(last,x-90,`大岩壁です。${n}つの岩壁が、小さな岩だなをはさんで続きます。岩だなで立ち止まると、スタミナが少しもどります。風が強い間は、手をのばさずに待ちます。`);
+    for(let i=0;i<n;i++){wall(false,{h:R(h0,h1),big:i+1,zone:`大岩壁（${i+1}／${n}ピッチ）`});
+      if(i<n-1){const t=trail(1,R(110,140),{flat:1});t.zone='岩だな（テラス）';t.terrace=1;t.exposed=true}}
+    C.big={n}}
   function rhythm(){const L=LURE[lv].rhythm,st=R(L.step[0],L.step[1]);let last=C.plats[C.plats.length-1];
     // 最初のすき間の手前は、ふつうの間かくと同じ長さの平らな道にする（リズムをつくる）
     last=trail(1,st,{flat:1,flat2:1});
@@ -127,7 +138,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     if(!once.deep){once.deep=1;hint(last,x-60,'深い川です。歩いてはわたれません。岸で → を押してロープにつかまり、F・J を交互に押してわたります。')}
     x+=W}
   trail(1,R(480,620),{flat:1});
-  let prev='',nRiv=0,nRhy=0;const firstRiv=G.H*R(.04,.12);
+  let prev='',nRiv=0,nRhy=0,nBig=0;const firstRiv=G.H*R(.04,.12);
   while(-y<G.H*.88){const z=zoneOf(y);
     const opts=[['trail',G.w.trail],['sw',z!=='ridge'?G.w.sw:0],['wall',z!=='forest'&&prev!=='wall'?G.w.wall:0],['gap',prev!=='gap'?G.w.gap:0],
       ['slab',z!=='forest'&&prev!=='slab'?G.w.slab:0],['ice',(z==='snow'||z==='ridge')&&prev!=='ice'?G.w.ice:0],
@@ -139,6 +150,8 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     // リズム崩しと崩れる足場も、どの山にも1つは出す
     if(ty!=='river'&&!nRhy&&-y>G.H*.12&&z!=='ridge'&&prev!=='gap')ty='rhythm';
     else if(ty!=='river'&&!C.crumbles.length&&-y>G.H*.38&&z!=='forest'&&prev!=='gap')ty='crumble';
+    // 大岩壁（高いレベルだけ）：決めた高さをこえたら、1つ出す
+    if(G.big&&!nBig&&-y>G.H*G.big[3]){bigwall();nBig++;trail(1,R(220,320));prev='wall';continue}
     if(ty==='river'){river();nRiv++;trail(1,R(220,320));prev=ty;continue}
     if(ty==='rhythm'){rhythm();nRhy++;trail(1,R(200,300));prev=ty;continue}
     if(ty==='crumble'){crumble();trail(1,R(200,300));prev=ty;continue}
