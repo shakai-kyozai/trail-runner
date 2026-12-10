@@ -124,7 +124,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     // 板がぬけた穴：奥（0）と手前（1）の列に、同じ所で両方ぬけないように置く
     const holes=[];let hx=x+R(26,40),ln=r()<.5?0:1;while(hx<x+W-34){const w=R(16,22);holes.push({lane:ln,x0:hx,x1:hx+w});hx+=w+R(26,44);ln=r()<.7?1-ln:ln}
     C.rivers.push({id,kind:'deep',a:x,b:x+W,y,wy:y+R(72,88),holes,p:p.id,bank:last.id,rise});
-    if(!once.deep){once.deep=1;hint(last,x-60,'深い川です。歩いてはわたれません。岸で ↑ を押すと吊り橋、↓ を押すとロープでわたります。')}
+    if(!once.deep){once.deep=1;hint(last,x-60,'深い川です。歩いてはわたれません。岸で → を押してロープにつかまり、F・J を交互に押してわたります。')}
     x+=W}
   trail(1,R(480,620),{flat:1});
   let prev='',nRiv=0,nRhy=0;const firstRiv=G.H*R(.04,.12);

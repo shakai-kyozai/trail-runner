@@ -140,7 +140,7 @@ function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'
   buildWorld();riverInit();dirtReset();scrReset();RVK={U:0,D:0};CH=makeChar(40,surf(C.plats[0],40));
   S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
      eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});
-  lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=1.5;if(typeof sndNewClimb==='function')sndNewClimb()}
+  invInit();lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=1.5;if(typeof sndNewClimb==='function')sndNewClimb()}
 /* ---- 風 ---- */
 function windNow(){if(!LV.wind)return 0;const t=WIND.t,dirn=Math.sin(t*.045+1)>-.35?-1:1;
   const gust=Math.max(0,Math.sin(t*.55)+Math.sin(t*1.37+1)*.6+Math.sin(t*.23+2)*.5-.35)/1.6;return dirn*Math.min(1.25,LV.wind*(.3+gust*1.1))}
@@ -156,7 +156,7 @@ function geoGround(){const b=CH.base,x=b.position.x,fy=b.position.y+5;let best=n
   for(const p of C.plats){if(!p.logs||x<X0(p)-20||x>X1(p)+20)continue;for(const L of p.logs){if(Math.abs(x-L)<LOG.w/2){const d=surf(p,L)-LOG.h+.5-fy;if(d>-2.5&&d<3.5){S.gnd=T;S.gndN=1;S.gndAng=0;S.gndPlat=p;return}}}}
   if(best){const a=best.pts;let i=1;while(i<a.length-1&&x>a[i][0])i++;const an=Math.atan2(a[i][1]-a[i-1][1],a[i][0]-a[i-1][0]);S.gnd=T;S.gndN=Math.abs(Math.cos(an));S.gndAng=an;S.gndPlat=best}}
 function zoneOfY(y){const f=-y/C.H,sf=GEN[C.lv].snowFrom;if(f<.2)return'forest';if(f<sf)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'}
-function walkCtl(dt){const c=CH,b=c.base,dir=(KEY.R?1:0)-(KEY.L?1:0);geoGround();const gnd=T-S.gnd<.12;if(dir)S.face=dir;
+function walkCtl(dt){const c=CH,b=c.base,dir=S.pick?0:(KEY.R?1:0)-(KEY.L?1:0);geoGround();const gnd=T-S.gnd<.12;if(dir)S.face=dir;
   if(foodQ){foodQ=0;if(gnd){useItem('food');return}}
   const p=PL[S.plat];const x=b.position.x;
   // 今いる道（足もとの道）と、つづら折りの曲がり角
@@ -197,7 +197,7 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(KEY.R?1:0)-(KEY.L?1:0);geoGround()
   // 歩いている間は、上半身の重さを足にかけない（坂で後ろへずり落ちないように）
   if(gnd){for(const q of [c.torso,c.armL,c.armR])Body.applyForce(q,q.position,{x:0,y:-q.mass*.001});Body.setVelocity(c.torso,{x:c.torso.velocity.x+(b.velocity.x-c.torso.velocity.x)*.5,y:c.torso.velocity.y+(b.velocity.y-c.torso.velocity.y)*.5})}else Body.setVelocity(c.torso,{x:c.torso.velocity.x+(b.velocity.x-c.torso.velocity.x)*.25,y:c.torso.velocity.y});
   if(gnd&&!dir&&inR(p.scree,x)){Body.setVelocity(b,{x:-p.dir*.18,y:b.velocity.y});S.slide=1}else S.slide=0;
-  if(jumpQ){jumpQ=0;if(gnd||T-S.gnd<.16){S.gnd=-9;const jx=dir?dir*TT.jx*(dash?TT.dash:1)*(S.stam<=0?.8:1):b.velocity.x;Body.setVelocity(b,{x:jx,y:-TT.jump});Body.setVelocity(c.torso,{x:jx,y:-TT.jump*.95});useSt(TT.st.jump)}}
+  if(jumpQ){jumpQ=0;if(!S.pick&&(gnd||T-S.gnd<.16)){S.gnd=-9;const jx=dir?dir*TT.jx*(dash?TT.dash:1)*(S.stam<=0?.8:1):b.velocity.x;Body.setVelocity(b,{x:jx,y:-TT.jump});Body.setVelocity(c.torso,{x:jx,y:-TT.jump*.95});useSt(TT.st.jump)}}
   // スタミナ
   if(gnd&&Math.abs(b.velocity.x)>.2){const up=-b.velocity.y*Math.sign(b.velocity.x||1)>0;const ang=Math.acos(Math.min(1,S.gndN))*180/Math.PI;const pk=S.eq.hand==='pole'?.6:1;
     if(up)useSt((TT.st.up+ang*TT.st.upk)*pk*(dash?1.4:1)*dt);else useSt(TT.st.down*pk*dt)}
@@ -237,7 +237,7 @@ function uprightCtl(dt,k){const t=CH.torso;let a=t.angle;while(a>Math.PI)a-=2*Ma
   // 転んだ
   if(S.mode==='walk'){if(Math.abs(a)>1.15)S.tilt+=dt;else S.tilt=0;if(S.tilt>.45){S.tilt=0;setChar(CH.base.position.x,CH.base.position.y+5);
     miss(Math.abs(WIND.v)>.7?'blow':'fallover',Math.abs(WIND.v)>.7?'強い風にあおられて、たおれました。風が強いときは止まってたえます。':'バランスをくずして、たおれました。')}}}
-function windForce(){const f=WIND.v*.00011;for(const b of [CH.torso,CH.armL,CH.armR])Body.applyForce(b,b.position,{x:f*b.mass*(S.mode==='walk'?(PL[S.plat].exposed?.6:.25):1),y:0});
+function windForce(){const f=WIND.v*.00011;for(const b of [CH.torso,CH.armL,CH.armR])Body.applyForce(b,b.position,{x:f*b.mass*(S.mode==='walk'?(PL[S.plat].exposed?.6:.25):S.mode==='trav'?.15:1),y:0});
   if(S.rp)for(const s of S.rp.segs)Body.applyForce(s,s.position,{x:f*s.mass*1.5,y:0})}
 
 /* ---- 岩壁（手がかりを、手でつかむ） ---- */
@@ -247,6 +247,7 @@ const LIMBS=['LH','RH'],KEYL={LH:'F',RH:'J'},NAME={LH:'左手',RH:'右手'},SPAN
 const CLIMB={early:.2,win:.45,k:.09,max:5,sway:1.25};   // sway＝ロープがこれより速くゆれているときにたぐると、手がはずれる
 // F・J（左手・右手）を押した
 function handPress(l){if(!S)return;
+  if(S.mode==='walk'){if(l==='LH'&&typeof lurePick==='function')lurePick();return}
   if(S.mode==='trav'){travPress(l);return}
   if(S.mode==='climb'){const cl=S.cl;usedKeys=1;if(cl.mv){if(cl.mv.t>=CLIMB.early||cl.next){if(!cl.next)cl.next=l;return}cmd(l,null);return}climbGo(l)}
   else if(S.mode==='rope'){const r=S.rp;if(r.mv){if(!r.next)r.next=l;return}ropeGo(l)}}
@@ -348,11 +349,8 @@ function useItem(k){const it=ITEMS.find(i=>i.k===k);if(!it)return;const e=S.eq;
   if(k==='food'){S.bag=false;if(S.eat)return;
     if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}if(S.wade||(S.brg&&S.plat===S.brg.r.p)){toast('川の中や吊り橋の上では、座って休めません。向こう岸まで進みます。',2.4);return}S.mode='rest';S.rest=TT.st.rest;toast(`食料がないので、座って${TT.st.rest}秒休みます。スタミナが少しもどります。`,2.6);return}
     S.food--;S.eat={t:0};toast('歩きながら行動食を食べます。',1.8);return}
-  if(it.slot==='hand'){e.hand=e.hand===k?null:k;toast(e.hand?it.name+'を手に持ちました。':it.name+'をリュックにしまいました。',1.8)}
-  else if(k==='cramp'){e.feet=e.feet==='cramp'?'boots':'cramp';toast(e.feet==='cramp'?'アイゼンをつけました。凍った斜面を歩けます。土や岩の道では歩きにくくなります。':'アイゼンをはずしました。',2.4);updIce()}
-  else if(k==='oxy'){if(S.oxy<=0){toast('酸素ボンベは空です。');return}e.oxy=!e.oxy;toast(e.oxy?'酸素ボンベを使いはじめました。':'酸素ボンベを止めました。',1.8)}
-  else{e[k]=!e[k];toast((e[k]?'':'')+it.name+(e[k]?'を使いはじめました。':'をしまいました。'),1.8)}
-  S.bag=false}
+  // 道具：体の装備の場所と、リュックのます目を行き来する（engine/inv.js）
+  invToggle(k);S.bag=false}
 function updIce(){for(const p of C.plats)for(const s of p.segs)if(s.ice){s.friction=S.eq.feet==='cramp'?.9:.02;s.frictionStatic=S.eq.feet==='cramp'?2:.05}}
 
 /* ---- 大きなできごと ---- */

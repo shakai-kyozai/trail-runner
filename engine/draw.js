@@ -281,13 +281,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
     const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.fillStyle='#c8541e';G.font='bold 20px "BIZ UDPGothic"';G.fillText(`リズム ×${o.combo}`,LW/2,cy-10);G.globalAlpha=1}G.textAlign='left'}
   const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(247,244,238,.85)';G.fillRect(mx-6,top,12,bot-top);G.fillStyle='#d9542b';G.beginPath();G.arc(mx,bot-(bot-top)*f,8,0,7);G.fill();G.fillStyle='#1d232b';G.font='bold 13px "BIZ UDPGothic"';G.fillText('山頂',mx-14,top-8)}
 const BAG={x:LW-510,y:120,w:440,rh:50};
-function drawBag(){if(!S.bag)return;G.setTransform(KS,0,0,KS,0,0);const B=BAG;G.fillStyle='rgba(247,244,238,.97)';G.strokeStyle='#3a3f46';G.lineWidth=2;G.beginPath();G.roundRect(B.x,B.y,B.w,48+ITEMS.length*B.rh,12);G.fill();G.stroke();
-  G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText('リュック（数字キーかクリックで出す・しまう）',B.x+16,B.y+32);
-  ITEMS.forEach((it,i)=>{const y=B.y+44+i*B.rh,on=it.slot==='hand'?S.eq.hand===it.k:it.k==='cramp'?S.eq.feet==='cramp':it.k==='food'?false:S.eq[it.k],has=!S.carry||it.k==='food'||S.carry[it.k];
-    G.globalAlpha=has?1:.45;G.fillStyle=on?'#ffe9a8':has?'#fff':'#e4e2dc';G.strokeStyle='#bbb';G.lineWidth=1;G.beginPath();G.roundRect(B.x+10,y,B.w-20,B.rh-6,8);G.fill();G.stroke();
-    const ic=aimg('icon_'+it.k,0);if(ic){const s=40,r=Math.min(s/ic.width,s/ic.height);G.drawImage(ic,B.x+18+(s-ic.width*r)/2,y+2+(s-ic.height*r)/2,ic.width*r,ic.height*r)}const tx=ic?B.x+66:B.x+22;
-    G.fillStyle='#1d232b';G.font='bold 18px "BIZ UDPGothic"';G.fillText(`${i+1}　${it.name}${it.k==='food'?'（のこり'+S.food+'）':it.k==='oxy'?'（'+Math.round(S.oxy)+'%）':''}${on?'　使用中':''}${has?'':'　（持ってきていない）'}`,tx,y+21);
-    G.font='13px "BIZ UDPGothic"';G.fillStyle='#555';G.fillText(it.desc,tx,y+39);G.globalAlpha=1})}
+function drawBag(){if(typeof invOverlay==='function')invOverlay()}   // リュックの画面は engine/inv.js（HTML）
 
 /* ---- 画面の効果（光のにじみ・色あい・周辺減光・日ざし・霧・ただようちり） ----
    重い端末では自動で軽くする（光のにじみと、ちりを切る） */

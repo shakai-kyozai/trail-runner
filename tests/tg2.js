@@ -14,7 +14,7 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
   if(S.mode==='rope'){if(t>=nx){const sv=Math.abs(S.rp.segs[S.rp.on.LH].velocity.x);if(sv<.6){nx=t+.4;R.ropePull(S.rp.last==='LH'?'RH':'LH')}}return}
   // 川：深い川の岸では吊り橋かロープを選ぶ（RIV=bridge・rope、なければ交互）。吊り橋では、前の穴をよけて列を移る。ロープではゆれが小さいときにたぐる
   if(S.mode==='trav'){if(t>=nx&&Math.abs(CH.torso.velocity.x)<.55){nx=t+.38;R.travPress(S.tv.last==='LH'?'RH':'LH')}return}
-  if(S.mode==='walk'&&S.choose){const w=(new URLSearchParams(location.search).get('riv'))||window.__riv||((window.__rc=(window.__rc||0)+1)%2?'bridge':'rope');window.__blog.push(w+'@'+Math.round(t));if(w==='rope')R.startTrav(S.choose);else R.chooseBridge(S.choose);return}
+  if(S.mode==='walk'&&S.choose){const w=(new URLSearchParams(location.search).get('riv'))||window.__riv||'rope';window.__blog.push(w+'@'+Math.round(t));if(w==='rope')R.startTrav(S.choose);else R.chooseBridge(S.choose);return}
   if(S.mode==='walk'&&S.brg&&S.plat===S.brg.r.p){const B=S.brg,bx=CH.base.position.x,ln=B.lane,h=B.r.holes.find(o=>o.lane===ln&&o.x1>bx-2&&o.x0-bx<34);if(h){const o2=B.r.holes.find(o=>o.lane!==ln&&o.x1>bx-6&&o.x0-bx<26);if(!o2)B.lane=1-ln}
     if(Math.abs(B.lz-B.lane)>.3&&B.r.holes.some(o=>o.lane===(B.lz<.5?0:1)&&o.x0-bx<10&&o.x1>bx))return}
   if(S.mode==='walk'){const rv=(C.rivers||[]).find(r=>r.kind==='ford'&&r.a-CH.base.position.x>0&&r.a-CH.base.position.x<70);if(rv&&S.stam<70&&S.food>0&&!S.eat&&S.t-S.gnd<.12){R.useItem('food');return}}

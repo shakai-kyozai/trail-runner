@@ -3,9 +3,9 @@
    水：トレイルドライバーと同じく、4px ごとの水の柱が、高い所から低い所へ流れる。歩くと波が立ち、川底の泥がまい上がって水がにごる。雨の日は泥水の色になる。
    浅い川（ford）：水の中ではスタミナが急に減る。深いほど速く減り、流れに体がゆさぶられる。
      スタミナが ford.ask より少なくなるか、水かさが ford.deep より深くなると、問題が出る。正しく答えるとふんばれる。まちがえると流される。
-   深い川（deep）：岸で ↑（吊り橋）か ↓（ロープ）を選ぶ。
+   深い川（deep）：ロープだけでわたる（吊り橋はなくした）。岸で → を押すとロープにつかまる。
      吊り橋：板が奥と手前の2列にならぶ。ところどころ板がぬけた穴があるので、↑・↓で列を移ってよける。穴をふむと板のはしにぶら下がり、問題が出る。
-     ロープ：川の上に張ったロープに両手でぶら下がり、F（左手）と J（右手）を交互に押して一歩ずつ進む。風で体がゆれている間に手をはなすと、問題が出る。
+     ロープ：川の上に張ったロープに両手でぶら下がり、F（左手）と J（右手）を交互に押して一歩ずつ進む。風が吹いても、交互に押せばかならず前へ進む。力（スタミナ）がつきると、問題が出る。
        水かさが増えると足が水につかり、流れに引っぱられて、スタミナが早く減る。
    増水：雨の日はすべての川、そのほかの日は gen.js の river.rise の割合の川で、時間とともに水面が上がる。
    体の汚れ：川の水・雨・泥・雪で、体がぬれたり汚れたりする（足もとから、つかった高さまで）。ぬれたまま寒い所にいると、スタミナが減る。
@@ -72,19 +72,20 @@ function riverTick(dt){if(!C.rivers||!C.rivers.length)return;const b=CH.base,x=b
     if(S.t>(S.fordOK||0)){if(dep>RIV.ford.deep){S.fordOK=S.t+6;miss('ford','水かさが増えて、腰より深くなりました。水かさが増える川は、早いうちにわたります。');return}
       if(S.stam<RIV.ford.ask){S.fordOK=S.t+6;miss('ford','川の流れに足をとられそうになりました。川に入る前に食料を食べて、スタミナをもどしておきます。');return}}}
   else S.wadeK=1;
-  // 深い川の岸：吊り橋かロープかを選ぶ
+  // 深い川の岸：→ で進むと、川の上に張ったロープにつかまる（吊り橋はない）
   S.choose=null;
   for(const r of C.rivers){if(r.kind!=='deep')continue;
     if(S.plat===r.bank&&x>r.a-40&&x<r.a+2&&gnd&&!S.brg){S.choose=r;
-      if(!S.toldDeep){S.toldDeep=1;toast('深い川です。歩いてはわたれません。<br>↑：吊り橋をわたる　↓：ロープでわたる',4)}
-      if(eU){chooseBridge(r);return}if(eD){startTrav(r);return}}}
+      if(!S.toldDeep){S.toldDeep=1;toast('深い川です。歩いてはわたれません。<br>岸で → を押すと、川の上に張ったロープにつかまります。',4)}
+      if((KEY.R&&x>r.a-16)||eU||eD){startTrav(r);return}}}
   // 吊り橋の上
   const B=S.brg;if(B){const r=B.r;if(x>r.b+30||x<r.a-50){S.brg=null}else{
     if(eU)B.lane=0;if(eD)B.lane=1;B.lz+=Math.sign(B.lane-B.lz)*Math.min(Math.abs(B.lane-B.lz),dt/RIV.bridge.lane);
     if(!S.toldLane&&x>r.a+4){S.toldLane=1;toast('板が奥と手前の2列にならんでいます。板がぬけた穴は、↑（奥の列）・↓（手前の列）で列を移ってよけます。',4)}
     if(gnd&&S.plat===r.p&&Math.abs(B.lane-B.lz)<.35){const ln=B.lz<.5?0:1,h=r.holes.find(o=>o.lane===ln&&x>o.x0+3&&x<o.x1-3);
       if(h){const side=b.velocity.x<-.1?-1:1,rx=side>0?h.x1:h.x0;S.wade=0;grabLedge(rx,surf(PL[r.p],rx),side,PL[r.p],'bridge');return}}}}}
-function chooseBridge(r){if(r.post){Composite.remove(E1.world,r.post);r.post=null}S.brg={r,lane:0,lz:0};S.choose=null;toast('吊り橋をわたります。',1.6)}
+// 吊り橋はなくした（深い川はロープだけでわたる）。前の操作（↑）や自動プレイから呼ばれても、ロープでわたる
+function chooseBridge(r){startTrav(r)}
 /* ---- ロープでわたる ---- */
 function startTrav(r){S.mode='trav';S.choose=null;S.bag=false;S.eat=null;S.wade=0;const u=r.a-4;
   S.tv={r,on:{LH:u,RH:u+7},last:null,mv:null,combo:0,endT:-9};releaseAll();setChar(u+3,ropeY(r,u+3)+60);
@@ -92,13 +93,15 @@ function startTrav(r){S.mode='trav';S.choose=null;S.bag=false;S.eat=null;S.wade=
   if(!S.toldTrav){S.toldTrav=1;toast('ロープに両手でぶら下がりました。左手（F）と右手（J）を交互に押して、一歩ずつ進みます。<br>風で体が大きくゆれている間は、手をはなさずに待ちます。',4.4)}}
 function travPress(l){const v=S&&S.tv;if(!v||S.mode!=='trav')return;usedKeys=1;if(v.mv){if(!v.next)v.next=l;return}travGo(l)}
 function travGo(l){const v=S.tv,r=v.r,o=l==='LH'?'RH':'LH';tempo(v,l);
-  if(l===v.last){v.last=null;for(const k of LIMBS){v.on[k]=Math.max(r.a-6,v.on[k]-RIV.trav.step*.8);travGrab(k,4)}useSt(3);toast('同じ手を続けて動かすと、手がすべってもどります。左右の手を交互に動かします。',2);return}
-  const sw=Math.abs(CH.torso.velocity.x);if(sw>RIV.trav.sway+.12*(v.combo||0)){v.last=null;v.combo=0;miss('trav','体が大きくゆれている間に手をはなしました。ゆれがおさまってから進みます。');return}
+  // 同じ手を続けて押しても進まない（もどりもしない）。風で体がゆれていても、F・J を交互に押せば、かならず前へ進む
+  if(l===v.last){if(S.t>(v.toldSame||0)){v.toldSame=S.t+3;toast('左手（F）と右手（J）を、交互に押して進みます。',1.6)}return}
   if(S.stam<=0){toast('力が残っていません。ゆれがおさまるのを待つと、少し力がもどります。',1.6);return}
   v.last=l;v.on[l]=Math.min(r.b+6,v.on[o]+RIV.trav.step+((v.combo||0)>=3?3:0));v.mv={l,t:0};travGrab(l,12);
   const up=ropeY(r,v.on[l])<ropeY(r,v.on[o]);useSt(RIV.trav.st*(up?1.6:1));if(typeof sndPlay==='function')sndPlay('rope')}
 function travGrab(l,len){const v=S.tv;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=grabC(l,{x:v.on[l],y:ropeY(v.r,v.on[l])},len)}
 function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
+  // 風や流れで体が横にゆれすぎないように、横の動きをおさえる（進む向きは、手の動きだけで決まる）
+  for(const o of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(o,{x:o.velocity.x*.9,y:o.velocity.y});
   // ぶら下がったまま、ゆれが小さいときは、少しずつ力がもどる
   if(!v.mv&&S.t-v.endT>1.2&&Math.abs(CH.torso.velocity.x)<.3&&S.stam<15)S.stam=Math.min(15,S.stam+dt*3);
   if(v.mv){v.mv.t+=dt/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;travGo(n)}}}
@@ -197,12 +200,12 @@ function bridgeRow(r,lane){const p=PL[r.p],off=lane?2.6:-2.6;G.lineWidth=1;
 function cable(r,yoff,lane){const p=PL[r.p],ya=r.y-30+yoff,mid=(r.a+r.b)/2,cy=x=>{const f=(x-mid)/((r.b-r.a)/2+8);return ya+16*(1-f*f)+surf(p,Math.max(r.a,Math.min(r.b,x)))-r.y};
   G.strokeStyle=lane?'#4a3a2a':'#3a2e22';G.lineWidth=lane?1.6:1.2;G.beginPath();for(let x=r.a-8;x<=r.b+8;x+=4)x===r.a-8?G.moveTo(x,cy(x)):G.lineTo(x,cy(x));G.stroke();
   G.lineWidth=.8;G.beginPath();for(let x=r.a+6;x<r.b;x+=10){G.moveTo(x,cy(x));G.lineTo(x,surf(p,x)+(lane?2:-2))}G.stroke()}
-function drawBridge(r,pass){const B=S.brg&&S.brg.r===r?S.brg:null,onFront=B&&B.lz>=.5;
+function drawBridge(r,pass){return;const B=S.brg&&S.brg.r===r?S.brg:null,onFront=B&&B.lz>=.5;   // 吊り橋はかかない（ロープだけ）
   if(pass===0){cable(r,-3,0);bridgeRow(r,0);if(!B||onFront)bridgeRow(r,1)}else{if(B&&!onFront)bridgeRow(r,1);cable(r,3,1)}}
 function drawTravRope(r){G.strokeStyle='#c8432b';G.lineWidth=1.6;G.lineCap='round';G.beginPath();for(let x=r.a-8;x<=r.b+8;x+=4){const y=ropeY(r,x);x===r.a-8?G.moveTo(x,y):G.lineTo(x,y)}G.stroke();G.lineCap='butt'}
 function drawChooseSign(r){const x=r.a-30,p=PL[r.bank];if(!p||x<X0(p))return;const y=surf(p,x);G.fillStyle='#4a3a28';G.fillRect(x-1.2,y-46,2.4,46);
   G.fillStyle='rgba(244,239,228,.96)';G.strokeStyle='#4a3a28';G.lineWidth=1;G.beginPath();G.rect(x-28,y-74,56,28);G.fill();G.stroke();
-  G.fillStyle='#222';G.textAlign='center';G.font='bold 7px "BIZ UDPGothic"';G.fillText('深い川',x,y-65);G.font='6.5px "BIZ UDPGothic"';G.fillText('↑ 吊り橋　↓ ロープ',x,y-55);G.textAlign='left'}
+  G.fillStyle='#222';G.textAlign='center';G.font='bold 7px "BIZ UDPGothic"';G.fillText('深い川',x,y-65);G.font='6.5px "BIZ UDPGothic"';G.fillText('ロープでわたる',x,y-55);G.textAlign='left'}
 // 吊り橋の上では、奥の列にいるときは少し上に、手前の列では少し下にかく
 function bridgeLaneOff(){const B=S&&S.brg;if(!B||S.plat!==B.r.p||S.mode!=='walk')return 0;return(B.lz-.5)*5.2}
 // 物資（背負子）：背中に箱をかく
@@ -210,15 +213,15 @@ function drawCargo(){if(!S||!(S.cargo>0)||S.dead||!CH)return;W();const t=CH.tors
   for(let i=0;i<S.cargo;i++){const p=tp(t,CH.o0.x-face*15,CH.o0.y-2-i*9);G.save();G.translate(p.x,p.y);G.rotate(t.angle);G.fillStyle=['#b08a52','#a07a44','#c09a62'][i%3];G.strokeStyle='#4a3420';G.lineWidth=1;G.fillRect(-6,-4.5,12,9);G.strokeRect(-6,-4.5,12,9);G.beginPath();G.moveTo(-6,0);G.lineTo(6,0);G.stroke();G.restore()}}
 // 画面の下の知らせ（岸で選ぶとき・吊り橋・ロープ・増える川）
 function drawRiverHud(){if(!S||S.dead||!C.rivers)return;let t=null;const x=CH.base.position.x;
-  if(S.choose)t='深い川です。　↑：吊り橋をわたる（板の穴に注意）　↓：ロープでわたる（F・J で一歩ずつ）';
+  if(S.choose)t='深い川です。　→ でロープにつかまり、F・J を交互に押して一歩ずつ進みます';
   else if(S.brg&&S.plat===S.brg.r.p)t='吊り橋：板がぬけた穴は、↑（奥の列）・↓（手前の列）で列を移ってよけます';
   else if(S.mode==='trav')t='ロープ：F（左手）と J（右手）を交互に押して進みます。体が大きくゆれている間は待ちます';
   else{const r=C.rivers.find(r=>r.rising&&x>r.a-260&&x<r.b+40);if(r)t=`増える川：水かさ ＋${Math.round(riseNow(r)/WPX*100)} cm（時間がたつほど深くなります）`}
   if(!t)return;G.setTransform(KS,0,0,KS,0,0);G.font='bold 18px "BIZ UDPGothic"';const w=G.measureText(t).width+36;G.fillStyle='rgba(16,22,30,.82)';G.beginPath();G.roundRect((LW-w)/2,LH-118,w,40,10);G.fill();G.fillStyle='#fff';G.textAlign='center';G.fillText(t,LW/2,LH-92);G.textAlign='left'}
-/* ===== 吹雪：画面（ゴーグル）に雪の粒がついて、まわりから見えにくくなる。E キー（またはボタンをタップ）で雪をぬぐう =====
+/* ===== 吹雪：画面（ゴーグル）に雪の粒がついて、まわりから見えにくくなる。E キー（またはボタンをタップ）で、手で雪をどかす =====
    SCR.rate＝1秒につく雪の粒の数（風が強いほど多い）　SCR.show＝見えにくさがこれをこえると「雪をぬぐう」の知らせを出す
    SCR.wipe＝ぬぐうのにかかる秒数　SCR.max＝粒の数の上限 */
-const SCR={rate:16,show:.2,wipe:.35,max:520};
+const SCR={rate:16,show:.2,wipe:.75,max:520};   // wipe＝手で雪をどかすのにかかる秒数
 let SNOWS={f:[],cov:0,wipe:null,btn:null,told:0};
 window.__snows=()=>SNOWS;
 function scrReset(){SNOWS={f:[],cov:0,wipe:null,btn:null,told:0}}
@@ -229,9 +232,24 @@ function scrTick(dt){if(!S||!LV.blizzard||S.dead){if(SNOWS.f.length&&!LV.blizzar
     let x=0,y=0;for(let tr=0;tr<6;tr++){x=Math.random();y=Math.random();const e=Math.max(Math.abs(x-.5),Math.abs(y-.5))*2;if(e>1-.15-SNOWS.cov*1.1||Math.random()<.08)break}
     SNOWS.f.push({x,y,r:6+Math.random()*16,a:0,rot:Math.random()*6,v:Math.floor(Math.random()*4)})}
   let area=0;for(const q of SNOWS.f){q.a=Math.min(1,q.a+dt*1.5);area+=q.r*q.r*3.1*q.a}SNOWS.cov=Math.min(1,area/(LW*LH)*1.6);
-  if(SNOWS.wipe){const w=SNOWS.wipe;w.t+=dt/SCR.wipe;const ex=w.t*1.25-.12;SNOWS.f=SNOWS.f.filter(q=>q.x>ex);if(w.t>=1)SNOWS.wipe=null}
+  // 手袋をはめた手を、画面の右下から左上へ大きく動かし、手のひらに当たった雪をかき寄せて、画面の外へどかす
+  if(SNOWS.wipe){const w=SNOWS.wipe;w.t+=dt/SCR.wipe;const h0=handAt(Math.max(0,w.t-dt/SCR.wipe)),h=handAt(Math.min(1,w.t)),vx=(h.x-h0.x)/LW,vy=(h.y-h0.y)/LH;
+    for(const q of SNOWS.f){const dx=q.x*LW-h.x,dy=q.y*LH-h.y;if(q.push||dx*dx/(130*130)+dy*dy/(150*150)<1){q.push=1;q.x+=vx*1.02;q.y+=vy*1.02+(Math.random()-.5)*.002;q.a=Math.max(.35,q.a-dt*.4)}}
+    SNOWS.f=SNOWS.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){SNOWS.wipe=null;SNOWS.f=SNOWS.f.filter(q=>!q.push||(q.x>.02&&q.x<.98&&q.y>.02))}}
   if(SNOWS.cov>SCR.show&&!SNOWS.told){SNOWS.told=1;toast('ゴーグルに雪がついて、前が見えにくくなってきました。E キーを押すと（画面の「雪をぬぐう」を押しても）、雪をぬぐえます。',3.8)}}
-function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;SNOWS.wipe={t:0};if(typeof sndPlay==='function')sndPlay('rope')}
+function snowWipe(){if(!LV||!LV.blizzard||SNOWS.wipe||!SNOWS.f.length)return;SNOWS.wipe={t:0};for(const q of SNOWS.f)q.push=0;if(typeof sndPlay==='function')sndPlay('rope',.6,.7)}
+// 手の位置（t＝0〜1）：右下の外から入り、画面のまん中を通って、左上の外へぬける
+function handAt(t){const e=t<.5?2*t*t:1-2*(1-t)*(1-t);return{x:LW*(1.18-1.42*e),y:LH*(.92-.62*e)-Math.sin(e*Math.PI)*LH*.12,a:-.5+.35*e}}
+function drawWipeHand(t){const h=handAt(t);G.save();G.translate(h.x,h.y);G.rotate(h.a);G.globalAlpha=.97;
+  const c1='#3c4350',c2='#2a2f38',c3='#5a6272';
+  // 袖口
+  G.fillStyle=typeof RC!=='undefined'&&RC.arm?RC.arm:'#e2b934';G.beginPath();G.roundRect(40,40,120,95,26);G.fill();G.fillStyle='rgba(0,0,0,.18)';G.fillRect(40,40,22,95);
+  // 手のひら（ミトンの手袋）と親指。手のひらには、かき寄せた雪がつく
+  G.fillStyle=c1;G.beginPath();G.ellipse(-10,0,92,104,0,0,7);G.fill();G.fillStyle=c2;G.beginPath();G.ellipse(14,10,70,86,0,0,7);G.fill();
+  G.fillStyle=c1;G.beginPath();G.ellipse(-34,84,30,52,-.7,0,7);G.fill();G.fillStyle=c3;G.beginPath();G.ellipse(-30,-34,46,40,-.3,0,7);G.fill();
+  G.strokeStyle='rgba(255,255,255,.12)';G.lineWidth=3;G.beginPath();G.ellipse(-10,0,84,96,0,3.6,5.2);G.stroke();
+  G.fillStyle='rgba(240,246,252,.9)';for(let i=0;i<9;i++){const a=2.3+i*.22,r=88+Math.sin(i*2.1)*6;G.beginPath();G.arc(Math.cos(a)*r-10,Math.sin(a)*r,9+Math.sin(i*1.7)*4,0,7);G.fill()}
+  G.restore();G.globalAlpha=1}
 const SNOWIM=[];
 function snowSprite(v){if(SNOWIM[v])return SNOWIM[v];const c=document.createElement('canvas'),s=64;c.width=c.height=s;const x=c.getContext('2d');let sd=v*977+13;const rr=()=>{sd=(sd*1103515245+12345)>>>0;return sd/4294967296};
   for(let i=0;i<9;i++){const cx=s/2+(rr()-.5)*s*.45,cy=s/2+(rr()-.5)*s*.45,r=s*(.12+rr()*.2),g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.6,'rgba(236,244,252,.75)');g.addColorStop(1,'rgba(220,232,245,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
@@ -241,7 +259,7 @@ function drawScreenSnow(){if(!S||!LV.blizzard)return;G.setTransform(KS,0,0,KS,0,
   // 雪がたまるほど、画面のまわりが白くくもる
   if(cv2>.02){const g=G.createRadialGradient(LW/2,LH/2,Math.min(LW,LH)*(.62-cv2*.5),LW/2,LH/2,Math.max(LW,LH)*.72);g.addColorStop(0,'rgba(236,242,250,0)');g.addColorStop(1,`rgba(236,242,250,${Math.min(.92,cv2*1.4)})`);G.fillStyle=g;G.fillRect(0,0,LW,LH)}
   for(const q of SNOWS.f){const im=snowSprite(q.v),s=q.r*2.4;G.globalAlpha=q.a*.9;G.save();G.translate(q.x*LW,q.y*LH);G.rotate(q.rot);G.drawImage(im,-s/2,-s/2,s,s);G.restore()}G.globalAlpha=1;
-  if(SNOWS.wipe){const ex=(SNOWS.wipe.t*1.25-.12)*LW;G.fillStyle='rgba(40,46,56,.35)';G.beginPath();G.roundRect(ex-14,-10,28,LH+20,14);G.fill()}
+  if(SNOWS.wipe)drawWipeHand(Math.min(1,SNOWS.wipe.t))
   // 「雪をぬぐう」：どのボタンを押すかを書く
   SNOWS.btn=null;if(cv2>SCR.show*.7&&!S.dead&&(!S.state||S.state==='run')){const t1='（雪をぬぐう）',t2=(typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches)?'ここをタップ':'E キーを押す',w=230,h=62,x=LW-w-24,y=LH-h-150;SNOWS.btn={x,y,w,h};
     const pulse=.75+.25*Math.sin(T*5);G.fillStyle=`rgba(20,28,40,${.82*pulse+.1})`;G.strokeStyle='#ffd25a';G.lineWidth=3;G.beginPath();G.roundRect(x,y,w,h,12);G.fill();G.stroke();

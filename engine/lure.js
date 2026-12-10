@@ -2,8 +2,8 @@
    山の形と置き場所は gen.js（LURE・LOST）で決める。ここでは、足場が崩れる動きと、落とし物を拾う動き・絵をあつかう。
    リズム崩し（間かくの短い岩のすき間）は、ふつうの岩のすき間と同じ動きなので、ここには何もない。 */
 const CRUM={shake:.5,back:4};   // shake＝崩れる前にゆれはじめる秒数（崩れるまでののこり）　back＝崩れたあと、手前にもどると足場がもとにもどるまでの秒数
-const LOSTT={pick:.6,near:9};   // pick＝落とし物のそばで立ち止まってから拾うまでの秒数　near＝拾える近さ（落とし物と足もとの横のへだたり）
-function lureInit(){S.finds=0;S.findsN=(C.lost||[]).length;S.crFx=[];S.lostSeen=0;
+const LOSTT={pick:.5,near:12};   // pick＝F を押してから、かがんで拾い終わるまでの秒数（その間は動けない）　near＝拾える近さ（落とし物と足もとの横のへだたり）
+function lureInit(){S.finds=0;S.findsN=(C.lost||[]).length;S.crFx=[];S.lostSeen=0;S.pick=null;
   for(const L of C.lost||[]){L.got=0;L.pk=0;const p=PL[L.p];L.y=p?surf(p,Math.max(X0(p),Math.min(X1(p),L.x)))-2:0}
   for(const c of C.crumbles||[]){c.goneT=null;for(const id of c.ps){const p=PL[id];p.crT=null;p.gone=0}}}
 function crGone(p,c){if(p.gone)return;p.gone=1;for(const s of p.segs||[])Composite.remove(E1.world,s);for(const s of p.fxSegs||[])Composite.remove(E2.world,s);
@@ -19,11 +19,17 @@ function lureTick(dt){const gnd=T-S.gnd<.12,gp=S.gndPlat,x=CH.base.position.x;
     // 崩れたあと手前の道にもどってしばらくたつと、足場がもとにもどる（わたれなくならないように）
     if(any){if(c.goneT==null)c.goneT=T;if(T-c.goneT>CRUM.back&&x<c.a-20&&gnd&&S.mode==='walk')lureBack()}}
   for(const f of S.crFx){f.vy+=.25;f.x+=f.vx;f.y+=f.vy;f.a+=f.va;f.life-=dt}S.crFx=S.crFx.filter(f=>f.life>0);
-  // 落とし物：そばで立ち止まると、かがんで拾う（拾っている間に足場が崩れたり、すべったりすることがある）
-  if(S.dead)return;const b=CH.base.position,still=S.mode==='walk'&&gnd&&!KEY.L&&!KEY.R&&!S.slip;
+  if(typeof invFoodSync==='function')invFoodSync();
+  // 落とし物：そばで F を押すと、かがんで拾い、リュックに入れる（かがんでいる間は動けないので、足場が崩れたり、すべったりすることがある）
+  if(S.dead)return;const b=CH.base.position;S.lostNear=null;
+  if(S.pick){S.pick.t+=dt;if(S.mode!=='walk'){S.pick=null}else if(S.pick.t>=LOSTT.pick){const L=S.pick.L;S.pick=null;if(!L.got){if(invPickLost(L))lostGot(L);else{toast(`${L.name}を拾おうとしましたが、リュックに空きがありません。<br>I でリュックを開き、捨てる物を選ぶと、入れられます。`,3.6)}}}}
+  if(S.invPend&&(S.invPend.got||Math.abs(b.x-S.invPend.x)>60))S.invPend=null;
   for(const L of C.lost||[]){if(L.got)continue;const dx=Math.abs(b.x-L.x),dy=Math.abs(b.y+5-L.y);
-    if(!S.lostSeen&&dx<200&&dy<120){S.lostSeen=1;toast('登山者の落とし物があります。そばで立ち止まると拾えます。拾って届けると、ソーシャルトレイルのポイントになります。<br><span class="small">危ない場所に落ちていることが多いので、気をつけて拾います。</span>',3.8)}
-    if(dx<LOSTT.near&&dy<14&&still){L.pk+=dt;if(L.pk>=LOSTT.pick){L.got=1;S.finds++;lostChime();toast(`落とし物の<b>${L.name}</b>を拾いました（${S.finds}／${S.findsN}）。下山したら届けます。`,2.6)}}else L.pk=0}}
+    if(!S.lostSeen&&dx<200&&dy<120){S.lostSeen=1;toast('登山者の落とし物があります。そばで F を押すと拾えます。拾って届けると、ソーシャルトレイルのポイントになります。<br><span class="small">危ない場所に落ちていることが多いので、気をつけて拾います。</span>',3.8)}
+    if(dx<LOSTT.near&&dy<16&&S.mode==='walk')S.lostNear=L}}
+// F（左手のボタン）：近くの落とし物を拾う。かがんでいる間（LOSTT.pick 秒）は止まる
+function lurePick(){const L=S&&S.lostNear;if(!L||S.pick||S.mode!=='walk'||T-S.gnd>.12)return false;S.pick={L,t:0};S.invPend=null;return true}
+function lostGot(L){if(!L)return;lostChime();toast(`落とし物の<b>${L.name}</b>を拾って、リュックに入れました（${S.finds}／${S.findsN}）。下山したら届けます。`,2.6)}
 function lostChime(){if(!SND.ctx||!SND.on)return;try{const t=SND.ctx.currentTime;for(const [f,d] of [[880,0],[1320,.09]]){const o=SND.ctx.createOscillator(),g=SND.ctx.createGain();o.type='sine';o.frequency.value=f;
   g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.12,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g);g.connect(SND.out);o.start(t+d);o.stop(t+d+.4)}}catch(e){}}
 /* ---- 絵 ---- */
@@ -43,8 +49,9 @@ function drawLure(){if(!C.crumbles&&!C.lost)return;W();
     // 目につくように、ときどき光る
     const gl=(T*.7+L.i*.37)%1;if(gl<.18){const a=Math.sin(gl/.18*Math.PI);G.strokeStyle=`rgba(255,250,215,${a*.9})`;G.lineWidth=1.2;G.beginPath();G.moveTo(x+7-6*a,y-8);G.lineTo(x+7+6*a,y-8);G.moveTo(x+7,y-8-6*a);G.lineTo(x+7,y-8+6*a);G.stroke()}
     G.fillStyle='rgba(0,0,0,.22)';G.beginPath();G.ellipse(x,L.y+1,8,1.8,0,0,7);G.fill();
-    // 拾っているときは、上に輪をかく
-    if(L.pk>0){G.strokeStyle='rgba(255,255,255,.9)';G.lineWidth=2;G.beginPath();G.arc(x,y-30,6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,L.pk/LOSTT.pick));G.stroke()}
+    // 近くにいるときは「F で拾う」、拾っているときは輪をかく
+    if(S.pick&&S.pick.L===L){G.strokeStyle='rgba(255,255,255,.95)';G.lineWidth=2;G.beginPath();G.arc(x,y-30,6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,S.pick.t/LOSTT.pick));G.stroke()}
+    else if(S.lostNear===L){G.font='bold 9px "BIZ UDPGothic"';const t='F で拾う',w=G.measureText(t).width+10;G.fillStyle='rgba(20,26,34,.85)';G.beginPath();G.roundRect(x-w/2,y-44,w,14,4);G.fill();G.fillStyle='#ffd25a';G.textAlign='center';G.fillText(t,x,y-34);G.textAlign='left'}
     const im=aimg('lost_'+L.k,0);if(im){const h=14,w=h*im.width/im.height;G.drawImage(im,x-w/2,L.y+1-h,w,h);continue}
     drawLostItem(L.k,x,y)}}
 // 落とし物の絵（画像がないときのかんたんな絵。長さは 15 ほど）

@@ -1,0 +1,159 @@
+/* ===== 持ち物：体の装備の場所と、リュック・チョッキのます目 =====
+   体の絵のまわりに装備の場所（頭・顔・体・手・足・胸・背中）があり、背中にリュック、胸にチョッキをつけると、その中のます目に物を入れられる。
+   物は大きさ（よこ×たて のます目の数）があり、空いている所にしか入らない。重いほどスタミナが早く減る（PACK.k）。
+   操作：物をドラッグして、ます目や装備の場所へ動かす。クリック（タップ）すると、装備の場所としまう場所を行き来する（食料は食べる）。
+         山の上では「捨てる」に動かすと、その場に置いていく。落とし物は、足もとに置かれる。
+   先生が変える数値：CONT（入れ物の大きさと重さ）、ISZ（物の大きさ）、LKG（落とし物の重さ） */
+const CONT={pack_s:{name:'リュック（小）',sub:'25リットル',kg:.8,w:4,h:4,slot:'back'},pack_l:{name:'リュック（大）',sub:'45リットル',kg:1.6,w:5,h:6,slot:'back'},
+  vest:{name:'チョッキ',sub:'ポケットつき',kg:.4,w:4,h:2,slot:'chest'}};
+const ISZ={rope:[2,2],axe:[1,3],pole:[1,3],cramp:[2,1],oxy:[1,3],lamp:[1,1],rain:[2,2],food:[1,1],bottle:[1,2],glove:[1,1],map:[1,1],cap:[1,1],compass:[1,1],binoc:[2,1],pack_s:[3,3],pack_l:[3,4],vest:[3,2]};
+const LKG={bottle:.4,glove:.1,map:.1,cap:.1,compass:.1,binoc:.5};
+const SLOTS=[{s:'head',name:'頭',acc:['lamp']},{s:'face',name:'顔',acc:['oxy']},{s:'hand',name:'手',acc:['rope','axe','pole']},{s:'body',name:'体',acc:['rain']},
+  {s:'feet',name:'足',acc:['cramp']},{s:'chest',name:'胸',acc:['vest']},{s:'back',name:'背中',acc:['pack_s','pack_l']}];
+let INV={eq:{},g:{back:[],chest:[]},n:1,ver:0};
+const invEsc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isCont=k=>!!CONT[k];
+function itName(it){if(it.lost!=null)return it.name;if(CONT[it.k])return CONT[it.k].name;const d=ITEMS.find(i=>i.k===it.k);return d?d.name:it.k}
+function contKg(){return allIt().filter(it=>isCont(it.k)).reduce((a,it)=>a+itKg(it),0)}
+function itKg(it){if(it.lost!=null)return LKG[it.k]||.2;if(CONT[it.k])return CONT[it.k].kg;const d=ITEMS.find(i=>i.k===it.k);return d?d.kg:0}
+function mkIt(k,extra){const z=ISZ[k]||[1,1];return Object.assign({id:INV.n++,k,w:z[0],h:z[1],x:0,y:0},extra||{})}
+const gridCont=s=>{const c=INV.eq[s];return c&&CONT[c.k]?CONT[c.k]:null};
+function allIt(){const a=[];for(const s in INV.eq)if(INV.eq[s])a.push(INV.eq[s]);for(const s in INV.g)for(const it of INV.g[s])a.push(it);return a}
+function whereIt(it){for(const s in INV.eq)if(INV.eq[s]===it)return{slot:s};for(const s in INV.g)if(INV.g[s].includes(it))return{grid:s};return null}
+function fits(s,it,x,y){const G=gridCont(s);if(!G||x<0||y<0||x+it.w>G.w||y+it.h>G.h)return false;
+  return !INV.g[s].some(o=>o!==it&&x<o.x+o.w&&o.x<x+it.w&&y<o.y+o.h&&o.y<y+it.h)}
+function takeOut(it){for(const s in INV.eq)if(INV.eq[s]===it)INV.eq[s]=null;for(const s in INV.g)INV.g[s]=INV.g[s].filter(o=>o!==it)}
+function putAt(s,it,x,y){if(!fits(s,it,x,y))return false;takeOut(it);it.x=x;it.y=y;INV.g[s].push(it);INV.ver++;return true}
+// 空いている所に入れる（リュックが先、次にチョッキ）。たてに入らないときは、向きを変えてためす
+function autoPut(it,order){for(const s of order||['back','chest']){const G=gridCont(s);if(!G)continue;
+  for(const rot of [0,1]){if(rot){if(it.w===it.h)break;[it.w,it.h]=[it.h,it.w]}
+    for(let y=0;y<=G.h-it.h;y++)for(let x=0;x<=G.w-it.w;x++)if(fits(s,it,x,y)){takeOut(it);it.x=x;it.y=y;INV.g[s].push(it);INV.ver++;return true}
+    if(rot)[it.w,it.h]=[it.h,it.w]}}return false}
+function slotFor(k){const s=SLOTS.find(q=>q.acc.includes(k));return s?s.s:null}
+// 装備の場所に入れる。入っていた物は、空いている所へもどす（入らなければ、やめる）
+function equipTo(s,it){if(!SLOTS.find(q=>q.s===s).acc.includes(it.k))return'その場所には、つけられません。';
+  const old=INV.eq[s];if(old===it)return'';const from=whereIt(it);
+  if(isCont(it.k)){// 入れ物をかえる：中身を新しい入れ物へうつす
+    const inside=old?INV.g[s].slice():[];takeOut(it);INV.eq[s]=it;INV.g[s]=[];const left=[];for(const o of inside)if(!autoPut(o))left.push(o);
+    INV.ver++;return{left,old}}
+  takeOut(it);INV.eq[s]=null;if(old){if(!autoPut(old)){INV.eq[s]=old;if(from&&from.grid)putAt(from.grid,it,it.x,it.y);return'しまう場所が空いていないので、かえられません。'}}
+  INV.eq[s]=it;INV.ver++;return''}
+/* ---- 持ち物から、ゲームの状態（S.eq・S.carry・S.food・重さ）をつくる ---- */
+function invSync(){if(!S)return;const e=S.eq,q=INV.eq,feet0=e.feet;
+  e.hand=q.hand?q.hand.k:null;e.feet=q.feet?'cramp':'boots';e.lamp=!!q.head;e.rain=!!q.body;e.oxy=!!q.face&&S.oxy>0;
+  const c={};let w=0,wc=0,food=0,finds=0;for(const it of allIt()){w+=itKg(it);if(isCont(it.k))wc+=itKg(it);if(it.k==='food')food++;else if(it.lost!=null)finds++;else if(!isCont(it.k))c[it.k]=1}
+  S.carry=c;S.food=food;S.finds=finds;S.packW=Math.round(w*10)/10;S.packK=1+PACK.k*(w-wc+(S.cargo||0)*RIV.cargo.kg)/PACK.cap;   // リュック・チョッキそのものの重さは、スタミナの減り方に入れない（前の版と同じ重さの感じにする）
+  if(feet0!==e.feet&&typeof updIce==='function'&&C)updIce()}
+// 食料の数（S.food）が、食べたり山小屋でもらったりして変わったら、ます目の食料をふやす・へらす
+function invFoodSync(){if(!S)return;let fs=allIt().filter(it=>it.k==='food'),d=S.food-fs.length;
+  while(d<0){takeOut(fs.pop());d++;INV.ver++}
+  while(d>0){if(!autoPut(mkIt('food'))){S.food-=d;toast('食料がリュックに入りきらないので、置いていきました。',2.4);break}d--}
+  if(INV.ver!==INV.sv){INV.sv=INV.ver;invSync()}}
+/* ---- 持ち物の作り方（出発の準備で選んだ形 spec から。なければ、持ってきた物を大きいリュックに順に入れる） ---- */
+// spec：{eq:{head:'lamp',back:'pack_l',...}, g:{back:[['rope',0,0],...],chest:[...]}}
+function invFromSpec(spec){INV={eq:{},g:{back:[],chest:[]},n:1,ver:1};const left=[];
+  for(const s of SLOTS)if(isCont((spec.eq||{})[s.s]||'')&&s.acc.includes(spec.eq[s.s]))INV.eq[s.s]=mkIt(spec.eq[s.s]);
+  for(const s of SLOTS){const k=(spec.eq||{})[s.s];if(k&&!isCont(k)&&s.acc.includes(k)&&ITEMS.some(i=>i.k===k))INV.eq[s.s]=mkIt(k)}
+  for(const s of ['back','chest'])for(const [k,x,y,rot] of ((spec.g||{})[s]||[])){if(!ISZ[k]||isCont(k))continue;const it=mkIt(k);if(rot)[it.w,it.h]=[it.h,it.w];if(!putAt(s,it,x|0,y|0))left.push(it)}
+  for(const it of left)autoPut(it);return INV}
+function invSpec(){const sp={eq:{},g:{back:[],chest:[]}};for(const s of SLOTS)sp.eq[s.s]=INV.eq[s.s]?INV.eq[s.s].k:null;
+  for(const s of ['back','chest'])sp.g[s]=INV.g[s].filter(it=>it.lost==null).map(it=>[it.k,it.x,it.y,(ISZ[it.k]||[1,1])[0]!==it.w?1:0]);return sp}
+function invDefault(carry,food){const sp={eq:{back:'pack_l',chest:'vest'},g:{}};invFromSpec(sp);
+  for(const it of ITEMS)if(it.k!=='food'&&(!carry||carry[it.k]))autoPut(mkIt(it.k));for(let i=0;i<(food||0);i++)autoPut(mkIt('food'));return INV}
+function invInit(){if(S.inv)invFromSpec(S.inv);else invDefault(S.carry,S.food);INV.sv=INV.ver;S.invPend=null;
+  if(!allIt().some(it=>it.k==='oxy'))S.oxy=0;else if(!(S.oxy>0))S.oxy=100;invSync()}
+/* ---- 山の上で道具を出し入れする（数字キー・自動プレイから。リュックを開いたときのクリックも同じ） ---- */
+function invToggle(k){const it=allIt().find(o=>o.k===k&&o.lost==null&&!isCont(k));const d=ITEMS.find(i=>i.k===k);if(!it||!d){toast((d?d.name:'それ')+'は、持ってきていません。',1.8);return false}
+  const w=whereIt(it);
+  if(w.slot){takeOut(it);if(!autoPut(it)){INV.eq[w.slot]=it;toast('リュックに空きがないので、しまえません。I でリュックを開き、捨てる物を選びます。',2.6);return false}
+    toast(k==='cramp'?'アイゼンをはずしました。':k==='oxy'?'酸素ボンベを止めました。':d.name+'をしまいました。',1.8)}
+  else{if(k==='oxy'&&S.oxy<=0){toast('酸素ボンベは空です。');return false}const r=equipTo(slotFor(k),it);if(r){toast(r,2);return false}
+    toast(k==='cramp'?'アイゼンをつけました。凍った斜面を歩けます。土や岩の道では歩きにくくなります。':k==='oxy'?'酸素ボンベを使いはじめました。':d.slot==='hand'?d.name+'を手に持ちました。':d.name+'を使いはじめました。',2.2)}
+  invSync();return true}
+/* ---- 落とし物を拾う（F）・捨てる ---- */
+function invPickLost(L){const it=mkIt(L.k,{lost:L.i,name:L.name});if(!autoPut(it)){S.invPend=L;return false}L.got=1;S.invPend=null;invSync();return true}
+function invDrop(it){const w=whereIt(it);if(!w)return;if(w.slot&&isCont(it.k)){toast('リュックやチョッキは、山の上では捨てられません。',2);return}
+  takeOut(it);INV.ver++;
+  if(it.lost!=null&&C&&C.lost){const L=C.lost[it.lost];if(L){L.got=0;L.p=S.plat;L.x=CH.base.position.x+(S.face||1)*10;const p=PL[L.p];L.y=surf(p,Math.max(X0(p),Math.min(X1(p),L.x)))-2;L.at='drop'}toast(`${itName(it)}を足もとに置きました。`,2)}
+  else if(it.k==='food'){S.food=Math.max(0,S.food-1);toast('食料を1つ置いていきました。',1.8)}
+  else toast(`${itName(it)}を置いていきました。この山では、もう使えません。`,2.4);
+  if(it.k==='food')INV.sv=INV.ver;invSync()}
+/* ===== 画面（HTML）：体の絵・装備の場所・ます目。出発の準備（prep）と山の上（game）で使う ===== */
+const INVCSS=`.inv{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#1d232b;user-select:none;-webkit-user-select:none;touch-action:none}
+.inv h4{margin:0 0 6px;font-size:15px}.inv .col{display:flex;flex-direction:column;gap:6px}
+.inv .body{position:relative;width:236px;height:300px;background:#e9e4d8;border:2px solid #9b9384;border-radius:10px}
+.inv .body canvas{position:absolute;left:58px;top:40px;width:120px;height:144px}
+.inv .slot{position:absolute;width:56px;height:56px;border:2px dashed #8d8676;border-radius:8px;background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center}
+.inv .slot>span.l{position:absolute;top:-1px;left:3px;font-size:11px;color:#5d6672}.inv .slot.ok{border-color:#2d8a4e;background:#e5f4ea}
+.inv .grid{position:relative;background-color:#3b3f44;background-image:linear-gradient(#5b6067 1px,transparent 1px),linear-gradient(90deg,#5b6067 1px,transparent 1px);border:2px solid #23272b;border-radius:6px}
+.inv .it{position:absolute;box-sizing:border-box;border:1.5px solid #c9c3b4;border-radius:5px;background:#f6f3ea;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden}
+.inv .it img,.inv .it canvas{max-width:80%;max-height:62%;pointer-events:none}.inv .it b{font-size:11px;line-height:1.1;text-align:center;pointer-events:none;padding:0 2px}
+.inv .it.lost{background:#fff3cf;border-color:#d9a52b}.inv .it.on{background:#ffe9a8}.inv .slot .it{position:relative;width:100%;height:100%}
+.inv .none{color:#8d8676;font-size:13px;padding:8px;border:2px dashed #b9b2a3;border-radius:6px}
+.inv .zone{min-width:170px;min-height:64px;border:2px dashed #b3261e;border-radius:8px;background:#fbe9e7;color:#b3261e;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
+.inv .stash{display:flex;flex-direction:column;gap:4px;max-width:250px}.inv .stash button{display:flex;align-items:center;gap:6px;text-align:left;font:inherit;font-size:14px;padding:4px 8px;border:1.5px solid #c9c3b4;border-radius:8px;background:#fff;cursor:pointer;min-height:40px}
+.inv .stash button.on{background:#e5f4ea;border-color:#2d8a4e}.inv .stash button:disabled{opacity:.45}.inv .stash img{width:30px;height:30px;object-fit:contain}
+.inv .wbar{font-size:14px}.inv .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:13px;color:#5d6672;max-width:250px}
+.invov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.45);z-index:20}
+.invov>.card{background:rgba(247,244,238,.97);color:#23262b;text-align:left;border:2px solid #3a3f46;border-radius:12px;padding:12px 16px;max-width:96%;max-height:96%;overflow:auto}
+.invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:17px}.invov .hd button{font:inherit;padding:6px 12px;border-radius:8px;border:1.5px solid #3a3f46;background:#fff;cursor:pointer}`;
+function invCss(){if(document.getElementById('invcss'))return;const st=document.createElement('style');st.id='invcss';st.textContent=INVCSS;document.head.appendChild(st)}
+const CELL=40;
+function itIcon(it){if(it.lost!=null||LKG[it.k]){const im=typeof aimg==='function'?aimg('lost_'+it.k,0):null;if(im&&im.src)return`<img src="${im.src}" alt="">`;return`<canvas data-lostk="${it.k}" width="48" height="48"></canvas>`}
+  if(CONT[it.k])return'';const n=typeof aname==='function'?aname('icon_'+it.k,0):null;if(!n)return'';const im=IMG[n];const src=im?im.src:((window.__yamaAssets||{})[n]||(window.__yamaBase?window.__yamaBase+'assets/'+n+'.webp':''));return src?`<img src="${src}" alt="">`:''}
+function itHtml(it,inSlot){const st=inSlot?'':`left:${it.x*CELL+1}px;top:${it.y*CELL+1}px;width:${it.w*CELL-2}px;height:${it.h*CELL-2}px;`;
+  return`<div class="it${it.lost!=null?' lost':''}" data-id="${it.id}" style="${st}">${itIcon(it)}<b>${invEsc(itName(it))}${it.k==='oxy'&&S&&S.mode?' '+Math.round(S.oxy)+'%':''}</b></div>`}
+// 体の絵（アバターの正面の部品を重ねる。なければ、かんたんな形）
+function bodyPic(cv){const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);const F=RIG&&RIG.front;
+  if(F&&F.body){for(const k of ['legL','legR','body','armL','armR','head'])if(F[k])x.drawImage(F[k],0,0,cv.width,cv.height);return}
+  x.fillStyle='#8d8676';x.beginPath();x.arc(60,28,18,0,7);x.fill();x.fillRect(38,50,44,52);x.fillRect(42,102,14,38);x.fillRect(64,102,14,38);x.fillRect(24,52,12,44);x.fillRect(84,52,12,44)}
+const SLOTPOS={head:[90,2],face:[164,40],hand:[8,110],body:[164,110],feet:[90,236],chest:[8,40],back:[164,180]};
+/* 持ち物の画面を el の中に作る。opt.mode＝'prep'（準備：右に「置き場」）か 'game'（山の上：「捨てる」と「足もと」）。opt.onChange＝変わったときに呼ぶ */
+function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
+  const draw=()=>{const w=allIt().reduce((a,it)=>a+itKg(it),0),gb=gridCont('back'),gc=gridCont('chest'),pend=game&&S&&S.invPend;
+    const grid=(s,G)=>G?`<div class="grid" data-grid="${s}" style="width:${G.w*CELL+4}px;height:${G.h*CELL+4}px;background-size:${CELL}px ${CELL}px;background-position:1px 1px">${INV.g[s].map(it=>itHtml(it)).join('')}</div>`:`<div class="none">${s==='back'?'背中にリュックをつけると、ここに物を入れられます。':'胸にチョッキをつけると、ここに物を入れられます。'}</div>`;
+    el.innerHTML=`<div class="inv">
+      <div class="col"><h4>体（装備）</h4><div class="body"><canvas width="200" height="240" style="position:absolute;left:58px;top:40px;width:120px;height:144px;max-width:none"></canvas>${SLOTS.map(q=>{const p=SLOTPOS[q.s],it=INV.eq[q.s];return`<div class="slot" data-slot="${q.s}" style="left:${p[0]}px;top:${p[1]}px"><span class="l">${q.name}</span>${it?itHtml(it,1):''}</div>`}).join('')}</div>
+        <div class="wbar">重さ <b>${Math.round(w*10)/10}</b> kg　<small>（重いほどスタミナが早く減ります）</small></div></div>
+      <div class="col"><h4>${gb?invEsc(gb.name)+'　'+gb.sub:'リュック'}</h4>${grid('back',gb)}<h4>${gc?invEsc(gc.name):'チョッキ'}</h4>${grid('chest',gc)}</div>
+      <div class="col">${game?`${pend?`<h4>足もとの落とし物</h4><div class="grid" data-pend="1" style="width:${(ISZ[pend.k]||[1,1])[0]*CELL+4}px;height:${(ISZ[pend.k]||[1,1])[1]*CELL+4}px">${itHtml(mkIt(pend.k,{id:'p',lost:pend.i,name:pend.name}))}</div><p class="tip">空いている所へドラッグして入れます。空きがないときは、ほかの物を「捨てる」へ動かします。</p>`:''}
+        <h4>捨てる</h4><div class="zone" data-trash="1">ここへドラッグすると、その場に置いていきます</div>
+        <p class="tip">クリック（タップ）：道具をつける・はずす、食料を食べる<br>ドラッグ：好きな所へ動かす</p>`
+        :`<h4>置き場（持っていく物を選ぶ）</h4><div class="stash">${(opt.stash||[]).map(s=>s.html).join('')}</div><p class="tip">クリックすると、空いている所に入れます（もう一度クリックで出します）。ドラッグで場所を決めることもできます。</p>`}</div></div>`;
+    const bc=el.querySelector('.body canvas');if(bc)bodyPic(bc);
+    el.querySelectorAll('canvas[data-lostk]').forEach(c=>{const g0=G;try{G=c.getContext('2d');G.setTransform(2.6,0,0,2.6,24,24);drawLostItem(c.dataset.lostk,0,0)}finally{G=g0}});
+    el.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{opt.onStash&&opt.onStash(b.dataset.sk,+(b.dataset.sd||0));draw();opt.onChange&&opt.onChange()});
+    el.querySelectorAll('.it').forEach(d=>d.addEventListener('pointerdown',e=>drag(e,d)))};
+  const find=id=>id==='p'?'pend':allIt().find(o=>String(o.id)===String(id));
+  function drag(e,d){e.preventDefault();e.stopPropagation();const it=find(d.dataset.id);if(!it)return;const sx=e.clientX,sy=e.clientY,r=d.getBoundingClientRect(),ox=sx-r.left,oy=sy-r.top;let gh=null,moved=false;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;if(!moved){moved=true;gh=d.cloneNode(true);gh.classList.add('ghost');gh.style.width=r.width+'px';gh.style.height=r.height+'px';el.querySelector('.inv').appendChild(gh)}
+      gh.style.left=(ev.clientX-ox)+'px';gh.style.top=(ev.clientY-oy)+'px'};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(gh)gh.remove();
+      if(!moved){click(it);return}drop(it,ev.clientX-ox,ev.clientY-oy,ev.clientX,ev.clientY)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+  function real(it){if(it!=='pend')return it;const L=S.invPend;return mkIt(L.k,{lost:L.i,name:L.name})}
+  function done(msg){if(msg)toast(msg,2.2);if(game)invSync();draw();opt.onChange&&opt.onChange()}
+  function click(it){if(it==='pend'){const L=S.invPend;if(invPickLost(L))lostGot(L);else toast('空いている所がありません。ほかの物を「捨てる」へ動かします。',2.4);done();return}
+    if(game){if(it.k==='food'){if(typeof useItem==='function'){useItem('food');S.bag=true}done();return}if(it.lost!=null){done(`${itName(it)}：だれかの落とし物です。下山したら届けます。`);return}if(isCont(it.k)){done();return}invToggle(it.k);done();return}
+    if(opt.onClickIt)opt.onClickIt(it);done()}
+  function drop(it,gx,gy,px,py){const t=document.elementFromPoint(px,py);const z=t&&t.closest('[data-grid],[data-slot],[data-trash],.stash');if(!z){done();return}
+    if(z.dataset.trash){if(it!=='pend')invDrop(it);done();return}
+    if(z.classList.contains('stash')){if(!game&&it!=='pend'){opt.onUnstash&&opt.onUnstash(it)}done();return}
+    const L=it==='pend'?S.invPend:null,o=real(it);
+    if(z.dataset.slot){if(L){done('落とし物は、ます目に入れます。');return}if(game&&isCont(o.k)){done('リュックやチョッキは、出発の前に選びます。');return}const r=equipTo(z.dataset.slot,o);if(r&&typeof r==='string'){done(r);return}if(r&&r.left&&r.left.length){opt.onLeft&&opt.onLeft(r.left)}if(r&&r.old&&!game)opt.onLeft&&opt.onLeft([r.old]);done();return}
+    const s=z.dataset.grid,b=z.getBoundingClientRect(),x=Math.round((gx-b.left-2)/CELL),y=Math.round((gy-b.top-2)/CELL);
+    if(isCont(o.k)&&whereIt(o)&&whereIt(o).slot){done('入れ物は、体につけたまま使います。');return}
+    const fromSlot=whereIt(o)&&whereIt(o).slot;
+    if(!putAt(s,o,x,y)){// 向きを変えると入るときは、変えて入れる
+      if(o.w!==o.h){[o.w,o.h]=[o.h,o.w];if(!putAt(s,o,x,y)){[o.w,o.h]=[o.h,o.w];done('そこには入りません。');return}}else{done('そこには入りません。');return}}
+    if(L){L.got=1;S.invPend=null;lostGot(L)}
+    if(fromSlot&&game)toast(`${itName(o)}をしまいました。`,1.6);done()}
+  draw();return{draw}}
+// 山の上で開くリュックの画面（I）。S.bag が true の間だけ出す
+let INVOV=null;
+function invOverlay(){const host=(typeof cv!=='undefined'&&cv)?cv.parentElement:null;if(!host)return;const want=!!(S&&S.bag&&!S.dead);
+  if(!want){if(INVOV){INVOV.el.remove();INVOV=null}return}
+  if(!INVOV){invCss();const el=document.createElement('div');el.className='invov';el.innerHTML='<div class="card"><div class="hd"><b>リュック（I で閉じる）</b><button type="button">閉じる</button></div><div class="pn"></div></div>';
+    host.appendChild(el);el.querySelector('.hd button').onclick=()=>{S.bag=false};el.addEventListener('pointerdown',e=>{if(e.target===el)S.bag=false});
+    INVOV={el,ver:-1,pend:null};INVOV.p=invPanel(el.querySelector('.pn'),{mode:'game'})}
+  if(INVOV.ver!==INV.ver||INVOV.pend!==S.invPend){INVOV.ver=INV.ver;INVOV.pend=S.invPend;INVOV.p.draw()}}

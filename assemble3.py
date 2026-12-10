@@ -111,6 +111,6 @@ reuse='\n'.join([fn(NP,'phrase'),fn(NP,'toast'),fn(NP,'renderToast'),'let Q=null
   fn(NW,'grayAvatar'),ln(ND,'const BG={'),ln(ND,'const BGL={'),fn(ND,'loadBg')])
 import subprocess;subprocess.run(['python3','build.py'],cwd='engine',check=True,stdout=subprocess.DEVNULL)
 out='\n'.join(["'use strict';",open('src/n_tune.js').read(),keep_mock,sel,reuse,'const BGINFO='+open('bg/info.json').read()+';',
-  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/river.js').read(),open('engine/lure.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('src/t3_prep.js').read(),open('engine/input.js').read(),loop])
+  open('engine/gen.js').read(),open('engine/core.js').read(),open('engine/river.js').read(),open('engine/lure.js').read(),open('engine/inv.js').read(),open('engine/sound.js').read(),open('engine/engine_draw.js').read(),open('src/t3_main.js').read(),open('src/t3_vs.js').read(),open('src/t3_hut.js').read(),open('src/t3_prep.js').read(),open('engine/input.js').read(),loop])
 open('src/main.js','w').write(out)
 print('ok')
