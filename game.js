@@ -108,7 +108,7 @@ const MOCK={
   gameResult(r){
     if(r.mark){try{const k='yama_marks_'+r.unitId;const m=JSON.parse(localStorage.getItem(k)||'[]');m.push(Object.assign({id:'m'+Date.now().toString(36),at:new Date().toISOString().slice(0,10),avatarSvg:(INIT&&INIT.me.avatarSvg)||''},r.mark));localStorage.setItem(k,JSON.stringify(m.slice(-30)))}catch(e){}}
     if(MOCKOPT.teacher)return{points:0,newAch:[],best:{summit:!!r.summit},test:true};
-    return{points:r.summit?10:0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:1}};
+    MOCKN=(typeof MOCKN==='number'?MOCKN:0)+1;{const lv=+r.level||3,lr=[.5,.75,1,1.3,1.6][lv-1]||1,cr=MOCKN>3?.5:1;return{points:r.summit?Math.round(10*lr*cr):0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:Math.max(0,5-MOCKN)},detail:r.summit?{level:lv,levelRate:lr,nth:MOCKN,countRate:cr,cargoPoints:0}:null}}
   }
 };
 const LIVE=!!(window.google&&google.script&&google.script.run);
@@ -311,12 +311,17 @@ async function finish(sum,mark){
   ui.innerHTML=`<div class="ov"><div class="card">
     <h1>${sum?'登頂しました':'滑落しました'}</h1>
     <p>${esc(s.mtn.name)}　答えた問題 ${s.answered} 問（正しく答えた問題 ${s.correct} 問）　かかった時間 ${Math.floor(s.t/60)}分${Math.round(s.t%60)}秒${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}${s.cargoN?'　山小屋に届けた物資 '+(s.delivered||0)+'／'+s.cargoN+' 個':''}</p>
-    ${err?`<p class="small">記録できませんでした：${esc(err)}</p>`:INIT.me.teacher||res.test?'<p class="small">先生のためしなので、記録とポイントは残りません。</p>':`<p>入ったポイント：${res.points}${res.newAch&&res.newAch.length?'　新しい実績：'+res.newAch.map(esc).join('、'):''}${res.dayLeft?'　（今日、ポイントが入る登山はあと '+res.dayLeft.points+' 回です）':''}</p>`}
+    ${err?`<p class="small">記録できませんでした：${esc(err)}</p>`:INIT.me.teacher||res.test?'<p class="small">先生のためしなので、記録とポイントは残りません。</p>':`<p>入ったポイント：${res.points}${ptDetail(res.detail)}${res.newAch&&res.newAch.length?'　新しい実績：'+res.newAch.map(esc).join('、'):''}${res.dayLeft?'　（今日、ポイントが入る登山はあと '+res.dayLeft.points+' 回です）':''}</p>`}
     ${VS?`<h3>この部屋の結果</h3><div id="vsres">${vsResHtml()}</div>`:''}${s.helped?`<p class="small">仲間を助けた回数：${s.helped}</p>`:''}${s.rescued?`<p class="small">仲間に助けられた回数：${s.rescued}</p>`:''}
     ${wr.length?`<h3>まちがえた問題と正しい知識</h3><table class="res">${wr.map(l=>`<tr><td>${esc(l.q.text)}<br><b>答え：${esc(l.q.choices[l.q.answer])}</b></td><td>${esc(l.q.note)}</td></tr>`).join('')}</table>`:''}
     <p class="row" style="margin-top:12px"><button class="main" id="again">山を選ぶ画面にもどる</button></p></div></div>`;
   $('#again').onclick=()=>{vsQuit();S=null;if(res.best&&res.best.summit){const m=INIT.mountains.find(m=>m.unitId===r.unitId);if(m){m.best=m.best||{};m.best.summit=true;m.best.at=m.best.at||new Date().toISOString().slice(0,10)}}showSelect()};
 }
+// ポイントのうちわけ（ソーシャルトレイルの gameResult が返す detail）。例：（レベル5 ×1.6・今日4回目 ×0.5・物資 +2）
+let MOCKN=0;
+function ptDetail(d){if(!d||typeof d!=='object')return'';const f=v=>String(Math.round(Number(v)*100)/100),a=[];
+  if(d.level!=null)a.push(`レベル${esc(d.level)} ×${f(d.levelRate)}`);if(d.nth!=null)a.push(`今日${esc(d.nth)}回目${Number(d.countRate)!==1?' ×'+f(d.countRate):''}`);if(Number(d.cargoPoints)>0)a.push(`物資 ＋${esc(d.cargoPoints)}`);
+  return a.length?`<span class="small">（${a.join('・')}）</span>`:''}
 function grayAvatar(svg,done){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=100;c.height=120;const x=c.getContext('2d');x.drawImage(im,0,0,100,120);
     try{const d=x.getImageData(0,0,100,120),p=d.data;for(let i=0;i<p.length;i+=4){const v=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)*.8+30;p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0)}
     catch(e){const c2=document.createElement('canvas');c2.width=100;c2.height=120;const y=c2.getContext('2d');y.filter='grayscale(1) brightness(.85)';y.drawImage(c,0,0);done(c2);return}

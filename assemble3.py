@@ -91,9 +91,18 @@ _sn=_fx('showNote',[("${saved?'<p><b>お守りが身代わりになりました�
   ("if(saved){s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null;resolve(true)}","if(saved){if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}")])
 _su=_fx('summit',[("function summit(){const s=S;","function summit(){const s=S;if(s.practice){toast('登頂しました！',3);practiceDone();return}"),("setTimeout(()=>finish(true,null),1400)","(VS?vsSummit():new Promise(r=>setTimeout(r,1400))).then(()=>finish(true,null))")])
 fin=R(fin,"  const s=S;s.state='done';\n","  const s=S;s.state='done';if(VS)VS.stage='done';\n")
+fin=fin+'''
+// ポイントのうちわけ（ソーシャルトレイルの gameResult が返す detail）。例：（レベル5 ×1.6・今日4回目 ×0.5・物資 +2）
+let MOCKN=0;
+function ptDetail(d){if(!d||typeof d!=='object')return'';const f=v=>String(Math.round(Number(v)*100)/100),a=[];
+  if(d.level!=null)a.push(`レベル${esc(d.level)} ×${f(d.levelRate)}`);if(d.nth!=null)a.push(`今日${esc(d.nth)}回目${Number(d.countRate)!==1?' ×'+f(d.countRate):''}`);if(Number(d.cargoPoints)>0)a.push(`物資 ＋${esc(d.cargoPoints)}`);
+  return a.length?`<span class="small">（${a.join('・')}）</span>`:''}'''
 fin=R(fin,"mode:'solo',players:1,place:sum?1:0,","mode:VS?'versus':'solo',players:VS?VS.n:1,place:sum?(VS?VS.place||1:1):0,")
 fin=R(fin,"helped:0,rescuedBy:0,","helped:s.helped||0,rescuedBy:s.rescued||0,")
 fin=R(fin,"${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}</p>","${s.charmUsed?'　お守りに助けられた回数 '+s.charmUsed:''}${s.cargoN?'　山小屋に届けた物資 '+(s.delivered||0)+'／'+s.cargoN+' 個':''}</p>")
+# 結果の画面：ソーシャルトレイルが返すポイントのうちわけ（detail）を出す
+fin=R(fin,"<p>入ったポイント：${res.points}","<p>入ったポイント：${res.points}${ptDetail(res.detail)}")
+keep_mock=R(keep_mock,"return{points:r.summit?10:0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:1}};","MOCKN=(typeof MOCKN==='number'?MOCKN:0)+1;{const lv=+r.level||3,lr=[.5,.75,1,1.3,1.6][lv-1]||1,cr=MOCKN>3?.5:1;return{points:r.summit?Math.round(10*lr*cr):0,newAch:r.summit?['初登頂']:[],best:{summit:r.summit},dayLeft:{points:Math.max(0,5-MOCKN)},detail:r.summit?{level:lv,levelRate:lr,nth:MOCKN,countRate:cr,cargoPoints:0}:null}}")
 fin=R(fin,"roomId:null,","roomId:VS?VS.room:null,level:C?C.lv:null,cargo:s.cargoN||0,delivered:s.delivered||0,")
 fin=R(fin,"    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>","    ${VS?`<h3>この部屋の結果</h3><div id=\"vsres\">${vsResHtml()}</div>`:''}${s.helped?`<p class=\"small\">仲間を助けた回数：${s.helped}</p>`:''}${s.rescued?`<p class=\"small\">仲間に助けられた回数：${s.rescued}</p>`:''}\n    ${wr.length?`<h3>まちがえた問題と正しい知識</h3>")
 fin=R(fin,"$('#again').onclick=()=>{S=null;","$('#again').onclick=()=>{vsQuit();S=null;")
