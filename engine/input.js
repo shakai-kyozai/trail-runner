@@ -8,7 +8,7 @@ addEventListener('keydown',e=>{if(!canControl())return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat&&S.mode==='walk')jumpQ=1}
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();snowWipe()}
   if(e.code==='KeyI'){if(S.mode==='walk')S.bag=!S.bag;else toast('リュックは、道に立っているときに開けます。',1.8)}
-  const d=/^(Digit|Numpad)([1-8])$/.exec(e.code);if(d&&S.bag){useItem(ITEMS[+d[2]-1].k);e.preventDefault()}
+  const d=/^(Digit|Numpad)([1-8])$/.exec(e.code);if(d&&!e.repeat){quickUse(ITEMS[+d[2]-1].k);e.preventDefault()}
   const lm={KeyF:'LH',KeyJ:'RH'}[e.code];if(lm&&!e.repeat&&(S.mode==='climb'||S.mode==='rope'||S.mode==='trav'||(S.mode==='walk'&&lm==='LH'&&S.lostNear))){e.preventDefault();handPress(lm)}});
 addEventListener('keyup',e=>{if(KM[e.code])KEY[KM[e.code]]=0});addEventListener('blur',()=>{KEY.L=KEY.R=KEY.S=KEY.U=KEY.D=0});
 document.querySelectorAll('#pad [data-k],.pad [data-k]').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();KEY[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{KEY[k]=0;b.classList.remove('on')};
@@ -19,6 +19,7 @@ function toWorld(e){const r=cv.getBoundingClientRect();return{sx:(e.clientX-r.le
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!S){hover=null;return}hover=toWorld(e)});cv.addEventListener('pointerleave',()=>hover=null);
 cv.addEventListener('pointerdown',e=>{if(!canControl())return;const p=toWorld(e);
   {const B=SNOWS.btn;if(B&&p.sx>B.x&&p.sx<B.x+B.w&&p.sy>B.y&&p.sy<B.y+B.h){e.preventDefault();snowWipe();return}}
+  {const q=QB.hit(p.sx,p.sy);if(q&&!S.bag){e.preventDefault();quickUse(q);return}}
   if(S.bag)return;
   if(S.mode==='rope'){e.preventDefault();handPress(S.rp.last==='LH'?'RH':'LH');return}
   if(S.mode==='trav'){e.preventDefault();handPress(S.tv.last==='LH'?'RH':'LH');return}

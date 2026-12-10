@@ -291,7 +291,19 @@ function uiBar(x,y,w,h,f,col){G.fillStyle='rgba(10,16,12,.75)';G.beginPath();G.r
   const ww=Math.max(0,(w-4)*Math.min(1,Math.max(0,f)));if(ww>2){G.fillStyle=col;G.beginPath();G.roundRect(x+2,y+2,ww,h-4,3);G.fill();
   // 目もり（10ごと）
   G.strokeStyle='rgba(10,16,12,.35)';G.lineWidth=1;for(let k=1;k<10;k++){const gx=x+2+(w-4)*k/10;if(gx<x+2+ww){G.beginPath();G.moveTo(gx,y+3);G.lineTo(gx,y+h-3);G.stroke()}}}}
-function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
+// すぐ使う物の列（数字キー 1〜8）。画面の左下、タッチのボタンより上にかく
+const QB={x:16,y:LH-176,w:56,h:60,gap:4,hit(sx,sy){if(!S||typeof quickWhere!=='function')return null;for(let i=0;i<ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w&&sy>this.y&&sy<this.y+this.h)return ITEMS[i].k}return null}};
+function drawQuick(){if(typeof quickWhere!=='function'||S.bag)return;const can=S.mode==='walk';
+  ITEMS.forEach((d,i)=>{const x=QB.x+i*(QB.w+QB.gap),y=QB.y,wh=quickWhere(d.k),n=d.k==='food'?S.food:0,on=wh==='body'||(d.k==='food'&&S.eat)||(d.k==='oxy'&&S.eq.oxy);
+    G.globalAlpha=wh||(d.k==='food')?(can?1:.55):.35;
+    G.fillStyle=on?'rgba(120,70,30,.92)':'rgba(24,35,28,.86)';G.fillRect(x,y,QB.w,QB.h);G.strokeStyle=on?UI.or:'rgba(239,232,214,.55)';G.lineWidth=on?3:1.5;G.strokeRect(x+.5,y+.5,QB.w-1,QB.h-1);
+    G.fillStyle=UI.yel;G.fillRect(x+2,y+2,17,17);G.fillStyle=UI.ink;G.font='bold 14px "BIZ UDPGothic"';G.textAlign='center';G.fillText(String(i+1),x+10.5,y+16);
+    G.fillStyle=UI.txt;G.font='bold 13px "BIZ UDPGothic"';G.fillText(QNAME[d.k],x+QB.w/2,y+37);
+    G.font='11px "BIZ UDPGothic"';G.fillStyle=wh==='pack'?'#d9b98a':UI.sub;
+    G.fillText(d.k==='food'?(n>0?`のこり${n}`:'なし'):!wh?'なし':wh==='body'?'使用中':wh==='vest'?'チョッキ':'リュック',x+QB.w/2,y+53);
+    if(S.dig&&S.dig.k===d.k){const f=Math.min(1,S.dig.t/QUICK.pack);G.fillStyle='rgba(232,121,47,.45)';G.fillRect(x,y+QB.h*(1-f),QB.w,QB.h*f)}
+    G.globalAlpha=1});G.textAlign='left'}
+function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
   // のこり時間（黄色の札。1分を切ると赤）と、いまいる場所（水色の札）
   const left=Math.max(0,Math.ceil(S.limit-S.t)),tx=`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;G.font='bold 26px "BIZ UDPGothic"';const tw=G.measureText(tx).width+44;
   uiChip(16,14,tw,46,left<=60?UI.pk:UI.yel);G.fillStyle=left<=60?'#fff':UI.ink;G.fillText(tx,16+20,47);
@@ -312,7 +324,7 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';
   if(S.mode==='climb'&&sw>.72)msg='強い風です。手をのばさずに、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
   else if(S.mode==='climb')msg='F（左手）と J（右手）を交互に、リズムよく押して登ります';else if(S.mode==='rope')msg='F（左手）と J（右手）を交互に、リズムよく押してたぐります';
   else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
-  else if(S.dizzy)msg='めまいがしています。リュック（I）から酸素ボンベを出して使います。';else if(S.eat)msg='行動食を食べています。';
+  else if(S.dizzy)msg='めまいがしています。5 キーで酸素ボンベを使います。';else if(S.eat)msg='行動食を食べています。';
   else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
   if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-60,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-39,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-33)}
   // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す

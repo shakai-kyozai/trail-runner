@@ -49,7 +49,7 @@ function invSync(){if(!S)return;const e=S.eq,q=INV.eq,feet0=e.feet;
 // 食料の数（S.food）が、食べたり山小屋でもらったりして変わったら、ます目の食料をふやす・へらす
 function invFoodSync(){if(!S)return;let fs=allIt().filter(it=>it.k==='food'),d=S.food-fs.length;
   while(d<0){takeOut(fs.pop());d++;INV.ver++}
-  while(d>0){if(!autoPut(mkIt('food'))){S.food-=d;toast('食料がリュックに入りきらないので、置いていきました。',2.4);break}d--}
+  while(d>0){if(!autoPut(mkIt('food'),['chest','back'])){S.food-=d;toast('食料がリュックに入りきらないので、置いていきました。',2.4);break}d--}
   if(INV.ver!==INV.sv){INV.sv=INV.ver;invSync()}}
 // 物資を n 個、持ち物から取り出す（落としたとき・山小屋にわたしたとき）。取り出した数を返す
 function invCargoOut(n){let k=0;for(const it of allIt().filter(o=>o.k==='cargo').reverse()){if(k>=n)break;takeOut(it);k++}if(k){INV.ver++;INV.sv=INV.ver;invSync()}return k}
@@ -62,8 +62,23 @@ function invFromSpec(spec){INV={eq:{},g:{back:[],chest:[]},n:1,ver:1};const left
   for(const it of left)autoPut(it);return INV}
 function invSpec(){const sp={eq:{},g:{back:[],chest:[]}};for(const s of SLOTS)sp.eq[s.s]=INV.eq[s.s]?INV.eq[s.s].k:null;
   for(const s of ['back','chest'])sp.g[s]=INV.g[s].filter(it=>it.lost==null).map(it=>[it.k,it.x,it.y,(ISZ[it.k]||[1,1])[0]!==it.w?1:0]);return sp}
+/* ---- 数字キー（すぐ使う物の列）：1〜8 は ITEMS の順（1 ロープ … 8 食料）。I を開かなくても使える ----
+   体につけている物とチョッキの物は、すぐ使える。リュックの中の物は、取り出すのに QUICK.pack 秒かかり、その間は立ち止まる */
+const QUICK={pack:1.2};
+const QNAME={rope:'ロープ',axe:'ピッケル',pole:'ストック',cramp:'アイゼン',oxy:'酸素',lamp:'ライト',rain:'雨具',food:'食料'};
+// その種類の物を1つ選ぶ（体につけた物 → チョッキ → リュックの順）
+function quickItem(k){const a=allIt().filter(o=>o.k===k&&o.lost==null);const r=o=>{const w=whereIt(o);return w.slot?0:w.grid==='chest'?1:2};a.sort((p,q)=>r(p)-r(q));return a[0]||null}
+function quickWhere(k){const it=quickItem(k);if(!it)return null;const w=whereIt(it);return w.slot?'body':w.grid==='chest'?'vest':'pack'}
+function quickUse(k){if(!S||S.dead||S.dig)return;const d=ITEMS.find(i=>i.k===k);if(!d)return;
+  if(S.mode!=='walk'||T-S.gnd>.2){toast('道具は、道に立っているときに出し入れします。',1.8);return}
+  const it=quickItem(k);if(!it){if(k==='food')useItem('food');else toast(d.name+'は、持ってきていません。',1.8);return}
+  if(k==='food'&&S.eat){toast('いま食べているところです。食べ終わってから、次の食料を食べます。',1.8);return}
+  if(whereIt(it).grid==='back'&&!S.bag){S.dig={k,it,t:0};toast(`リュックから${d.name}を出しています…（チョッキに入れておくと、すぐ出せます）`,1.6);return}
+  quickDo(k,it)}
+function quickDo(k,it){if(k==='food'){const f0=S.food;useItem('food');if(S.eat&&S.food===f0-1){takeOut(it);INV.ver++;INV.sv=INV.ver;invSync();toast(`食料を1つ食べています（のこり ${S.food} こ）。`,1.8)}}else useItem(k)}
+function quickTick(dt){const g=S.dig;if(!g)return;g.t+=dt;if(S.mode!=='walk'||S.dead){S.dig=null;return}if(g.t>=QUICK.pack){S.dig=null;if(allIt().includes(g.it))quickDo(g.k,g.it)}}
 function invDefault(carry,food){const sp={eq:{back:'pack_l',chest:'vest'},g:{}};invFromSpec(sp);
-  for(const it of ITEMS)if(it.k!=='food'&&(!carry||carry[it.k]))autoPut(mkIt(it.k));for(let i=0;i<(food||0);i++)autoPut(mkIt('food'));return INV}
+  for(const it of ITEMS)if(it.k!=='food'&&(!carry||carry[it.k]))autoPut(mkIt(it.k));for(let i=0;i<(food||0);i++)autoPut(mkIt('food'),['chest','back']);return INV}
 function invInit(){if(S.inv)invFromSpec(S.inv);else invDefault(S.carry,S.food);INV.sv=INV.ver;S.invPend=null;
   if(!allIt().some(it=>it.k==='oxy'))S.oxy=0;else if(!(S.oxy>0))S.oxy=100;invSync()}
 /* ---- 山の上で道具を出し入れする（数字キー・自動プレイから。リュックを開いたときのクリックも同じ） ---- */
@@ -91,6 +106,7 @@ const INVCSS=`.inv{--ln:#4d5e52;display:flex;flex-wrap:wrap;gap:14px;align-items
 .inv .slot{position:absolute;width:56px;height:56px;border:1px solid var(--ln);background:#2b3830;display:flex;align-items:center;justify-content:center}
 .inv .slot>span.l{position:absolute;top:1px;left:3px;font-size:10px;color:#9fae98}.inv .slot.ok{border-color:#b9cf7a}
 .inv .grid{position:relative;background-color:#243029;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);border:1px solid var(--ln)}
+.inv .it .qk{position:absolute;left:1px;top:1px;font:bold 11px/1 "BIZ UDPGothic",sans-serif;font-style:normal;color:#18231c;background:#efe8d6;padding:1px 3px}
 .inv .it{position:absolute;box-sizing:border-box;border:1px solid #6f8274;background:#46584b;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;overflow:hidden;color:#efe8d6}
 .inv .it[data-k="food"]{background:#46583a}.inv .it[data-k="cargo"]{background:#5c4a33}.inv .it[data-k^="pack"],.inv .it[data-k="vest"]{background:#3c4a52}
 .inv .it img,.inv .it canvas,.inv .it svg{max-width:78%;max-height:60%;pointer-events:none}.inv .it b{font-size:10px;font-weight:normal;line-height:1.1;text-align:center;pointer-events:none;padding:0 2px;color:#ddd5bf}
@@ -116,7 +132,7 @@ const CARGOPIC='<svg viewBox="0 0 48 48" width="46" height="46" style="pointer-e
 function itIcon(it){if(it.lost!=null||LKG[it.k]){const im=typeof aimg==='function'?aimg('lost_'+it.k,0):null;if(im&&im.src)return`<img src="${im.src}" alt="">`;return`<canvas data-lostk="${it.k}" width="48" height="48"></canvas>`}
   if(it.k==='cargo')return CARGOPIC;if(CONT[it.k])return'';const n=typeof aname==='function'?aname('icon_'+it.k,0):null;if(!n)return'';const im=IMG[n];const src=im?im.src:((window.__yamaAssets||{})[n]||(window.__yamaBase?window.__yamaBase+'assets/'+n+'.webp':''));return src?`<img src="${src}" alt="">`:''}
 function itHtml(it,inSlot){const st=inSlot?'':`left:${it.x*CELL+1}px;top:${it.y*CELL+1}px;width:${it.w*CELL-2}px;height:${it.h*CELL-2}px;`;
-  return`<div class="it${it.lost!=null?' lost':''}" data-k="${it.k}" data-id="${it.id}" style="${st}">${itIcon(it)}<b>${invEsc(itName(it))}${it.k==='oxy'&&S&&S.mode?' '+Math.round(S.oxy)+'%':''}</b></div>`}
+  return`<div class="it${it.lost!=null?' lost':''}" data-k="${it.k}" data-id="${it.id}" style="${st}">${itIcon(it)}${it.lost==null&&QNAME[it.k]?`<i class="qk">${ITEMS.findIndex(i=>i.k===it.k)+1}</i>`:''}<b>${invEsc(itName(it))}${it.k==='oxy'&&S&&S.mode?' '+Math.round(S.oxy)+'%':''}</b></div>`}
 // 体の絵（アバターの正面の部品を重ねる。なければ、かんたんな形）
 function bodyPic(cv){const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);const F=RIG&&RIG.front;
   if(F&&F.body){for(const k of ['legL','legR','body','armL','armR','head'])if(F[k])x.drawImage(F[k],0,0,cv.width,cv.height);return}
@@ -132,7 +148,7 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
       <div class="col"><h4>${gb?invEsc(gb.name)+'　'+gb.sub:'リュック'}</h4>${grid('back',gb)}<h4>${gc?invEsc(gc.name):'チョッキ'}</h4>${grid('chest',gc)}</div>
       <div class="col${game?'':' wide'}">${game?`${pend?`<h4>足もとの落とし物</h4><div class="grid" data-pend="1" style="width:${(ISZ[pend.k]||[1,1])[0]*CELL+4}px;height:${(ISZ[pend.k]||[1,1])[1]*CELL+4}px">${itHtml(mkIt(pend.k,{id:'p',lost:pend.i,name:pend.name}))}</div><p class="tip">空いている所へドラッグして入れます。空きがないときは、ほかの物を「捨てる」へ動かします。</p>`:''}
         <h4>捨てる</h4><div class="zone" data-trash="1">ここへドラッグすると、その場に置いていきます</div>
-        <p class="tip">クリック（タップ）：道具をつける・はずす、食料を食べる<br>ドラッグ：好きな所へ動かす</p>`
+        <p class="tip">クリック（タップ）：道具をつける・はずす、食料を食べる<br>ドラッグ：好きな所へ動かす<br>左上の数字：山の上でそのキーを押すと使える（チョッキの物はすぐ、リュックの物は出すのに少し時間がかかる）</p>`
         :`<h4>置き場（持っていく物を選ぶ）</h4><div class="stash">${(opt.stash||[]).map(s=>s.html).join('')}</div><p class="tip">押すと、空いている所に入ります（もう一度押すと出します）。入れたあと、ドラッグで場所を変えたり、体につけたりできます。絵の上にマウスを置くと、道具の説明が出ます。</p>`}</div></div>`;
     const bc=el.querySelector('.body canvas');if(bc)bodyPic(bc);
     el.querySelectorAll('canvas[data-lostk]').forEach(c=>{const g0=G;try{G=c.getContext('2d');G.setTransform(2.6,0,0,2.6,24,24);drawLostItem(c.dataset.lostk,0,0)}finally{G=g0}});

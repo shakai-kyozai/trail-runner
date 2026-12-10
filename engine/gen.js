@@ -54,12 +54,12 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     const lo=Math.min(x0,cx),hi=Math.max(x0,cx);
     if(z==='forest'&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08))}
     if(z==='scree'&&len>220&&r()<.7)p.scree=[[lo+(hi-lo)*.3,lo+(hi-lo)*.7]];
-    if(o.ice){p.ice=[[lo+(hi-lo)*.3,lo+(hi-lo)*.75]];const sx=dir>0?p.ice[0][0]-60:p.ice[0][1]+60;C.signs.push({p:p.id,x:sx,icon:'cramp',t:['この先 凍った斜面','リュック（I）からアイゼン']});
-      if(!once.ice){once.ice=1;hint(p,sx,'凍った斜面です。アイゼンをつけないとすべります。リュック（I）を開いて、アイゼンを出します。')}}
+    if(o.ice){p.ice=[[lo+(hi-lo)*.3,lo+(hi-lo)*.75]];const sx=dir>0?p.ice[0][0]-60:p.ice[0][1]+60;C.signs.push({p:p.id,x:sx,icon:'cramp',t:['この先 凍った斜面','4 キーでアイゼン']});
+      if(!once.ice){once.ice=1;hint(p,sx,'凍った斜面です。アイゼンをつけないとすべります。4 キーでアイゼンをつけます。')}}
     if(o.steepAt!=null)hint(p,o.steepAt,'急な段は歩いて登れません。ジャンプ（スペース）で上がります。');
     if(p.logs&&!once.log){once.log=1;hint(p,p.logs[0]-dir*45,'倒れた木は、ジャンプ（スペース）でこえます。')}
     if(p.scree&&!once.scree){once.scree=1;hint(p,dir>0?p.scree[0][0]:p.scree[0][1],'ガレ場です。止まると足もとがくずれて、ずり落ちます。')}
-    if(C.thinY>-1e9&&cy<C.thinY&&!once.thin){once.thin=1;const tx=x0+dir*20;C.signs.push({p:p.id,x:tx,icon:'oxy',t:['この先 空気がうすい','リュック（I）から酸素ボンベ']});hint(p,tx,'空気がうすくなってきました。酸素ボンベを使わないと、すぐにつかれて動きがにぶります。')}
+    if(C.thinY>-1e9&&cy<C.thinY&&!once.thin){once.thin=1;const tx=x0+dir*20;C.signs.push({p:p.id,x:tx,icon:'oxy',t:['この先 空気がうすい','5 キーで酸素ボンベ']});hint(p,tx,'空気がうすくなってきました。酸素ボンベを使わないと、すぐにつかれて動きがにぶります。5 キーで酸素ボンベを使います。')}
     C.plats.push(p);C.legs.push({p:p.id,a:x0,b:cx});x=cx;y=cy;return p}
   function wall(rope,o={}){const z=zoneOf(y),last=C.plats[C.plats.length-1];
     // 岩壁の下に、立てる小さな平らな所をつける
@@ -67,7 +67,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     const h=o.h||(rope?R(G.ropeH[0],G.ropeH[1]):R(G.wallH[0],G.wallH[1])),trav=rope?0:R(G.trav[0],G.trav[1])*(r()<.55?1:0);
     const w={id:'w'+(wid++),rope:!!rope,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:o.zone||(rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁'),snowy:z==='snow'||z==='ridge',big:o.big||0};
     last.wall=w.id;C.walls.push(w);C.legs.push({w:w.id});
-    if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','リュック（I）からロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。リュック（I）を開いてロープを出してから進みます。')}}
+    if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','1 キーでロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。1 キーでロープを出してから進みます。')}}
     else if(o.big){}
     else if(!once.wall){once.wall=1;hint(last,x-20,'岩壁です。光っている手がかりをクリック（タップ）すると、手がそこへのびます。')}
     // 巻き道：岩壁の手前で道が分かれ、左へ折り返して、ゆるい坂を2段登って岩壁の上に出る

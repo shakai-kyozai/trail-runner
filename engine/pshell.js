@@ -8,7 +8,7 @@ function drawBg(){g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
 function drawRemains(){}function drawBubbles(){}function onWalk(){}
 loadRig(RIGDATA);
 function start(lv,seed){startCourse(lv,seed);run=true;over.hidden=true;toastEl.classList.remove('on');
-  toast(`レベル${LV.n}・${LV.name}　山の形は、登るたびに変わります。<br><span style="font-size:.85em">リュック（I）に道具が入っています。</span>`,3.4)}
+  toast(`レベル${LV.n}・${LV.name}　山の形は、登るたびに変わります。<br><span style="font-size:.85em">道具と食料は数字キー 1〜8 で使います（I でリュックを開きます）。</span>`,3.4)}
 function onMiss(type,msg){if(document.getElementById('die').checked){die(type);return}
   toast(msg+'<br><small>本番では、ここで問題が出ます（まちがえると'+DIEMSG[type]+'）。</small>',3.4)}
 function onTimeUp(){toast('日がくれて、これ以上登れなくなりました（本番では、ここで滑落と同じあつかいになります）。',5);run=false;finish(false)}
