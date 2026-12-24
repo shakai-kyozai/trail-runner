@@ -65,6 +65,7 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
       <h3>役に立つ道具</h3><ul class="need">${F.need.map(f=>`<li data-need="${f.need}" data-tip="${esc(f.d)}" class="${has(f.need)?'has':f.must?'warn':''}">${iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:''}<span><b>${f.need==='food'?'食料':ITEMS.find(i=>i.k===f.need).name}</b><small>${esc(f.w)}</small></span>${uic(has(f.need)?'check':'x',20)}</li>`).join('')}</ul></aside>
       <div class="invw"><div id="invp"></div><p class="pmsg ${msg||lack.length?'warnp':''}">${msg?esc(msg):lack.length?`${uic('warn',20)}この山には、ロープがないと登れない所があります。`:'道具は、山の上で数字キー 1〜8 を押して使います。チョッキの物はすぐ、リュックの物は少し時間がかかります。'}</p></div></div>`;
     pn=invPanel(el.querySelector('#invp'),{mode:'prep',get stash(){return stash()},onStash,onChange:()=>{save();paint()},
+      onMsg:m=>{msg=m},
       onClickIt:it=>{if(isCont(it.k))return;const w=whereIt(it);if(w.slot){takeOut(it);if(!autoPut(it))msg='しまう場所が空いていないので、置き場にもどしました。'}else{const s=slotFor(it.k);if(s){const r=equipTo(s,it);if(typeof r==='string'&&r)msg=r}}},
       onUnstash:it=>{if(isCont(it.k)){const s=whereIt(it).slot;INV.g[s]=[]}takeOut(it);INV.ver++}});
 };
