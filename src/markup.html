@@ -1,7 +1,10 @@
 <div id="wrap">
-  <canvas id="cv" width="960" height="540"></canvas>
-  <div id="ui"></div>
-<div class="pad" id="padL" hidden><button data-k="L">◀</button><button data-k="R">▶</button></div>
-  <div class="pad" id="padA" hidden></div>
-  <div class="pad" id="padR" hidden><button data-t="LH" style="font-size:14px">左手<br>F</button><button data-t="RH" style="font-size:14px">右手<br>J</button><button data-k="S" style="font-size:14px">ダッシュ</button><button data-a="JUMP" style="width:88px;height:88px;font-size:15px">ジャンプ</button><button data-a="BAG" style="font-size:13px">リュック</button></div>
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="lay">
+    <button id="hbMenu" type="button" hidden aria-label="メニュー（Esc）"></button>
+    <div class="pad" id="padL" hidden><button data-k="L" aria-label="左へ">◀</button><button data-k="R" aria-label="右へ">▶</button></div>
+    <div class="pad" id="padA" hidden></div>
+    <div class="pad" id="padR" hidden><button data-a="WIPE" class="p-wipe">雪を<br>ぬぐう</button><button data-k="D" class="p-brace">しゃがむ</button><button data-t="LH" class="p-pick p-hand">左手</button><button data-t="RH" class="p-hand">右手</button><button data-k="S" class="p-walk">ダッシュ</button><button data-a="JUMP" class="p-walk big">ジャンプ</button></div>
+    <div id="ui" lang="ja"></div>
+  </div>
 </div>

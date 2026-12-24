@@ -62,16 +62,11 @@ function vsLobbyView(){const v=VS,now=Date.now(),max=R.maxPlayers||4;
   all.forEach(([id,r])=>{if(now-(+r.at||0)>VSC.dropMin*6e4)fb('DELETE',lobbyPath(id)).catch(()=>{})});
   const list=all.filter(([id,r])=>now-(+r.at||0)<VSC.waitMin*6e4&&(+r.n||1)<Math.min(+r.max||max,max)).sort((a,b)=>(+b[1].at||0)-(+a[1].at||0));
   const keep=$('#vsst')?$('#vsst').textContent:'';
-  ui.innerHTML=`<div class="ov"><div class="card">
-    <h1>みんなで登る</h1>
-    <p><b>${esc(v.mtn.name)}</b>　レベル${vsLv(v.mtn)}（${esc((TUNE.level[vsLv(v.mtn)]||{}).name||'')}）</p>
-    <p>同じ山に挑む2〜${max}人で、だれが先に頂上に着くかを競います。全員が同じ形の山を登ります。滑落した人は、この山をクリアしたことになりません。</p>
-    <p>問題に答えている仲間がいると、画面の右に知らせが出ます。選択肢を1つ消す・時間をのばす・命綱を渡すのどれかで助けられます。助けるかどうかは、自分で決めます。</p>
-    <h3>人を待っている部屋</h3>
-    ${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn">${esc(String(r.label||'登山者').slice(0,30))}${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${R.chooseLevel&&+r.lv?'レベル'+(+r.lv)+'　'+esc(lvName(+r.lv))+'<br>':''}${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
-      :'<p class="small">いま、人を待っている部屋はありません。部屋を作ると、同じ山を選んだ人の画面に出ます。</p>'}
-    <p class="row" style="margin-top:12px"><button class="main" id="mkr">部屋を作る</button><button id="bk">山を選ぶ画面にもどる</button></p>
-    <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
+  ui.innerHTML=`<div class="scr vsw">${topBar('みんなで登る',{back:'bk',backT:'山を選ぶ',sub:`<b>${esc(v.mtn.name)}</b>　レベル${vsLv(v.mtn)}（${esc((TUNE.level[vsLv(v.mtn)]||{}).name||'')}）`})}<div class="bdy two2">
+    <section class="sheet"><header><h2>人を待っている部屋</h2></header>${list.length?`<div class="vsl">${list.map(([id,r])=>`<div class="vsr"><img src="${svgSrc(r.svg)}" alt=""><span class="vsn"><b>${esc(String(r.label||'登山者').slice(0,30))}</b>${r.title?'<br><small>'+esc(String(r.title).slice(0,30))+'</small>':''}</span><span>${R.chooseLevel&&+r.lv?'レベル'+(+r.lv)+'　'+esc(lvName(+r.lv))+'<br>':''}${uic('users',18)}${+r.n||1}／${Math.min(+r.max||max,max)}人</span><button class="b main" data-r="${id}">この部屋に入る</button></div>`).join('')}</div>`
+      :'<p class="note">いま、人を待っている部屋はありません。部屋を作ると、同じ山を選んだ人の画面に出ます。</p>'}</section>
+    <section class="sheet how"><header><h2>きまり</h2></header><ul><li>${uic('flag')}<span>同じ山に挑む2〜${max}人で、だれが先に山頂に着くかを競います。全員が同じ形の山を登ります。</span></li><li>${uic('down')}<span>滑落した人は、この山をクリアしたことになりません。</span></li><li>${uic('users')}<span>仲間が問題に答えていると、画面の右に知らせが出ます。選択肢を1つ消す・時間をのばす・命綱を渡すのどれかで助けられます。助けるかどうかは、自分で決めます。</span></li></ul></section></div>
+    <footer class="bar2"><span class="small" id="vsst">${esc(keep)}</span><span class="sp"></span><button class="b main" id="mkr" data-af>${uic('house')}部屋を作る</button></footer></div>`;wireTop();
   ui.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{b.disabled=true;vsJoin(b.dataset.r)});
   $('#mkr').onclick=()=>{$('#mkr').disabled=true;vsCreate()};$('#bk').onclick=()=>{vsQuit();showSelect()}}
 async function vsCreate(){const v=VS,id='r'+Math.random().toString(36).slice(2,10).padEnd(8,'0'),me=vsMe(),lv=vsLv(v.mtn),max=R.maxPlayers||4;
@@ -109,25 +104,18 @@ function vsOnRoom(d){const v=VS;if(!v)return;v.data=d;
 // 部屋：出発を待つ間に、全員が出発の準備（持ち物選び）をする。準備ができたら「準備ができた」を押して、ほかの人に知らせる
 function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,lv=vsLv(v.mtn);
   if(!v.roomDrawn){v.roomDrawn=1;v.pack=v.pack||packLoad(lv);v.ready=false;const keep=$('#vsst')?$('#vsst').textContent:'';
-    ui.innerHTML=`<div class="ov"><div class="card wide">
-      <h1>みんなで登る：部屋</h1>
-      <p><b>${esc(v.mtn.name)}</b>　<span id="vslt"></span>　<span id="vsn"></span></p>
-      <div class="vsl" id="vsmem"></div>
-      ${R.chooseLevel?`<h3>山のレベル${v.host?'をえらぶ':''}</h3><div id="vslv"></div>`:''}
-      <p class="small">出発を待つ間に、山の天気と道のようすを見て、リュックに入れる物を選びます。全員が同じ形の山を登ります。</p>
-      <div id="prep"></div>
-      <p class="row" style="margin-top:10px"><button id="prdy">準備ができた</button>${v.host?'<button class="main" id="go">出発する</button><span class="small" id="gon"></span>':'<span class="small">部屋を作った人が「出発する」を押すと、3秒後に始まります。</span>'}<button id="lv">部屋を出る</button></p>
-      <p class="small" id="vsst">${esc(keep)}</p></div></div>`;
+    ui.innerHTML=`<div class="scr pr room">${topBar('部屋で準備する',{back:'lv',backT:'部屋を出る',sub:`<b>${esc(v.mtn.name)}</b>　<span id="vslt"></span>　<span id="vsn"></span>`})}<div class="bdy"><div class="vsl h" id="vsmem"></div>${R.chooseLevel?'<div id="vslv"></div>':''}<div id="prep"></div></div>
+      <footer class="bar2"><span class="small" id="vsst">${esc(keep)}</span><span class="sp"></span>${v.host?'<span class="small" id="gon"></span>':'<span class="small">部屋を作った人が「出発する」を押すと、3秒後に始まります。</span>'}<button class="b" id="prdy">準備ができた</button>${v.host?`<button class="b main" id="go">${uic('mt')}出発する</button>`:''}</footer></div>`;wireTop();
     v.rec=lv;v.curLv=0;
     $('#prdy').onclick=()=>{const vv=VS;vv.ready=!vv.ready;$('#prdy').textContent=vv.ready?'準備ができた（取り消す）':'準備ができた';$('#prdy').classList.toggle('main',vv.ready);fb('PATCH','rooms/'+vv.room+'/p/'+vv.uid,{ready:vv.ready}).catch(e=>vsStatus(e.message))};
     const g2=$('#go');if(g2)g2.onclick=()=>{g2.disabled=true;vsStart()};
     $('#lv').onclick=()=>{const vv=VS;if(vv.host){fb('DELETE',lobbyPath(vv.room)).catch(()=>{});fb('DELETE','rooms/'+vv.room).catch(()=>{});fb('DELETE','idx/'+vv.room).catch(()=>{})}
       else fb('DELETE','rooms/'+vv.room+'/p/'+vv.uid).catch(()=>{});vsBack('')}}
   // レベル：部屋を作った人がえらぶ。変わったら、全員の準備の画面（天気と道のようす）を作りなおす
-  const clv=vsRoomLv();if(clv!==v.curLv){v.curLv=clv;const h=$('h1+p b');const s=$('#vslv');if(s){s.innerHTML=levelRow(clv,v.rec,v.host);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;fb('PATCH','rooms/'+v.room+'/meta',{lv:n}).catch(e=>vsStatus(e.message));fb('PATCH',lobbyPath(v.room),{lv:n}).catch(()=>{})})}
+  const clv=vsRoomLv();if(clv!==v.curLv){v.curLv=clv;const s=$('#vslv');if(s){s.innerHTML=levelRow(clv,v.rec,v.host);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;fb('PATCH','rooms/'+v.room+'/meta',{lv:n}).catch(e=>vsStatus(e.message));fb('PATCH',lobbyPath(v.room),{lv:n}).catch(()=>{})})}
     prepPanel($('#prep'),clv,String(v.data.meta.seed||''),v.pack,p=>{v.pack=p});const lt=$('#vslt');if(lt)lt.textContent=`レベル${clv}　${lvName(clv)}（${LEVELS[clv-1].name}）`}
   const list=ps.slice(0,max);$('#vsn').textContent=`${list.length}／${max}人　準備ができた人 ${list.filter(p=>p.ready).length}人`;
-  $('#vsmem').innerHTML=list.map(p=>pRow(p,(p.ready?'<span class="vsready">✓ 準備ができた</span>':'<span class="small">準備中</span>')+(p.uid===v.data.meta.host?'<span class="tag">部屋を作った人</span>':'')+(p.uid===v.uid?'<span class="tag">あなた</span>':''))).join('');
+  $('#vsmem').innerHTML=list.map(p=>pRow(p,'<span class="vsx">'+(p.ready?'<span class="vsready">✓ 準備ができた</span>':'<span class="small">準備中</span>')+'<span>'+(p.uid===v.uid?'<span class="tag">あなた</span>':'')+(p.uid===v.data.meta.host?'<span class="tag">部屋の主</span>':'')+'</span></span>')).join('');
   const g2=$('#go');if(g2&&!v.starting){g2.disabled=list.length<2;$('#gon').textContent=list.length<2?'2人以上そろうと出発できます。':list.every(p=>p.ready)?'全員の準備ができました。':'まだ準備中の人がいます。出発すると、ほかの人は入れません。'}}
 async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;v.starting=1;vsStatus('問題を受け取っています…');
   let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb,vsRoomLv())}catch(e){v.starting=0;vsStatus(String(e&&e.message||e));return}
@@ -148,15 +136,15 @@ async function vsGo(d){const v=VS;v.stage='start';v.mtn=Object.assign({},v.mtn,{
   if(!ps.find(p=>p.uid===v.uid)){vsBack('この部屋は、あなたが入る前に出発しました。');return}
   v.ps=ps;v.n=ps.length;v.qs=vsQs(d.go.qs);v.seed=String(d.go.seed||'').slice(0,40);v.st={};v.seen=new Set();v.helpSig='';
   ps.forEach(p=>{v.st[p.uid]={step:0,rx:0,q:null,fell:false,sum:false,left:false,t:0}});
-  ui.innerHTML=`<div class="ov"><div class="card"><p>出発の準備をしています…</p></div></div>`;
+  ui.innerHTML=`<div class="ov"><div class="card sm load"><p>出発の準備をしています…</p></div></div>`;
   if(!v.marked){let r;try{r=await call('gameQuestions',v.mtn.unitId,0,v.mtn.level)}catch(e){r={closed:true,msg:String(e&&e.message||e)}}
-    if(!VS)return;if(r&&r.closed){vsSend('x',0);const m=r.msg||'';vsQuit();ui.innerHTML=`<div class="ov"><div class="card"><h2>いまは登れません</h2><p>${esc(m)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
+    if(!VS)return;if(r&&r.closed){vsSend('x',0);const m=r.msg||'';vsQuit();ui.innerHTML=`<div class="ov"><div class="card md"><h2>いまは登れません</h2><p>${esc(m)}</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
     v.marked=true}
   let marks=[];try{marks=await call('gameMarks',v.mtn.unitId)}catch(e){}
   await (window.__yamaLibs||Promise.resolve());if(!VS)return;
   await Promise.all(ps.filter(p=>p.uid!==v.uid).map(p=>svgImg(p.svg||avatarFromNums({})).then(c=>{v.img[p.uid]=c})));
-  if(!v.qs.length){vsSend('x',0);vsQuit();ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題を受け取れませんでした</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
-  for(let c=3;c>0;c--){ui.innerHTML=`<div class="ov"><div class="card" style="text-align:center"><p>${esc(v.mtn.name)}　${v.n}人で登ります</p><h1 style="font-size:64px;margin:8px 0">${c}</h1>
+  if(!v.qs.length){vsSend('x',0);vsQuit();ui.innerHTML=`<div class="ov"><div class="card md"><h2>この山の問題を受け取れませんでした</h2><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  for(let c=3;c>0;c--){ui.innerHTML=`<div class="ov"><div class="card md cd"><p>${esc(v.mtn.name)}　${v.n}人で登ります</p><b class="cdn">${c}</b>
     <div class="vsl">${ps.map(p=>pRow(p,p.uid===v.uid?'<span class="tag">あなた</span>':'')).join('')}</div></div></div>`;await new Promise(r=>setTimeout(r,1000));if(!VS)return}
   v.stage='climb';v.sent=0;v.lastSend=0;
   if(!beginClimb(v.mtn,v.qs,marks,v.seed,Object.assign(packExtra(v.pack||packLoad(vsLv(v.mtn)),vsLv(v.mtn)),{helped:0,rescued:0,rope:false}))){vsSend('x',0);vsQuit();return}
@@ -192,22 +180,16 @@ function vsPos(rx){rx=Math.max(0,Math.min(ROUTE_LEN,rx));const L=C.legs;
   const l=[...L].reverse().find(q=>q.p);return l?{x:l.b,y:surf(PL[l.p],l.b)}:{x:0,y:0}}
 function vsDrawGhosts(){const v=VS;if(!v||!v.ps||!C)return;W();G.textAlign='center';
   for(const p of v.ps){if(p.uid===v.uid)continue;const st=v.st[p.uid],im=v.img[p.uid];const q=vsPos(st.rx);
-    G.save();G.translate(q.x,q.y);G.globalAlpha=st.fell||st.left?.22:.5;if(im)G.drawImage(im,-50*PS,-118*PS,100*PS,120*PS);
+    G.save();G.translate(q.x,q.y);G.globalAlpha=st.fell||st.left?.22:.5;if(im){const go=st.rx!==st.rx0;st.rx0=st.rx;st.wk=(st.wk||0)*.9+(go?.1:0);const w=Math.sin(T*11)*st.wk;G.save();G.translate(0,-Math.abs(w)*2.4);G.rotate(w*.07);G.drawImage(im,-50*PS,-118*PS,100*PS,120*PS);G.restore()}
     G.globalAlpha=st.fell||st.left?.4:.95;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(0,-128*PS,9,0,7);G.fill();G.fillStyle='#fff';G.font='bold 12px "BIZ UDPGothic",sans-serif';G.fillText(LET[p.i%4],0,-128*PS+4.5);G.restore()}
   G.textAlign='left'}
 // 進み具合：右の縦の帯に印、右上に一覧
-function vsDrawBar(){const v=VS;if(!v||!v.ps)return;G.setTransform(KS,0,0,KS,0,0);
-  const mx=LW-40,top=120,bot=LH-110;G.textAlign='center';G.font='bold 12px "BIZ UDPGothic",sans-serif';
-  v.ps.forEach(p=>{if(p.uid===v.uid)return;const st=v.st[p.uid],f=st.sum?1:st.step/VSC.steps,y=bot-(bot-top)*f,x=mx-24-(p.i%2)*14;
-    G.globalAlpha=st.fell||st.left?.4:1;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(x,y,9,0,7);G.fill();G.fillStyle='#fff';G.fillText(LET[p.i%4],x,y+4.5);G.globalAlpha=1});
-  const w=310,x0=LW-80-w,y0=14,h=34+v.ps.length*28;G.textAlign='left';
-  G.fillStyle='rgba(36,58,44,.93)';G.strokeStyle='#18231c';G.lineWidth=3;G.beginPath();G.roundRect(x0,y0,w,h,12);G.fill();G.stroke();
-  G.fillStyle='#f3ead2';G.font='bold 15px "BIZ UDPGothic",sans-serif';G.fillText(`みんなの進み具合（${v.n}人）`,x0+12,y0+23);
-  v.ps.forEach((p,k)=>{const st=v.st[p.uid],y=y0+34+k*28+14;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(x0+22,y-5,9,0,7);G.fill();
-    G.fillStyle='#fff';G.font='bold 12px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(LET[p.i%4],x0+22,y-.5);G.textAlign='left';
-    G.fillStyle='#ffffff';G.font=(p.uid===v.uid?'bold ':'')+'14px "BIZ UDPGothic",sans-serif';let nm=p.uid===v.uid?'あなた':p.label;while(G.measureText(nm).width>170&&nm.length>2)nm=nm.slice(0,-2)+'…';G.fillText(nm,x0+38,y);
-    const pl=st.sum?vsPlace(p.uid):0,s=st.sum?`登頂 ${pl}位`:st.fell?'滑落':st.left?'抜けた':st.q?'問題に答えている':`${Math.round(st.step/VSC.steps*100)}％`;
-    G.fillStyle=st.fell||st.left?'#f0a08c':st.sum?'#9ccf62':'#c9d6c4';G.textAlign='right';G.fillText(s,x0+w-12,y);G.textAlign='left'})}
+function vsDrawBar(){const v=VS;if(!v||!v.ps||S.state==='done')return;G.setTransform(KS,0,0,KS,0,0);const mx=RTB.x,top=RTB.top,bot=RTB.bot;G.textAlign='center';G.lineWidth=2;
+  v.ps.forEach(p=>{if(p.uid===v.uid)return;const st=v.st[p.uid],f=st.sum?1:st.step/VSC.steps,y=bot-(bot-top)*f,x=mx-20;G.globalAlpha=st.fell||st.left?.4:1;G.fillStyle=VSC.col[p.i%4];G.strokeStyle=UI.ink;G.beginPath();G.moveTo(mx-5,y);G.lineTo(x+4,y-7);G.lineTo(x+4,y+7);G.fill();G.beginPath();G.arc(x,y,10,0,7);G.fill();G.stroke();G.fillStyle='#fff';G.font=UIF(12);G.fillText(LET[p.i%4],x,y+4.5);G.globalAlpha=1});
+  const w=282,x0=LW-92-w,y0=16,h=14+v.ps.length*27;uiPanel(x0,y0,w,h,14);
+  v.ps.forEach((p,k)=>{const st=v.st[p.uid],y=y0+k*27+27;G.fillStyle=VSC.col[p.i%4];G.strokeStyle=UI.ink;G.beginPath();G.arc(x0+22,y-5,9.5,0,7);G.fill();G.stroke();G.fillStyle='#fff';G.font=UIF(12);G.textAlign='center';G.fillText(LET[p.i%4],x0+22,y-.7);G.textAlign='left';
+    G.fillStyle=UI.txt;G.font=UIF(15,p.uid===v.uid?1:0);let nm=p.uid===v.uid?'あなた':p.label;while(G.measureText(nm).width>136&&nm.length>2)nm=nm.slice(0,-2)+'…';G.fillText(nm,x0+38,y);
+    const pl=st.sum?vsPlace(p.uid):0,s=st.sum?`登頂 ${pl}位`:st.fell?'滑落':st.left?'抜けた':st.q?'問題中':`${Math.round(st.step/VSC.steps*100)}％`;G.fillStyle=st.fell||st.left?'#f0a08c':st.sum?UI.gr:st.q?'#ffd25a':UI.sub;G.textAlign='right';G.fillText(s,x0+w-14,y);G.textAlign='left'})}
 // 助ける：問題に答えている仲間の知らせ（右）
 function vsBox(){let d=document.getElementById('vsh');if(!d){d=document.createElement('div');d.id='vsh';d.className='vsh';d.hidden=true;ui.parentNode.appendChild(d)}return d}
 function vsHelpView(){const v=VS,d=vsBox();const on=v&&v.ps&&v.stage==='climb'&&S&&S.state!=='done'&&S.state!=='fall'&&!S.dead;
@@ -216,7 +198,7 @@ function vsHelpView(){const v=VS,d=vsBox();const on=v&&v.ps&&v.stage==='climb'&&
   if(!list.length){d.hidden=true;d.innerHTML='';return}
   const H=HELPN();d.hidden=false;
   d.innerHTML=list.map(p=>{const q=v.st[p.uid].q;return `<div class="vshc"><div class="row" style="gap:6px">${badge(p)}<b>${esc(p.label)}</b></div><p>問題に答えています。助けますか。</p>
-    ${q.given?`<p class="small">助けを送りました（${esc(H[q.given])}）。</p>`:`<div class="vshb">${['cut','time','rope'].map(k=>`<button data-h="${k}" data-u="${esc(p.uid)}">${esc(H[k])}</button>`).join('')}</div>`}</div>`}).join('');
+    ${q.given?`<p class="small">助けを送りました（${esc(H[q.given])}）。</p>`:`<div class="vshb">${['cut','time','rope'].map(k=>`<button class="b s" data-h="${k}" data-u="${esc(p.uid)}">${esc(H[k])}</button>`).join('')}</div>`}</div>`}).join('');
   d.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>vsHelp(b.dataset.u,b.dataset.h))}
 function vsHelp(uid,k){const v=VS;const p=vsP(uid),st=p&&v.st[uid];if(!st||!st.q||st.q.given||!S)return;st.q.given=k;S.helped=(S.helped||0)+1;
   vsSend('h',k,{to:uid,q:st.q.qi});v.helpSig='';vsHelpView();try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}}

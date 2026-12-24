@@ -1,5 +1,5 @@
 /* ===== トレイルランナー：物理で登る山を、ソーシャルトレイルの山（単元）・問題・標識・お守り・結果とつなぐ ===== */
-const KS=VW/1280;
+let KS=1;   // 絵の細かさ（論理の1が、絵の何画素か）。stageFit が決める
 for(const L of LEVELS){if(!TUNE.level[L.n])TUNE.level[L.n]={};TUNE.level[L.n].name=L.name}
 // このゲームで使う危険（TUNE.ev にないものを足し、ことばを合わせる）
 Object.assign(TUNE.ev,{
@@ -23,19 +23,17 @@ TUNE.ev.crevasse=Object.assign({},TUNE.ev.crevasse,{lead:'クレバスに落ち�
 if(!TUNE.ev.hypoxia)TUNE.ev.hypoxia={name:'空気がうすい',pre:.5,death:'slide',lead:'息が苦しくなって、たおれそうです！',ok:'深く息をして、持ちなおしました。',head:'正しく答えると、持ちなおせます。'};
 let BACK=null;
 async function makeRig(rig){await loadRig(rig)}
-function canControl(){return !!S&&S.state==='run'&&!S.dead}
-function drawIdle(){drawBackdrop()}
-function drawBackdrop(){g.setTransform(1,0,0,1,0,0);const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#7fb0d6');gr.addColorStop(1,'#d9e8f0');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
-  g.fillStyle='#b5c9d6';g.beginPath();g.moveTo(0,VH);for(let x=0;x<=VW;x+=40)g.lineTo(x,330-90*Math.sin(x/170)-40*Math.sin(x/53));g.lineTo(VW,VH);g.fill()}
+function canControl(){return !!S&&S.state==='run'&&!S.dead&&!S.paused}
+function drawIdle(){homeDraw()}
 // 写真の背景（あれば使う）。登るほど、遠くの山なみが下に沈んで見える
 // （地域の絵 npterr・nphigh・npgorge は使わない。bg/ の絵はそのまま残す）
-function drawBg(){loadBg();g.setTransform(1,0,0,1,0,0);
-  if(BG.imgs.sky&&BG.imgs.far&&BG.imgs.mid){g.drawImage(BG.imgs.sky,0,0,VW,VH);const alt=Math.max(0,-(cam.y+200));
+function drawBg(){if(isFlat()){flatBg();return}loadBg();const W0=cv.width,H0=cv.height,q0=H0/540;g.setTransform(1,0,0,1,0,0);
+  if(BG.imgs.sky&&BG.imgs.far&&BG.imgs.mid){g.drawImage(BG.imgs.sky,0,0,W0,H0);const alt=Math.max(0,-(cam.y+200));
     // 絵は、1枚おきに左右を反転して並べる（つなぎ目で絵がとぎれないように）。いちばん手前の絵は、下のはしの色を画面の下までのばす
-    const lay=(n,i,a)=>{const c=BG.imgs[n];if(!c||a<.01)return;const L=BGL[n],info=(BGINFO[n]||{sky:150}),w=c.width;
-      const y=VH*L.y-info.sky*L.sc+alt*[.10,.17,.22,.26][i]*KS,sx=cam.x*KS*L.pf*2,k0=Math.floor(sx/w);g.globalAlpha=a;
-      for(let k=k0,x=k0*w-sx;x<VW;k++,x+=w){if(k%2){g.save();g.translate(x+w,0);g.scale(-1,1);g.drawImage(c,0,y);if(i===3&&y+c.height<VH)g.drawImage(c,0,c.height-2,w,2,0,y+c.height-1,w,VH-y-c.height+1);g.restore()}
-        else{g.drawImage(c,x,y);if(i===3&&y+c.height<VH)g.drawImage(c,0,c.height-2,w,2,x,y+c.height-1,w,VH-y-c.height+1)}}g.globalAlpha=1};
+    const lay=(n,i,a)=>{const c=BG.imgs[n];if(!c||a<.01)return;const L=BGL[n],info=(BGINFO[n]||{sky:150}),w=c.width*q0,ch=c.height*q0;
+      const y=H0*L.y-info.sky*L.sc*q0+alt*[.10,.17,.22,.26][i]*KS,sx=cam.x*KS*L.pf*2,k0=Math.floor(sx/w);g.globalAlpha=a;
+      for(let k=k0,x=k0*w-sx;x<W0;k++,x+=w){if(k%2){g.save();g.translate(x+w,0);g.scale(-1,1);g.drawImage(c,0,y,w,ch);if(i===3&&y+ch<H0)g.drawImage(c,0,c.height-2,c.width,2,0,y+ch-1,w,H0-y-ch+1);g.restore()}
+        else{g.drawImage(c,x,y,w,ch);if(i===3&&y+ch<H0)g.drawImage(c,0,c.height-2,c.width,2,x,y+ch-1,w,H0-y-ch+1)}}g.globalAlpha=1};
     // 地域の絵（段々畑の村・高地の村・谷）は、切りぬいたふちが不自然に見えるので使わない。遠い山なみ・中くらいの山・近い山の3枚の写真だけを重ねる（絵のタッチがちがう npfar も使わない）
     lay('far',0,1);lay('mid',1,1);lay('near',3,1);return}
   g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
@@ -58,7 +56,7 @@ function drawRemains(){if(VS)vsDrawGhosts();W();for(const r of S.rem){if(!r.img)
 function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16px "BIZ UDPGothic",sans-serif';g.textAlign='center';
   for(const r of S.rem){if(!r.mark.phraseId)continue;const t=phrase(r.mark.phraseId);if(!t)continue;const wy=surf(PL[r.plat],r.x);
     const x=(r.x-cam.x)*Z,y=(wy-cam.y)*Z;if(x<-100||x>LW+100||y<-60||y>LH+80)continue;
-    const w=g.measureText(t).width+48,h=30;let bx=Math.max(w/2+8,Math.min(LW-w/2-60,x)),by=Math.max(250,Math.min(LH-90,y-70));
+    const w=g.measureText(t).width+48,h=30;let bx=Math.max(w/2+8,Math.min(LW-w/2-60,x)),by=Math.max(190,Math.min(LH-150,y-140));
     for(const p of placed){if(Math.abs(p.x-bx)<(p.w+w)/2+4&&Math.abs(p.y-by)<h+4)by=p.y-h-6}placed.push({x:bx,y:by,w});
     g.strokeStyle='rgba(40,40,40,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(bx,by+h/2);g.lineTo(x,Math.max(by+h/2,y-12));g.stroke();
     g.fillStyle='rgba(251,250,246,.97)';g.strokeStyle='#333';g.beginPath();g.roundRect(bx-w/2,by-h/2,w,h,8);g.fill();g.stroke();
@@ -67,22 +65,22 @@ function drawBubbles(){g.setTransform(KS,0,0,KS,0,0);const placed=[];g.font='16p
 /* ---- 1回の登山 ---- */
 async function startClimb(mtn,seed,pack){
   vsQuit();
-  ui.innerHTML=`<div class="ov"><div class="card"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
+  ui.innerHTML=`<div class="ov"><div class="card sm load"><p>${esc(mtn.name)}の問題を用意しています…</p></div></div>`;
   let qs,marks;
   try{[qs,marks]=await Promise.all([call('gameQuestions',mtn.unitId,R.questionsPerClimb,Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)))),call('gameMarks',mtn.unitId).catch(()=>[]),window.__yamaLibs||Promise.resolve()])}
-  catch(e){ui.innerHTML=`<div class="ov"><div class="card"><h2>山に入れませんでした</h2><p>${esc(e&&e.message||e)}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  catch(e){ui.innerHTML=`<div class="ov"><div class="card md"><h2>山に入れませんでした</h2><p>${esc(e&&e.message||e)}</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
   // closed は「遊べない時間」と「問題を先生が確かめているところ」の両方で返る。文をそのまま出し、もどるときは gameInit から読みなおす（登れる山と遊べるかを新しくする）
-  if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
-  if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card"><h2>この山の問題がまだありません</h2><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
+  if(qs&&qs.closed){ui.innerHTML=`<div class="ov"><div class="card md"><h2>この山には、いまは登れません</h2><p>${esc(qs.msg||'')}</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=boot;return}
+  if(!qs||!qs.length){ui.innerHTML=`<div class="ov"><div class="card md"><h2>この山の問題がまだありません</h2><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return}
   beginClimb(mtn,qs,marks,seed||null,pack?packExtra(pack,Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)))):null)}
 // 山を作って登りはじめる（一人でも、みんなでも同じ）。seed が同じなら同じ形の山になる
 function beginClimb(mtn,qs,marks,seed,extra){
-  if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="main" id="bk">山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
+  if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card md"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
   startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
   setupHuts();S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
-  toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}道具と食料は数字キー 1〜8 で使います（I でリュックを開きます。</span>`,4);return true}
+  toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}</span>`,3.4);return true}
 /* ---- ミスと問題 ---- */
 // ミス：問題が残っていれば問題を出す。残っていなければ、問題は出さずに時間とスタミナを失うだけ
 function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;cargoMiss(type);
@@ -91,7 +89,7 @@ function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;cargoMiss(type
   if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);onMissOk(type);return}
   s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);onMissOk(type);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
-function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;if(VS)vsSend('q',s.qi-1);
+function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;s.hurt=1;(s.evs=s.evs||[]).push({x:CH.base.position.x,y:CH.base.position.y,n:s.log.length});s.shake=Math.max(s.shake||0,.35);if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
@@ -99,7 +97,7 @@ function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
-  s.state='fall';s.fellBy=by;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
+  s.state='fall';s.fellBy=by;s.fellY=CH.base.position.y;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
   if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
@@ -112,5 +110,3 @@ function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practice
   else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
   else if(s.state==='hut'){s.t+=dt;T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});
-function showPads(){const t=matchMedia('(any-pointer:coarse)').matches||/pad/.test(location.hash);$('#padL').hidden=$('#padR').hidden=!t}
-function hidePads(){$('#padL').hidden=$('#padR').hidden=true}

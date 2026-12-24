@@ -99,7 +99,7 @@ function invDrop(it){const w=whereIt(it);if(!w)return;if(w.slot&&isCont(it.k)){t
   else toast(`${itName(it)}を置いていきました。この山では、もう使えません。`,2.4);
   if(it.k==='food')INV.sv=INV.ver;invSync()}
 /* ===== 画面（HTML）：体の絵・装備の場所・ます目。出発の準備（prep）と山の上（game）で使う ===== */
-const INVCSS=`.inv{--ln:#4d5e52;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#e6dfcc;background:#1c2620;border:1px solid #000;border-radius:4px;padding:12px;user-select:none;-webkit-user-select:none;touch-action:none}
+const INVCSS=`.inv{--ln:#4d5e52;display:flex;gap:14px;align-items:flex-start;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;color:#e6dfcc;background:#1c2620;border:1px solid #000;border-radius:4px;padding:12px;user-select:none;-webkit-user-select:none;touch-action:none}
 .inv h4{margin:0 0 4px;font-size:13px;font-weight:bold;color:#b8c4ad;letter-spacing:.08em;border-bottom:1px solid var(--ln);padding-bottom:3px}.inv .col{display:flex;flex-direction:column;gap:6px}
 .inv .body{position:relative;width:236px;height:300px;background:#243029;border:1px solid var(--ln)}
 .inv .body canvas{position:absolute;left:58px;top:40px;width:120px;height:144px}
@@ -113,15 +113,15 @@ const INVCSS=`.inv{--ln:#4d5e52;display:flex;flex-wrap:wrap;gap:14px;align-items
 .inv .it.lost{background:#40391f;border-color:#b79a45}.inv .slot .it{position:relative;width:100%;height:100%;border:0}
 .inv .none{color:#9fae98;font-size:13px;padding:8px;border:1px dashed var(--ln)}
 .inv .zone{min-width:170px;min-height:64px;border:1px dashed #a34b45;background:#2a1c1b;color:#e08a82;font-weight:700;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center}
-.inv .col.wide{flex:1 1 100%;order:-1}.inv .col.wide .tip{max-width:none}
+.inv .col.wide{flex:1 1 0;min-width:0}.inv .col.wide .tip{max-width:none}
 .inv .stash{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;align-items:stretch}.inv .stash .sep{width:1px;background:var(--ln);margin:2px 4px}
-.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:100px;box-sizing:border-box;text-align:center;font:inherit;font-size:12px;line-height:1.25;padding:6px 4px;border:1px solid var(--ln);border-radius:0;background:#2b3830;color:#efe8d6;cursor:pointer;box-shadow:none}
+.inv .stash .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:92px;min-height:104px;box-sizing:border-box;text-align:center;font:inherit;font-size:12px;line-height:1.25;padding:6px 4px;border:1px solid var(--ln);border-radius:0;background:#2b3830;color:#efe8d6;cursor:pointer;box-shadow:none}
 .inv .stash .tile .pic{height:46px;display:flex;align-items:center;justify-content:center}.inv .stash .tile b{font-size:12px;font-weight:bold}.inv .stash .tile small{font-size:11px;color:#b8c4ad;font-weight:normal}
 .inv .stash .tile i{position:absolute;right:3px;top:2px;font-style:normal;font-weight:bold;color:#d6e89a;font-size:14px}
 .inv .stash .tile.on{background:#4f5f37;border-color:#b9cf7a}.inv .stash .tile:disabled{opacity:.4}
-.inv .stash .tile.food{cursor:default;width:116px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:17px;font-weight:bold;width:32px;height:28px;min-height:0;padding:0;border:1px solid var(--ln);border-radius:0;background:#46584b;color:#efe8d6;cursor:pointer;box-shadow:none}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:17px;min-width:1.3em}
+.inv .stash .tile.food{cursor:default;width:112px}.inv .stash .pm{display:flex;align-items:center;gap:4px;margin-top:2px}.inv .stash .pm button{font:inherit;font-size:17px;font-weight:bold;width:32px;height:28px;min-height:0;padding:0;border:1px solid var(--ln);border-radius:0;background:#46584b;color:#efe8d6;cursor:pointer;box-shadow:none}.inv .stash .pm button:disabled{opacity:.4}.inv .stash .pm .fn{font-size:17px;min-width:1.3em}
 .inv .stash img{width:44px;height:44px;object-fit:contain}
-.inv .wbar{font-size:13px;color:#e6dfcc}.inv .wbar small{color:#b8c4ad}.inv .ghost{position:fixed;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:12px;color:#b8c4ad;max-width:250px}
+.inv .wbar{font-size:13px;color:#e6dfcc}.inv .wbar small{display:block;color:#b8c4ad}.inv .wbar b{font-size:18px}.inv .wg{display:block;height:7px;background:#243029;border:1px solid var(--ln);margin:4px 0}.inv .wg i{display:block;height:100%;background:#b9cf7a}.invg{position:absolute;inset:0;pointer-events:none;z-index:99;background:none!important;border:0!important;padding:0!important}.inv .ghost{position:absolute;pointer-events:none;opacity:.85;z-index:99}.inv .tip{font-size:12px;color:#b8c4ad;max-width:250px}
 .invov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.45);z-index:20}
 .invov>.card{box-shadow:none;background:#1c2620;color:#e6dfcc;text-align:left;border:1px solid #4d5e52;border-radius:4px;padding:10px 12px;max-width:96%;max-height:96%;overflow:auto}
 .invov .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.invov .hd b{font-size:15px;color:#efe8d6;letter-spacing:.08em}.invov .hd button{font:inherit;padding:5px 14px;border-radius:0;border:1px solid #4d5e52;background:#3a4a3f;color:#efe8d6;cursor:pointer}`;
@@ -143,22 +143,22 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
   const draw=()=>{const w=allIt().reduce((a,it)=>a+itKg(it),0),gb=gridCont('back'),gc=gridCont('chest'),pend=game&&S&&S.invPend;
     const grid=(s,G)=>G?`<div class="grid" data-grid="${s}" style="width:${G.w*CELL+4}px;height:${G.h*CELL+4}px;background-size:${CELL}px ${CELL}px;background-position:1px 1px">${INV.g[s].map(it=>itHtml(it)).join('')}</div>`:`<div class="none">${s==='back'?'背中にリュックをつけると、ここに物を入れられます。':'胸にチョッキをつけると、ここに物を入れられます。'}</div>`;
     el.innerHTML=`<div class="inv">
-      <div class="col"><h4>体（装備）</h4><div class="body"><canvas width="200" height="240" style="position:absolute;left:58px;top:40px;width:120px;height:144px;max-width:none"></canvas>${SLOTS.map(q=>{const p=SLOTPOS[q.s],it=INV.eq[q.s];return`<div class="slot" data-slot="${q.s}" style="left:${p[0]}px;top:${p[1]}px"><span class="l">${q.name}</span>${it?itHtml(it,1):''}</div>`}).join('')}</div>
-        <div class="wbar">重さ <b>${Math.round(w*10)/10}</b> kg　<small>（重いほどスタミナが早く減ります）</small></div></div>
+      <div class="col"><h4>体（装備）</h4><div class="body">${typeof figTick==='function'?'<canvas data-fig="me" data-h=".9" width="240" height="360" style="left:58px;top:54px;width:120px;height:180px;max-width:none"></canvas>':'<canvas width="200" height="240"></canvas>'}${SLOTS.map(q=>{const p=SLOTPOS[q.s],it=INV.eq[q.s];return`<div class="slot" data-slot="${q.s}" style="left:${p[0]}px;top:${p[1]}px"><span class="l">${q.name}</span>${it?itHtml(it,1):''}</div>`}).join('')}</div>
+        <div class="wbar">重さ <b>${Math.round(w*10)/10}</b> kg<i class="wg"><i style="width:${Math.min(100,w/PACK.cap*62)}%"></i></i><small>重いほど、スタミナが早く減ります</small></div></div>
       <div class="col"><h4>${gb?invEsc(gb.name)+'　'+gb.sub:'リュック'}</h4>${grid('back',gb)}<h4>${gc?invEsc(gc.name):'チョッキ'}</h4>${grid('chest',gc)}</div>
       <div class="col${game?'':' wide'}">${game?`${pend?`<h4>足もとの落とし物</h4><div class="grid" data-pend="1" style="width:${(ISZ[pend.k]||[1,1])[0]*CELL+4}px;height:${(ISZ[pend.k]||[1,1])[1]*CELL+4}px">${itHtml(mkIt(pend.k,{id:'p',lost:pend.i,name:pend.name}))}</div><p class="tip">空いている所へドラッグして入れます。空きがないときは、ほかの物を「捨てる」へ動かします。</p>`:''}
         <h4>捨てる</h4><div class="zone" data-trash="1">ここへドラッグすると、その場に置いていきます</div>
         <p class="tip">クリック（タップ）：道具をつける・はずす、食料を食べる<br>ドラッグ：好きな所へ動かす<br>左上の数字：山の上でそのキーを押すと使える（チョッキの物はすぐ、リュックの物は出すのに少し時間がかかる）</p>`
-        :`<h4>置き場（持っていく物を選ぶ）</h4><div class="stash">${(opt.stash||[]).map(s=>s.html).join('')}</div><p class="tip">押すと、空いている所に入ります（もう一度押すと出します）。入れたあと、ドラッグで場所を変えたり、体につけたりできます。絵の上にマウスを置くと、道具の説明が出ます。</p>`}</div></div>`;
-    const bc=el.querySelector('.body canvas');if(bc)bodyPic(bc);
+        :`<h4>置き場（押すと入り、もう一度押すと出る）</h4><div class="stash">${(opt.stash||[]).map(s=>s.html).join('')}</div><p class="tip">入れた物は、ドラッグで場所を変えたり、体につけたりできます。左の「体」につけた物は、出発したときから使えます。</p>`}</div></div>`;
+    const bc=el.querySelector('.body canvas');if(bc){if(bc.dataset.fig)figTick(performance.now()+99);else bodyPic(bc)}
     el.querySelectorAll('canvas[data-lostk]').forEach(c=>{const g0=G;try{G=c.getContext('2d');G.setTransform(2.6,0,0,2.6,24,24);drawLostItem(c.dataset.lostk,0,0)}finally{G=g0}});
     el.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{opt.onStash&&opt.onStash(b.dataset.sk,+(b.dataset.sd||0));draw();opt.onChange&&opt.onChange()});
     el.querySelectorAll('.it').forEach(d=>d.addEventListener('pointerdown',e=>drag(e,d)))};
   const find=id=>id==='p'?'pend':allIt().find(o=>String(o.id)===String(id));
-  function drag(e,d){e.preventDefault();e.stopPropagation();const it=find(d.dataset.id);if(!it)return;const sx=e.clientX,sy=e.clientY,r=d.getBoundingClientRect(),ox=sx-r.left,oy=sy-r.top;let gh=null,moved=false;
-    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;if(!moved){moved=true;gh=d.cloneNode(true);gh.classList.add('ghost');gh.style.width=r.width+'px';gh.style.height=r.height+'px';el.querySelector('.inv').appendChild(gh)}
-      gh.style.left=(ev.clientX-ox)+'px';gh.style.top=(ev.clientY-oy)+'px'};
-    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(gh)gh.remove();
+  function drag(e,d){e.preventDefault();e.stopPropagation();const it=find(d.dataset.id);if(!it)return;const sx=e.clientX,sy=e.clientY,r=d.getBoundingClientRect(),ox=sx-r.left,oy=sy-r.top,K=invK(),LY=invHost();let gh=null,gw=null,moved=false;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;if(!moved){moved=true;gh=d.cloneNode(true);gh.classList.add('ghost');gh.style.width=r.width/K+'px';gh.style.height=r.height/K+'px';gw=document.createElement('div');gw.className='inv invg';gw.appendChild(gh);LY.appendChild(gw)}
+      const q=LY.getBoundingClientRect();gh.style.left=(ev.clientX-ox-q.left)/K+'px';gh.style.top=(ev.clientY-oy-q.top)/K+'px'};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(gw)gw.remove();
       if(!moved){click(it);return}drop(it,ev.clientX-ox,ev.clientY-oy,ev.clientX,ev.clientY)};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
   function real(it){if(it!=='pend')return it;const L=S.invPend;return mkIt(L.k,{lost:L.i,name:L.name})}
@@ -174,7 +174,7 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
     if(z.classList.contains('stash')){if(!game&&it!=='pend'){opt.onUnstash&&opt.onUnstash(it)}done();return}
     const L=it==='pend'?S.invPend:null,o=real(it);
     if(z.dataset.slot){if(L){done('落とし物は、ます目に入れます。');return}if(game&&isCont(o.k)){done('リュックやチョッキは、出発の前に選びます。');return}const r=equipTo(z.dataset.slot,o);if(r&&typeof r==='string'){done(r);return}if(r&&r.left&&r.left.length){opt.onLeft&&opt.onLeft(r.left)}if(r&&r.old&&!game)opt.onLeft&&opt.onLeft([r.old]);done();return}
-    const s=z.dataset.grid,b=z.getBoundingClientRect(),x=Math.round((gx-b.left-2)/CELL),y=Math.round((gy-b.top-2)/CELL);
+    const s=z.dataset.grid,b=z.getBoundingClientRect(),K=invK(),x=Math.round(((gx-b.left)/K-2)/CELL),y=Math.round(((gy-b.top)/K-2)/CELL);
     if(isCont(o.k)&&whereIt(o)&&whereIt(o).slot){done('入れ物は、体につけたまま使います。');return}
     const fromSlot=whereIt(o)&&whereIt(o).slot;
     if(!putAt(s,o,x,y)){// 向きを変えると入るときは、変えて入れる
@@ -184,7 +184,9 @@ function invPanel(el,opt){invCss();opt=opt||{};const game=opt.mode==='game';
   draw();return{draw}}
 // 山の上で開くリュックの画面（I）。S.bag が true の間だけ出す
 let INVOV=null;
-function invOverlay(){const host=(typeof cv!=='undefined'&&cv)?cv.parentElement:null;if(!host)return;const want=!!(S&&S.bag&&!S.dead);
+// 画面（#lay）は窓に合わせて拡大・縮小しているので、ドラッグの位置はその割合でわる
+const invK=()=>typeof STG!=='undefined'?STG.k:1,invHost=()=>document.getElementById('lay')||cv.parentElement;
+function invOverlay(){const host=(typeof cv!=='undefined'&&cv)?invHost():null;if(!host)return;const want=!!(S&&S.bag&&!S.dead);
   if(!want){if(INVOV){INVOV.el.remove();INVOV=null}return}
   if(!INVOV){invCss();const el=document.createElement('div');el.className='invov';el.innerHTML='<div class="card"><div class="hd"><b>リュック（I で閉じる）</b><button type="button">閉じる</button></div><div class="pn"></div></div>';
     host.appendChild(el);el.querySelector('.hd button').onclick=()=>{S.bag=false};el.addEventListener('pointerdown',e=>{if(e.target===el)S.bag=false});

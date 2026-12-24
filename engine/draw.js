@@ -12,7 +12,7 @@ const BK={s:1.5,ts:512,tiles:new Map(),on:null,gen:0};
 function bakeReset(){BK.tiles.clear();BK.gen++}
 function VIEW(){return BK.on||{x0:cam.x,y0:cam.y,x1:cam.x+LW/Z,y1:cam.y+LH/Z}}
 function bakeTile(i,j){const ts=BK.ts,s=BK.s,ws=ts/s,c=document.createElement('canvas');c.width=ts;c.height=ts;const x=c.getContext('2d');
-  const sv=G;G=x;BK.on={x0:i*ws,y0:j*ws,x1:(i+1)*ws,y1:(j+1)*ws};try{drawMass();drawTrails()}finally{G=sv;BK.on=null}return c}
+  const sv=G;G=x;BK.on={x0:i*ws,y0:j*ws,x1:(i+1)*ws,y1:(j+1)*ws};try{if(isFlat()){flatMass();flatTrails()}else{drawMass();drawTrails()}}finally{G=sv;BK.on=null}return c}
 // 山より上の空だけの所や、ずっと下の所は、何もかかないので下書きを作らない
 function tileEmpty(x0,x1,y0,y1){if(y0>960)return true;let m=Infinity;for(const e of ENV)if(e[0]>=x0-80&&e[0]<=x1+80&&e[1]<m)m=e[1];return m-140>y1}
 function drawStatic(){BK.s=Math.max(1,1.5*KS);const ws=BK.ts/BK.s,v=VIEW(),k=Z*KS;G.setTransform(k,0,0,k,-cam.x*k,-cam.y*k);
@@ -20,7 +20,7 @@ function drawStatic(){BK.s=Math.max(1,1.5*KS);const ws=BK.ts/BK.s,v=VIEW(),k=Z*K
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const key=i+','+j;let t=BK.tiles.get(key);if(!t||t.s!==BK.s){t={c:tileEmpty(i*ws,(i+1)*ws,j*ws,(j+1)*ws)?null:bakeTile(i,j),s:BK.s,i,j};BK.tiles.set(key,t)}if(t.c)G.drawImage(t.c,i*ws,j*ws,ws+ov,ws+ov)}
   if(BK.tiles.size>40){const cx=(i0+i1)/2,cy=(j0+j1)/2;[...BK.tiles.entries()].sort((a,b)=>Math.hypot(b[1].i-cx,b[1].j-cy)-Math.hypot(a[1].i-cx,a[1].j-cy)).slice(0,BK.tiles.size-30).forEach(e=>BK.tiles.delete(e[0]))}}
 function loadAssets(){if(loadAssets.done)return;loadAssets.done=1;loadAssets.got=0;const emb=window.__yamaAssets||{},base=window.__yamaBase;
-  for(const k in ASSET_LIST)for(const n of ASSET_LIST[k]){const src=emb[n]||(base?base+'assets/'+n+'.webp':null);if(!src)continue;const im=new Image();if(!emb[n])im.crossOrigin='anonymous';loadAssets.want=(loadAssets.want||0)+1;im.onload=()=>{IMG[n]=im;if(++loadAssets.got>=loadAssets.want)bakeReset()};im.onerror=()=>{if(++loadAssets.got>=loadAssets.want)bakeReset()};im.src=src}}
+  for(const k in ASSET_LIST)for(const n of ASSET_LIST[k]){if(isFlat()&&!/^icon_/.test(n)||IMG[n])continue;const src=emb[n]||(base?base+'assets/'+n+'.webp':null);if(!src)continue;const im=new Image();if(!emb[n])im.crossOrigin='anonymous';loadAssets.want=(loadAssets.want||0)+1;im.onload=()=>{IMG[n]=im;if(++loadAssets.got>=loadAssets.want)bakeReset()};im.onerror=()=>{if(++loadAssets.got>=loadAssets.want)bakeReset()};im.src=src}}
 function aname(kind,i){const L=ASSET_LIST[kind];return L&&L.length?L[Math.abs(i|0)%L.length]:null}
 function aimg(kind,i){const n=aname(kind,i);return n?IMG[n]||null:null}
 function apat(kind){const n=aname(kind,0);if(!n||!IMG[n])return null;if(PATC[n])return PATC[n];try{const p=G.createPattern(IMG[n],'repeat');if(p.setTransform&&window.DOMMatrix)p.setTransform(new DOMMatrix().scale(.8));PATC[n]=p;return p}catch(e){return null}}
@@ -202,7 +202,7 @@ function drawTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140;for(const d o
   const sp=PL[C.summitPlat],sy=surf(sp,C.summit),sx=C.summit+16;
   if(prop(aimg('prop_summit',C.vseed),sx,sy+5,88)){G.fillStyle='rgba(20,16,12,.88)';G.font='bold 11px "BIZ UDPGothic"';G.textAlign='center';G.fillText('山',sx,sy-58);G.fillText('頂',sx,sy-45);G.textAlign='left'}
   else{G.strokeStyle='#4a3a28';G.lineWidth=3;G.beginPath();G.moveTo(C.summit,sy);G.lineTo(C.summit,sy-46);G.stroke();G.fillStyle='#f4efe4';G.fillRect(C.summit-2,sy-46,44,20);G.fillStyle='#222';G.font='bold 11px "BIZ UDPGothic"';G.fillText('山頂',C.summit+8,sy-32)}}
-function drawHolds(pass){W();const cl=S.cl;for(const w of C.walls){if(w.rope)continue;const active=cl&&cl.w===w&&S.mode==='climb';const kt={};
+function drawHolds(pass){W();if(isFlat()){flHolds(pass);return}const cl=S.cl;for(const w of C.walls){if(w.rope)continue;const active=cl&&cl.w===w&&S.mode==='climb';const kt={};
     if(active&&!cl.mv&&usedKeys)for(const l of LIMBS){const h=keyTarget(l);if(h)(kt[h.id]=kt[h.id]||[]).push(KEYL[l])}
     for(const h of w.holds){if(h.gone)continue;const can=active&&!occupied(h)&&!cl.mv&&LIMBS.some(l=>canMove(l,h));
       if(!pass&&h.snow&&!h.seen){G.fillStyle='#eef2f6';G.beginPath();G.ellipse(h.x,h.y-1,7,5,0,0,7);G.fill();continue}
@@ -217,137 +217,57 @@ function drawHolds(pass){W();const cl=S.cl;for(const w of C.walls){if(w.rope)con
       const s=(main?'次：':'')+NAME[l];G.font='bold 9px "BIZ UDPGothic"';const w=G.measureText(s).width+8;G.fillStyle=main?'#ffd23c':'#fff';G.beginPath();G.roundRect(h.x-w/2,h.y-26,w,13,4);G.fill();G.fillStyle='#1d232b';G.fillText(s,h.x-w/2+4,h.y-16.5)};
     const r=bestMove();if(r&&(LV.guide==='on'||(LV.guide==='late'&&cl.idle>5)))show(r.l,r.h,true);
     if(hover){let hb=null,bd=15;for(const h of cl.w.holds){if(h.gone)continue;const d=Math.hypot(h.x-hover.x,h.y-hover.y);if(d<bd){bd=d;hb=h}}if(hb&&(!r||hb!==r.h)){const l=pickLimb(hb);if(l)show(l,hb,false)}}}}
-function drawRope(){if(!S.rp)return;W();const r=S.rp,w=r.w;G.strokeStyle='#c8432b';G.lineWidth=2.2;G.lineCap='round';G.beginPath();G.moveTo(w.bx+14,w.top-2);for(const s of r.segs)G.lineTo(s.position.x,s.position.y);G.stroke();
+// 岩壁の手がかり（描画）。pass＝1 は体の手前：いまつかめる手がかりを光らせ、次の手（F・J）を出す
+function flHolds(pass){const V=VIEW(),cl=S.cl;for(const w of C.walls){if(w.rope||w.by<V.y0-30||w.top>V.y1+30||Math.max(w.bx,w.ex)+60<V.x0||Math.min(w.bx,w.ex)-60>V.x1)continue;const on=cl&&cl.w===w&&S.mode==='climb',kt={};if(on&&!cl.mv)for(const l of LIMBS){const h=keyTarget(l);if(h)(kt[h.id]=kt[h.id]||[]).push(l)}
+    if(pass&&!on)continue;for(const h of w.holds){if(h.gone||h.y<V.y0-20||h.y>V.y1+20)continue;if(h.snow&&!h.seen){if(!pass){G.fillStyle='#f8fcff';G.strokeStyle=FIA(.6);G.lineWidth=1.4;G.beginPath();G.ellipse(h.x,h.y-1,9,6,0,0,7);G.fill();G.stroke()}continue}
+      const can=on&&!cl.mv&&!occupied(h)&&LIMBS.some(l=>canMove(l,h));if(!pass){flHold(h);continue}if(can&&(LV.guide!=='off'||hover))flHold(h,1)}}
+  if(!pass||!cl||S.mode!=='climb'||cl.mv)return;
+  // 次に手をのばす手がかり：左手（F）は水色、右手（J）はだいだい色の輪。すすめる手は大きく動く
+  const best=bestMove(),gd=LV.guide==='on'||(LV.guide==='late'&&cl.idle>5),mk=(l,h,main)=>{const c=l==='LH'?'#58b6e8':'#ff9a3d',r=10.5+(main?1.6+Math.sin(T*7)*1.6:0);G.lineWidth=main?5.4:4.2;G.strokeStyle=FI;G.beginPath();G.arc(h.x,h.y,r,0,7);G.stroke();G.lineWidth=main?3:2;G.strokeStyle=c;G.stroke();const s=INM.touch?(l==='LH'?'左':'右'):l==='LH'?'F':'J',x=h.x+(l==='LH'?-1:1)*(r+7);G.fillStyle='#fffdf5';G.strokeStyle=FI;G.lineWidth=1.6;G.beginPath();G.roundRect(x-6.4,h.y-7,12.8,13.4,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 10.5px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(s,x,h.y+3.6);G.textAlign='left'};
+  if(gd||usedKeys||LV.guide!=='off')for(const l of LIMBS){const h=keyTarget(l);if(h)mk(l,h,gd&&best&&best.l===l)}
+  if(hover){let hb=null,bd=15;for(const h of cl.w.holds){if(h.gone)continue;const d=Math.hypot(h.x-hover.x,h.y-hover.y);if(d<bd){bd=d;hb=h}}if(hb){const l=pickLimb(hb);if(l)mk(l,hb,true)}}}
+function flFx(){const D=S.dead,rk=D&&D.rock;if(rk&&rk.px!=null){const r=rk.r;G.save();G.translate(rk.px,rk.py);G.rotate(rk.a);flStone([[-r,0],[-r*.5,-r],[r*.6,-r*.85],[r,r*.2],[r*.2,r],[-r*.7,r*.7]]);G.restore()}
+  for(const f of S.fx){if(f.puff){flPuff(f);continue}if(f.drop){if(f.box)continue;if(f.wet){G.fillStyle=LV.rain>=1?'#d8c49a':'#dff2fc';G.strokeStyle=FIA(.55);G.lineWidth=.9;G.beginPath();G.arc(f.x,f.y,2,0,7);G.fill();G.stroke()}else{G.fillStyle='#9b1018';G.beginPath();G.arc(f.x,f.y,1.8,0,7);G.fill()}continue}
+    if(f.kind==='snow'){G.fillStyle='#fbfdff';G.strokeStyle='rgba(90,130,165,.9)';G.lineWidth=1.4;G.beginPath();G.arc(f.position.x,f.position.y,f.r,0,7);G.fill();G.stroke();G.fillStyle='#c6dcec';G.beginPath();G.arc(f.position.x+f.r*.25,f.position.y+f.r*.3,f.r*.5,0,7);G.fill()}
+    else flStone(f.vertices.map(q=>[q.x,q.y]),fsn(f.position.y)?'#8f9aa5':'#94826b')}
+  if(S.flood&&S.flood.t<3){const lv=Math.min(1,S.flood.t)*(S.flood.t>2?3-S.flood.t:1),x0=S.flood.x,y0=S.flood.y,wv=x=>y0+30-lv*40+Math.sin(x*.08+T*8)*5,go=d=>{for(let x=-300;x<=300;x+=10)x===-300?G.moveTo(x0+x,wv(x)+d):G.lineTo(x0+x,wv(x)+d)};for(const [d,c] of [[0,'rgba(128,150,140,.85)'],[10,'rgba(92,118,116,.9)']]){G.fillStyle=c;G.beginPath();go(d);G.lineTo(x0+300,y0+130);G.lineTo(x0-300,y0+130);G.fill()}G.strokeStyle=FI;G.lineWidth=4;G.beginPath();go(0);G.stroke();G.strokeStyle='#f6fbf6';G.lineWidth=2.4;G.beginPath();go(2);G.stroke()}
+  if(S.flash>.3){const b=CH.base.position;let x=b.x+46,y=b.y-430,P=[[x,y]];for(let i=0;y<b.y-40;i++){y+=34;x+=(h2(i,Math.floor(T*14))-.5)*44;P.push([x,y])}G.lineJoin='miter';for(const [w,c] of [[13,'rgba(255,240,150,.45)'],[6,'#ffe14d'],[2.6,'#ffffff']]){G.strokeStyle=c;G.lineWidth=w;G.beginPath();P.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.stroke()}}}
+// 画面のふちを少しだけ暗くする（1枚の小さな絵を重ねるだけ）
+function flPost(){const k=!!S.dead;if(!flPost.c||flPost.k!==k){flPost.k=k;const c=flPost.c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d'),v=x.createRadialGradient(80,46,46,80,46,112);v.addColorStop(0,'rgba(14,20,30,0)');v.addColorStop(1,`rgba(14,20,30,${k?.5:.2})`);x.fillStyle=v;x.fillRect(0,0,160,90)}G.drawImage(flPost.c,0,0,LW,LH)}
+function drawRope(){if(!S.rp)return;W();const r=S.rp,w=r.w;if(isFlat()){flRope([[w.bx+14,w.top-2]].concat(r.segs.map(s=>[s.position.x,s.position.y])),2.6);G.fillStyle='#c9d0d6';G.strokeStyle=FI;G.lineWidth=1.8;G.beginPath();G.arc(w.bx+14,w.top-3,4.4,0,7);G.fill();G.stroke();return}G.strokeStyle='#c8432b';G.lineWidth=2.2;G.lineCap='round';G.beginPath();G.moveTo(w.bx+14,w.top-2);for(const s of r.segs)G.lineTo(s.position.x,s.position.y);G.stroke();
   G.fillStyle='#555';G.beginPath();G.arc(w.bx+14,w.top-3,3,0,7);G.fill()}
-function drawFx(){W();if(S.dead&&S.dead.rock&&S.dead.rock.px!=null){const r=S.dead.rock;G.save();G.translate(r.px,r.py);G.rotate(r.a);G.fillStyle='#4a4540';G.strokeStyle='#211e1b';G.lineWidth=1.5;G.beginPath();G.moveTo(-r.r,0);G.lineTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(r.r,r.r*.2);G.lineTo(r.r*.2,r.r);G.lineTo(-r.r*.7,r.r*.7);G.closePath();G.fill();G.stroke();G.fillStyle='rgba(255,255,255,.22)';G.beginPath();G.moveTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(0,-r.r*.2);G.fill();G.restore()}
+function drawFx(){W();if(isFlat()){flFx();return}if(S.dead&&S.dead.rock&&S.dead.rock.px!=null){const r=S.dead.rock;G.save();G.translate(r.px,r.py);G.rotate(r.a);G.fillStyle='#4a4540';G.strokeStyle='#211e1b';G.lineWidth=1.5;G.beginPath();G.moveTo(-r.r,0);G.lineTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(r.r,r.r*.2);G.lineTo(r.r*.2,r.r);G.lineTo(-r.r*.7,r.r*.7);G.closePath();G.fill();G.stroke();G.fillStyle='rgba(255,255,255,.22)';G.beginPath();G.moveTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(0,-r.r*.2);G.fill();G.restore()}
   for(const f of S.fx){if(f.puff){const im=aimg(f.snow?'fx_snow':'fx_dust',(f.x*7|0));if(im){const s=f.r*(f.snow?3:3.4)*(1.6-Math.min(1,f.life)*.6);G.globalAlpha=Math.min(f.snow?.9:.75,f.life*.6);G.drawImage(im,f.x-s/2,f.y-s/2,s,s*im.height/im.width);G.globalAlpha=1;continue}G.fillStyle=f.snow?`rgba(250,252,255,${Math.min(.85,f.life*.7)})`:`rgba(150,135,115,${Math.min(.6,f.life*.5)})`;G.beginPath();G.arc(f.x,f.y,f.r,0,7);G.fill();continue}if(f.drop){if(f.box)continue;G.fillStyle=f.wet?(LV.rain>=1?'rgba(176,150,110,.9)':'rgba(205,228,245,.9)'):'#9b1018';G.beginPath();G.arc(f.x,f.y,f.wet?1.3:1.8,0,7);G.fill();continue}
     G.save();G.translate(f.position.x,f.position.y);G.rotate(f.angle);if(f.kind==='snow'){G.fillStyle='rgba(248,250,253,.95)';G.beginPath();G.arc(0,0,f.r,0,7);G.fill()}
     else{G.fillStyle='#4a4540';G.strokeStyle='#211e1b';G.lineWidth=1.2;G.beginPath();const v=f.vertices;G.moveTo(v[0].x-f.position.x,v[0].y-f.position.y);for(const q of v){const dx=q.x-f.position.x,dy=q.y-f.position.y,c=Math.cos(-f.angle),s=Math.sin(-f.angle);G.lineTo(dx*c-dy*s,dx*s+dy*c)}G.closePath();G.fill();G.stroke()}G.restore()}
   if(S.flood&&S.flood.t<3){const lv=Math.min(1,S.flood.t)*(S.flood.t>2?3-S.flood.t:1),x0=S.flood.x,y0=S.flood.y;G.fillStyle='rgba(70,110,140,.75)';G.beginPath();G.moveTo(x0-260,y0+120);for(let x=-260;x<=260;x+=10)G.lineTo(x0+x,y0+30-lv*40+Math.sin(x*.08+T*8)*4);G.lineTo(x0+260,y0+120);G.fill()}
   if(S.flash>.4&&aimg('fx_lightning',0)){const b=CH.base.position,im=aimg('fx_lightning',C.vseed),h=380,w=h*im.width/im.height;G.globalCompositeOperation='lighter';G.globalAlpha=Math.min(1,S.flash);G.drawImage(im,b.x+40-w/2,b.y-430,w,h);G.globalAlpha=1;G.globalCompositeOperation='source-over'}
   else if(S.flash>.4){const b=CH.base.position;G.strokeStyle='#fffbe0';G.lineWidth=3;G.beginPath();let x=b.x+40,y=b.y-400;G.moveTo(x,y);while(y<b.y-50){y+=30;x+=(Math.random()-.5)*30;G.lineTo(x,y)}G.stroke()}}
-/* ---- 登山者 ---- */
-function partRot(v,k,piv,a){const im=rigIm(v,k);if(!im)return;G.save();G.translate(piv[0],piv[1]);G.rotate(a);G.translate(-piv[0],-piv[1]);G.drawImage(im,0,0,100,120);G.restore()}
-function sleeve(a,b){G.lineCap='round';if(DIRTK){G.strokeStyle=DIRTK.col;G.lineWidth=4.4;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();return}G.strokeStyle='rgba(0,0,0,.25)';G.lineWidth=6;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();G.strokeStyle=RC.arm;G.lineWidth=4.4;G.beginPath();G.moveTo(a.x,a.y);G.lineTo(b.x,b.y);G.stroke();
-  G.fillStyle=RC.arm;G.beginPath();G.arc(b.x,b.y,3.6,0,7);G.fill();G.strokeStyle='rgba(0,0,0,.3)';G.lineWidth=.8;G.stroke()}
-function torsoFrame(){const t=CH.torso;G.translate(t.position.x,t.position.y);G.rotate(t.angle);G.translate(CH.o0.x,CH.o0.y);G.scale(PS,PS);G.translate(-50,-80)}
-// 酸素ボンベを使っている間の顔：ゴーグルと酸素マスク（体の絵の座標。頭の絵は 100×120 の中にある）
-const OXF={eyeY:47,mouthY:62,cx:50};
-function drawOxyFace(){const F=OXF;G.save();
-  // ゴーグルのバンド
-  G.fillStyle='#2b2f36';G.fillRect(F.cx-30,F.eyeY-5,60,10);
-  // ゴーグルのレンズ（2つがつながった形）
-  G.fillStyle='#3a4250';G.beginPath();G.roundRect(F.cx-24,F.eyeY-10,48,20,9);G.fill();
-  const lg=G.createLinearGradient(0,F.eyeY-8,0,F.eyeY+8);lg.addColorStop(0,'#ffb347');lg.addColorStop(1,'#c2571a');G.fillStyle=lg;
-  for(const dx of [-11,11]){G.beginPath();G.ellipse(F.cx+dx,F.eyeY,10,7,0,0,7);G.fill()}
-  G.fillStyle='rgba(255,255,255,.55)';for(const dx of [-14,8]){G.beginPath();G.ellipse(F.cx+dx,F.eyeY-3,3,1.6,-.4,0,7);G.fill()}
-  // 酸素マスク（鼻と口をおおう）と、ボンベへの管
-  G.fillStyle='#e9edf1';G.strokeStyle='#6b7480';G.lineWidth=1.6;G.beginPath();G.moveTo(F.cx-11,F.mouthY-7);G.quadraticCurveTo(F.cx,F.mouthY-12,F.cx+11,F.mouthY-7);G.lineTo(F.cx+9,F.mouthY+7);G.quadraticCurveTo(F.cx,F.mouthY+11,F.cx-9,F.mouthY+7);G.closePath();G.fill();G.stroke();
-  G.fillStyle='#9aa3ad';G.beginPath();G.arc(F.cx,F.mouthY+2,3.2,0,7);G.fill();
-  G.strokeStyle='#4c88c4';G.lineWidth=3;G.lineCap='round';G.beginPath();G.moveTo(F.cx+2,F.mouthY+9);G.quadraticCurveTo(F.cx+16,F.mouthY+24,F.cx+24,F.mouthY+40);G.stroke();
+/* ---- 登山者（体と動きは body.js） ---- */
+// 酸素ボンベを使っている間の顔：ゴーグルと酸素マスク（座標は頭の絵の 100×120。頭の中心は (50,38)）
+const OXF={eyeY:40,mouthY:54,cx:50};
+function drawOxyFace(){const F=OXF;G.save();G.strokeStyle=BINK;G.lineWidth=2;
+  G.fillStyle='#2b2f36';G.fillRect(F.cx-23,F.eyeY-4,46,8);
+  G.fillStyle='#3a4250';G.beginPath();G.roundRect(F.cx-20,F.eyeY-9.5,40,18,8);G.fill();G.stroke();
+  for(const dx of [-9,9]){G.fillStyle='#f09a3c';G.beginPath();G.ellipse(F.cx+dx,F.eyeY-.5,8,6,0,0,7);G.fill();G.fillStyle='#c2571a';G.beginPath();G.ellipse(F.cx+dx,F.eyeY+2.6,6.6,2.6,0,0,7);G.fill();G.fillStyle='rgba(255,255,255,.7)';G.beginPath();G.ellipse(F.cx+dx-2.6,F.eyeY-3.4,2.8,1.5,-.4,0,7);G.fill()}
+  G.fillStyle='#e9edf1';G.beginPath();G.moveTo(F.cx-10,F.mouthY-6);G.quadraticCurveTo(F.cx,F.mouthY-10,F.cx+10,F.mouthY-6);G.lineTo(F.cx+8,F.mouthY+5);G.quadraticCurveTo(F.cx,F.mouthY+9,F.cx-8,F.mouthY+5);G.closePath();G.fill();G.stroke();
+  G.fillStyle='#8f99a3';G.beginPath();G.arc(F.cx,F.mouthY,3,0,7);G.fill();G.stroke();
+  G.lineCap='round';for(const [w,c] of [[5,BINK],[3,'#4c88c4']]){G.strokeStyle=c;G.lineWidth=w;G.beginPath();G.moveTo(F.cx+2,F.mouthY+8);G.quadraticCurveTo(F.cx+13,F.mouthY+15,F.cx+18,F.mouthY+27);G.stroke()}
   G.restore()}
-function drawOxyBack(){const F=OXF;G.fillStyle='#2b2f36';G.fillRect(F.cx-30,F.eyeY-5,60,10);G.fillRect(F.cx-30,F.mouthY-2,60,4)}
-function drawChar(){W();if(!ready()){G.fillStyle='#d9542b';G.fillRect(CH.base.position.x-6,CH.base.position.y-40,12,40);return}
-  const back=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='ledge'||S.mode==='trav',dk=DIRTK;
-  if(back){const b=CH.base.position;for(const s of [-1,1]){const hip=tp(CH.torso,CH.o0.x+s*4,CH.o0.y+10),f={x:b.x+s*5,y:b.y+4};G.strokeStyle=dk?dk.col:RC.leg;G.lineWidth=6;G.lineCap='round';G.beginPath();G.moveTo(hip.x,hip.y);G.lineTo(f.x,f.y);G.stroke();G.fillStyle=dk?dk.col:RC.boot;G.beginPath();G.roundRect(f.x-5,f.y-2,10,5,2);G.fill()}
-    G.save();torsoFrame();G.drawImage(rigIm('back','body'),0,0,200,208,0,0,100,104);G.drawImage(rigIm('back','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyBack();G.restore();
-    for(const l of LIMBS)sleeve(shoulder(l),handPt(l))}
-  else{if(!dk&&!S.dead&&T-S.gnd<.15){const b=CH.base.position;G.fillStyle='rgba(0,0,0,.22)';G.beginPath();G.ellipse(b.x,b.y+4,11,3,0,0,7);G.fill()}
-    const mv=Math.min(1,Math.abs(CH.base.velocity.x)/1.2);const k=Math.sin(S.ph||0)*mv,rest=S.mode==='rest';
-    G.save();torsoFrame();const pv=RIG.pivot;if(rest){G.translate(0,10)}partRot('front','legL',pv.legL,rest?-1:k*.5);partRot('front','legR',pv.legR,rest?1:-k*.5);G.restore();
-    const off=(S.dead&&S.dead.off)||{},hr=handPt('RH');let hl=handPt('LH');
-    // 食べる動き：左手で行動食を口へ運び、3回かじる（S.eat の間）。手は体の前にかく
-    const eat=S.eat&&!S.dead&&!off.LH?Math.min(1,S.eat.t/TT.st.eat):-1;
-    if(eat>=0){const u=Math.max(0,Math.min(1,eat*6,(1-eat)*8))*(.8+.2*Math.cos(Math.PI*6*eat)),m=tp(CH.torso,CH.o0.x+S.face*1.5,CH.o0.y-19);hl={x:hl.x+(m.x-hl.x)*u,y:hl.y+(m.y-hl.y)*u}}
-    const armOf=l=>{if(off[l]){const a=l==='LH'?CH.armL:CH.armR,t1=tp(a,0,-8),t2=tp(a,0,8);sleeve(t1,t2);if(S.dead.blood){G.fillStyle='#8e0d14';G.beginPath();G.arc(t1.x,t1.y,2.4,0,7);G.fill()}}else sleeve(shoulder(l),l==='LH'?hl:hr)};
-    if(eat<0)armOf('LH');G.save();torsoFrame();G.drawImage(rigIm('front','body'),0,0,100,120);if(!off.head){G.drawImage(rigIm('front','head'),0,0,100,120);if(S.eq.oxy&&!dk)drawOxyFace()}G.restore();
-    if(off.head){const hb=off.head;G.save();G.translate(hb.position.x,hb.position.y);G.rotate(hb.angle);G.scale(PS,PS);G.translate(-50,-38);G.drawImage(rigIm('front','head'),0,0,100,120);G.restore();
-      if(S.dead.blood){const n=tp(CH.torso,CH.o0.x,CH.o0.y-11);G.fillStyle='#8e0d14';G.beginPath();G.ellipse(n.x,n.y,4,2,CH.torso.angle,0,7);G.fill()}}
-    armOf('RH');if(eat>=0){armOf('LH');if(!dk){// 行動食（包みつきの棒）。かじるほど短くなる
-      const n=Math.min(3,Math.floor(eat*3+.15)),len=6-n*1.6;G.save();G.translate(hl.x,hl.y);G.rotate(-S.face*.5);G.scale(S.face,1);
-      G.fillStyle='#c9452b';G.fillRect(-3,-1.6,3,3.2);if(len>0){G.fillStyle='#b07a3e';G.fillRect(0,-1.4,len,2.8);G.fillStyle='#8a5a2a';G.fillRect(len-1,-1.4,1,2.8)}G.restore()}}
-    if(dk)return;
-    // 手に持った道具
-    const it=S.eq.hand;if(it&&!S.dead){G.strokeStyle=it==='axe'?'#555':'#777';G.lineWidth=1.6;G.beginPath();G.moveTo(hr.x,hr.y-4);G.lineTo(hr.x+2,hr.y+18);G.stroke();if(it==='axe'){G.beginPath();G.moveTo(hr.x-4,hr.y-4);G.lineTo(hr.x+5,hr.y-3);G.stroke()}if(it==='rope'){G.strokeStyle='#c8432b';G.lineWidth=2;G.beginPath();G.arc(hr.x+2,hr.y+4,4,0,7);G.stroke()}}
-    if(S.eq.oxy){const t=CH.torso.position;G.fillStyle='#d8d8d8';G.fillRect(t.x-S.face*13-2,t.y-10,4,12)}
-    if(S.eq.lamp){const h=tp(CH.torso,CH.o0.x,CH.o0.y-34);G.fillStyle='#fff8c0';G.beginPath();G.arc(h.x+S.face*6,h.y,2,0,7);G.fill()}}}
+function drawOxyBack(){const F=OXF;G.fillStyle='#2b2f36';G.fillRect(F.cx-23,F.eyeY-4,46,8);G.fillRect(F.cx-22,F.mouthY-4,44,3.4)}
+function drawChar(){if(S.state==='done'&&document.querySelector('#ui .rs'))return;W();if(!ready()){G.fillStyle='#d9542b';G.fillRect(CH.base.position.x-6,CH.base.position.y-40,12,40);return}
+  drawBody();const d=S.dead,off=d&&d.off;if(DIRTK||!off)return;
+  // 落石で取れた頭・腕（血の表現は設定で消せる）
+  const blood=(x,y,r)=>{if(d.blood){G.fillStyle='#8e0d14';G.beginPath();G.ellipse(x,y,r,r*.6,0,0,7);G.fill()}};
+  for(const l of LIMBS)if(off[l]){const a=l==='LH'?CH.armL:CH.armR,t1=tp(a,0,-8),t2=tp(a,0,8);G.lineCap='round';for(const [w,c] of [[6.2,BINK],[4.3,S.eq.rain?RAINC:RC.arm]]){G.strokeStyle=c;G.lineWidth=w;G.beginPath();G.moveTo(t1.x,t1.y);G.lineTo(t2.x,t2.y);G.stroke()}G.fillStyle=bdSkin();G.strokeStyle=BINK;G.lineWidth=1;G.beginPath();G.arc(t2.x,t2.y,3,0,7);G.fill();G.stroke();blood(t1.x,t1.y,2.6)}
+  if(off.head){const h=off.head;G.save();G.translate(h.position.x,h.position.y);G.rotate(h.angle);G.scale(PS,PS);G.translate(0,80);bdImg('front','head',0);G.restore();const n=tp(CH.torso,CH.o0.x,CH.o0.y-11);blood(n.x,n.y,4)}}
 /* ---- 画面の上に重ねるもの ---- */
 //@@WEATHER@@
 function drawDark(){const left=S.limit-S.t;if(left>60)return;const a=Math.min(.9,(60-left)/60*.95);G.setTransform(KS,0,0,KS,0,0);const b=CH.base.position,sx=(b.x-cam.x)*Z,sy=(b.y-30-cam.y)*Z;
   const r1=S.eq.lamp?150:30,r2=S.eq.lamp?420:150;const gr=G.createRadialGradient(sx,sy,r1,sx,sy,r2);gr.addColorStop(0,'rgba(8,10,24,0)');gr.addColorStop(1,`rgba(8,10,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,LW,LH);
   if(S.eq.lamp){G.globalCompositeOperation='lighter';const lx=sx+S.face*20,lg=G.createRadialGradient(lx,sy-6,10,lx+S.face*160,sy+10,260);lg.addColorStop(0,`rgba(255,240,190,${.28*a})`);lg.addColorStop(1,'rgba(255,240,190,0)');G.fillStyle=lg;G.beginPath();G.moveTo(lx,sy-8);G.lineTo(lx+S.face*360,sy-120);G.lineTo(lx+S.face*360,sy+140);G.closePath();G.fill();G.globalCompositeOperation='source-over'}
   if(!S.toldDark){S.toldDark=1;toast('日がくれてきました。ヘッドランプを使うと足もとが見えます。',3)}}
-/* ---- 画面の部品（山の道しるべの見た目：深い緑の板に、生成り色のふち線と文字。目立たせる所はロープのだいだい色） ----
-   UI.navy＝板の地（深い緑）　UI.ink＝外のふち　UI.yel＝生成り色（地図の紙の色。札の地・見出しの文字）
-   UI.cy＝空色（道のり・風）　UI.pk＝注意の赤　UI.gr＝スタミナの若葉色　UI.or＝ロープのだいだい色　UI.txt・UI.sub＝板の上の文字 */
-const UI={navy:'rgba(36,58,44,.93)',ink:'#18231c',yel:'#f3ead2',cy:'#8cc3df',pk:'#c9452b',gr:'#9ccf62',or:'#e8792f',txt:'#f6f0de',sub:'#c9d6c4',wood:'#7a5233'};
-// 道しるべの板：外のふちと、内側に細い生成り色の線（国立公園の案内板のような二重のふち）
-function uiPanel(x,y,w,h,r=10,col=UI.navy){G.fillStyle='rgba(10,16,12,.35)';G.beginPath();G.roundRect(x+2,y+3,w,h,r);G.fill();
-  G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.roundRect(x,y,w,h,r);G.fill();G.stroke();
-  G.strokeStyle=col===UI.yel?'rgba(36,58,44,.55)':'rgba(243,234,210,.55)';G.lineWidth=1.2;G.beginPath();G.roundRect(x+4,y+4,w-8,h-8,Math.max(2,r-4));G.stroke()}
-// 矢印形の道しるべ（右がとがった木の札）
-function uiChip(x,y,w,h,col){const tip=Math.min(16,h*.38),path=(dx,dy)=>{G.beginPath();G.moveTo(x+4+dx,y+dy);G.lineTo(x+w-tip+dx,y+dy);G.lineTo(x+w+dx,y+h/2+dy);G.lineTo(x+w-tip+dx,y+h+dy);G.lineTo(x+4+dx,y+h+dy);G.quadraticCurveTo(x+dx,y+h+dy,x+dx,y+h-4+dy);G.lineTo(x+dx,y+4+dy);G.quadraticCurveTo(x+dx,y+dy,x+4+dx,y+dy);G.closePath()};
-  G.fillStyle='rgba(10,16,12,.35)';path(2,3);G.fill();G.fillStyle=col;G.strokeStyle=UI.ink;G.lineWidth=2;G.lineJoin='round';path(0,0);G.fill();G.stroke();
-  // 木目
-  G.strokeStyle=col===UI.yel?'rgba(122,82,51,.18)':'rgba(255,255,255,.12)';G.lineWidth=1;for(let k=1;k<3;k++){G.beginPath();G.moveTo(x+6,y+h*k/3);G.lineTo(x+w-tip-4,y+h*k/3+(k%2?1.5:-1.5));G.stroke()}
-  // くぎ
-  G.fillStyle=col===UI.yel?'#7a5233':'rgba(243,234,210,.7)';G.beginPath();G.arc(x+8,y+h/2,2,0,7);G.fill()}
-// ゲージ（f＝0〜1）。暗いみぞに、色の帯
-function uiBar(x,y,w,h,f,col){G.fillStyle='rgba(10,16,12,.75)';G.beginPath();G.roundRect(x,y,w,h,4);G.fill();G.strokeStyle='rgba(243,234,210,.35)';G.lineWidth=1;G.stroke();
-  const ww=Math.max(0,(w-4)*Math.min(1,Math.max(0,f)));if(ww>2){G.fillStyle=col;G.beginPath();G.roundRect(x+2,y+2,ww,h-4,3);G.fill();
-  // 目もり（10ごと）
-  G.strokeStyle='rgba(10,16,12,.35)';G.lineWidth=1;for(let k=1;k<10;k++){const gx=x+2+(w-4)*k/10;if(gx<x+2+ww){G.beginPath();G.moveTo(gx,y+3);G.lineTo(gx,y+h-3);G.stroke()}}}}
-// すぐ使う物の列（数字キー 1〜8）。画面の下のまん中にかく（案内の文はその上）
-const QB={x:LW/2-238,y:LH-70,w:56,h:60,gap:4,hit(sx,sy){if(!S||typeof quickWhere!=='function')return null;for(let i=0;i<ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w&&sy>this.y&&sy<this.y+this.h)return ITEMS[i].k}return null}};
-function drawQuick(){if(typeof quickWhere!=='function'||S.bag)return;const can=S.mode==='walk';
-  ITEMS.forEach((d,i)=>{const x=QB.x+i*(QB.w+QB.gap),y=QB.y,wh=quickWhere(d.k),n=d.k==='food'?S.food:0,on=wh==='body'||(d.k==='food'&&S.eat)||(d.k==='oxy'&&S.eq.oxy);
-    G.globalAlpha=wh||(d.k==='food')?(can?1:.55):.35;
-    G.fillStyle=on?'rgba(120,70,30,.92)':'rgba(24,35,28,.86)';G.fillRect(x,y,QB.w,QB.h);G.strokeStyle=on?UI.or:'rgba(239,232,214,.55)';G.lineWidth=on?3:1.5;G.strokeRect(x+.5,y+.5,QB.w-1,QB.h-1);
-    G.fillStyle=UI.yel;G.fillRect(x+2,y+2,17,17);G.fillStyle=UI.ink;G.font='bold 14px "BIZ UDPGothic"';G.textAlign='center';G.fillText(String(i+1),x+10.5,y+16);
-    G.fillStyle=UI.txt;G.font='bold 13px "BIZ UDPGothic"';G.fillText(QNAME[d.k],x+QB.w/2,y+37);
-    G.font='11px "BIZ UDPGothic"';G.fillStyle=wh==='pack'?'#d9b98a':UI.sub;
-    G.fillText(d.k==='food'?(n>0?`のこり${n}`:'なし'):!wh?'なし':wh==='body'?'使用中':wh==='vest'?'チョッキ':'リュック',x+QB.w/2,y+53);
-    if(S.dig&&S.dig.k===d.k){const f=Math.min(1,S.dig.t/QUICK.pack);G.fillStyle='rgba(232,121,47,.45)';G.fillRect(x,y+QB.h*(1-f),QB.w,QB.h*f)}
-    G.globalAlpha=1});G.textAlign='left'}
-function drawHud(){G.setTransform(KS,0,0,KS,0,0);G.textAlign='left';drawQuick();
-  // のこり時間（黄色の札。1分を切ると赤）と、いまいる場所（水色の札）
-  const left=Math.max(0,Math.ceil(S.limit-S.t)),tx=`のこり ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;G.font='bold 26px "BIZ UDPGothic"';const tw=G.measureText(tx).width+44;
-  uiChip(16,14,tw,46,left<=60?UI.pk:UI.yel);G.fillStyle=left<=60?'#fff':UI.ink;G.fillText(tx,16+20,47);
-  const w=S.cl?S.cl.w:S.rp?S.rp.w:null,z=w?w.zone:(PL[S.plat]||{}).zone||'';if(z){G.font='bold 20px "BIZ UDPGothic"';const zw=G.measureText(z).width+40;uiChip(16+tw+6,14,zw,46,'#3f6b4c');G.fillStyle=UI.txt;G.fillText(z,16+tw+6+18,45)}
-  // 体のようす
-  uiPanel(16,70,470,102);
-  G.font='bold 16px "BIZ UDPGothic"';G.fillStyle=UI.txt;const thin=CH.base.position.y<C.thinY;G.fillText(`標高 ${Math.round(1650+(-CH.base.position.y)*1.25)} m　${S.charm!==undefined?(S.charm?'お守り あり':'お守り なし'):'ミス '+S.mis}${thin?'　空気がうすい':''}　食料 ${S.food}こ`,32,96);
-  const e=S.eq,hn=e.hand?ITEMS.find(i=>i.k===e.hand).name:'なし';G.font='15px "BIZ UDPGothic"';G.fillStyle=UI.sub;G.fillText(`手：${hn}　足：${e.feet==='cramp'?'アイゼン':'登山ぐつ'}　酸素：${S.carry&&!S.carry.oxy?'なし':(e.oxy?'使用中 ':'')+Math.round(S.oxy)+'%'}${e.lamp?'　ランプ':''}${e.rain?'　雨具':''}`,32,120);
-  G.font='bold 15px "BIZ UDPGothic"';G.fillStyle=UI.yel;G.fillText('スタミナ',32,151);const sf=S.stam/TT.st.max;uiBar(108,134,362,24,sf,sf<.25?UI.pk:S.dashing?UI.or:UI.gr);
-  // レベルと風
-  {const wv=WIND.v,a=Math.abs(wv),x0=16,y0=182;uiPanel(x0,y0,330,62);
-    G.fillStyle=UI.yel;G.font='bold 16px "BIZ UDPGothic"';G.fillText(LV.n?`レベル${LV.n}・${LV.name}`:LV.name,x0+14,y0+24);G.fillStyle=UI.txt;G.textAlign='right';G.fillText('風：'+(a>.8?'とても強い':a>.5?'強い':a>.2?'ふつう':'弱い')+' '+(wv<0?'←':'→'),x0+316,y0+24);G.textAlign='left';
-    uiBar(x0+14,y0+34,302,18,a/1.25,a>.8?UI.pk:a>.5?UI.or:UI.cy);G.fillStyle=UI.yel;G.fillRect(x0+14+302*.8/1.25,y0+32,2,22)}
-  if(S.board&&S.mode==='walk'&&typeof boardText==='function'){const tx=boardText(S.board);if(tx){G.font='19px "BIZ UDPGothic"';const lines=[];let ln='';for(const ch of tx){if(G.measureText(ln+ch).width>700){lines.push(ln);ln=ch}else ln+=ch}if(ln)lines.push(ln);
-    const h2=44+lines.length*28,y0=LH-144-h2;G.fillStyle='rgba(250,244,228,.96)';G.strokeStyle='#5a3d24';G.lineWidth=3;G.beginPath();G.roundRect(LW/2-380,y0,760,h2,8);G.fill();G.stroke();
-    G.fillStyle='#5a3d24';G.font='bold 16px "BIZ UDPGothic"';G.fillText('山の看板',LW/2-360,y0+26);G.fillStyle='#1d232b';G.font='19px "BIZ UDPGothic"';lines.forEach((l,i)=>G.fillText(l,LW/2-360,y0+56+i*28))}}
-  let msg='';const sw=Math.abs(WIND.v);
-  if(S.mode==='climb'&&sw>.72)msg='強い風です。手をのばさずに、風が弱まるのを待ちます。';else if(S.mode==='walk'&&PL[S.plat].exposed&&sw>.8)msg='強い風です。止まってたえ、弱まってから進みます。';
-  else if(S.mode==='climb')msg='F（左手）と J（右手）を交互に、リズムよく押して登ります';else if(S.mode==='rope')msg='F（左手）と J（右手）を交互に、リズムよく押してたぐります';
-  else if(S.mode==='rest')msg=`休けい中（あと ${Math.ceil(S.rest)} 秒）`;else if(S.mode==='trip')msg='転びました。起き上がっています。';
-  else if(S.dizzy)msg='めまいがしています。5 キーで酸素ボンベを使います。';else if(S.eat)msg='行動食を食べています。';
-  else if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)msg='息が苦しくなってきました。酸素ボンベを使います。';else if(S.slide)msg='足もとがくずれています。止まらずに進みます。';
-  if(msg&&!S.bag){G.font='bold 18px "BIZ UDPGothic"';const w2=G.measureText(msg).width+48;uiPanel(LW/2-w2/2,LH-124,w2,42,21);G.fillStyle=UI.yel;G.beginPath();G.arc(LW/2-w2/2+20,LH-103,6,0,7);G.fill();G.fillStyle=UI.txt;G.fillText(msg,LW/2-w2/2+34,LH-97)}
-  // 岩壁・ロープ：次に押す手（F・J）を光らせ、リズムが続いた数を出す
-  if((S.mode==='climb'||S.mode==='rope'||(S.mode==='trav'&&S.tv))&&!S.bag){const o=S.mode==='climb'?S.cl:S.mode==='rope'?S.rp:S.tv,lt=o.lastL||o.last,nx=lt==='LH'?'RH':lt==='RH'?'LH':null,cy=S.mode==='trav'?LH-240:LH-182;
-    for(const [l,k,dx] of [['LH','F',-44],['RH','J',44]]){const on=nx===l,x=LW/2+dx-26;uiPanel(x,cy-(on?3:0),52,44,8,on?UI.or:UI.navy);
-      G.fillStyle=UI.txt;G.font='bold 22px "BIZ UDPGothic"';G.textAlign='center';G.fillText(k,x+26,cy+24);G.font='11px "BIZ UDPGothic"';G.fillText(l==='LH'?'左手':'右手',x+26,cy+39)}
-    const rh=S.rhythm;if(rh&&S.t-rh.t<1.2&&(o.combo||0)>=2){G.globalAlpha=Math.max(0,1-(S.t-rh.t)/1.2);G.font='bold 22px "BIZ UDPGothic"';G.lineWidth=5;G.strokeStyle=UI.ink;G.lineJoin='round';G.strokeText(`リズム ×${o.combo}`,LW/2,cy-12);G.fillStyle=UI.or;G.fillText(`リズム ×${o.combo}`,LW/2,cy-12);G.globalAlpha=1}G.textAlign='left'}
-  const mx=LW-40,top=120,bot=LH-110,f=Math.min(1,Math.max(0,rxNow()/ROUTE_LEN));G.fillStyle='rgba(10,16,12,.6)';G.beginPath();G.roundRect(mx-5,top,10,bot-top,5);G.fill();const my=bot-(bot-top)*f;G.fillStyle=UI.or;G.beginPath();G.roundRect(mx-3,my,6,bot-my,3);G.fill();
-  // 標高の目もり
-  G.strokeStyle='rgba(243,234,210,.7)';G.lineWidth=1.5;for(let k=0;k<=4;k++){const ty=top+(bot-top)*k/4;G.beginPath();G.moveTo(mx-11,ty);G.lineTo(mx-6,ty);G.stroke()}
-  // 山頂の旗
-  G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx,top);G.lineTo(mx,top-26);G.stroke();G.fillStyle=UI.pk;G.beginPath();G.moveTo(mx,top-26);G.lineTo(mx+16,top-21);G.lineTo(mx,top-16);G.closePath();G.fill();
-  // いまの位置（登山者の印）
-  G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx,my-11);G.lineTo(mx+9,my+6);G.lineTo(mx-9,my+6);G.closePath();G.fill();G.stroke();
-  G.fillStyle=UI.txt;G.font='bold 13px "BIZ UDPGothic"';G.textAlign='center';G.lineWidth=3;G.strokeStyle='rgba(10,16,12,.7)';G.strokeText('山頂',mx,top-32);G.fillText('山頂',mx,top-32);G.textAlign='left'}
 const SIGNS_ON=false;
-const BAG={x:LW-510,y:120,w:440,rh:50};
 function drawBag(){if(typeof invOverlay==='function')invOverlay()}   // リュックの画面は engine/inv.js（HTML）
 
 /* ---- 画面の効果（光のにじみ・色あい・周辺減光・日ざし・霧・ただようちり） ----
@@ -357,7 +277,7 @@ let BL=null,BLc=null;const FXOK=(()=>{try{return 'filter' in document.createElem
 function fxMeasure(){const now=performance.now();if(FX.last){const d=now-FX.last;if(d<200){FX.acc+=d;FX.n++}}FX.last=now;
   if(FX.auto&&FX.n>=60){const avg=FX.acc/FX.n;FX.acc=0;FX.n=0;if(avg>26&&FX.on){FX.on=false}}}
 function zoneMood(){const p=PL[S.plat]||{},z=S.cl||S.rp?'rock':p.zk||'forest';return{z,snow:z==='snow'||(z==='ridge'&&C.snow),forest:z==='forest'}}
-function preFx(){G.setTransform(KS,0,0,KS,0,0);
+function preFx(){if(isFlat())return;G.setTransform(KS,0,0,KS,0,0);
   // 雲海（高く登るほど、下に雲が広がって見える）
   const ci=aimg('fx_clouds',0);if(ci&&C){const f=Math.min(1,Math.max(0,-cam.y/C.H));if(f<.15)return;const w=LW*.95,h=w*ci.height/ci.width,sy=LH*(1.08-.4*f),ox=((-cam.x*Z*.05+T*5)%w+w)%w;
     G.globalAlpha=.55+.35*f;const yb=sy+h/2;for(let x=ox-w;x<LW;x+=w){G.drawImage(ci,x,sy-h/2,w,h);
@@ -372,7 +292,7 @@ function overlayCanvas(m,clear,dead){const key=[m.snow,m.forest,clear,dead,!!LV.
     if(m.forest)for(let i=0;i<4;i++){const x0=w*(.2+i*.22);x.fillStyle='rgba(255,240,200,.05)';x.beginPath();x.moveTo(x0,0);x.lineTo(x0+18,0);x.lineTo(x0-30,h);x.lineTo(x0-65,h);x.closePath();x.fill()}}
   const vg=x.createRadialGradient(w/2,h*.55,h*.35,w/2,h*.55,w*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(10,14,24,${dead?.55:.36})`);x.fillStyle=vg;x.fillRect(0,0,w,h);
   FX.ov=c;return c}
-function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);const W0=cv.width,H0=cv.height;
+function postFx(){fxMeasure();if(isFlat()){G.setTransform(KS,0,0,KS,0,0);flPost();return}const m=zoneMood();G.setTransform(1,0,0,1,0,0);const W0=cv.width,H0=cv.height;
   // 光のにじみ（明るい所をぼかして重ねる。3回に1回だけ作り直す。重い端末では自動で切る）
   if(FX.on&&FXOK){const w=Math.max(8,Math.round(W0/8)),h=Math.max(8,Math.round(H0/8));FX.fr=(FX.fr||0)+1;
     if(!BL||BL.width!==w){FX.fr=0;BL=document.createElement('canvas');BL.width=w;BL.height=h;BLc=BL.getContext('2d')}
@@ -388,7 +308,7 @@ function postFx(){fxMeasure();const m=zoneMood();G.setTransform(1,0,0,1,0,0);con
 // 山小屋（木の壁・赤いトタン屋根・灯りのついた窓）と、手前の看板
 const DIM={};
 function dimImg(im){if(!im)return null;if(DIM[im.src])return DIM[im.src];const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.filter='brightness(.62) saturate(.8)';x.drawImage(im,0,0);return DIM[im.src]=c}
-function drawHuts(){if(!C.huts||!C.huts.length&&!(C.boards||[]).length)return;W();
+function drawHuts(){W();if(isFlat()){for(const b of C.boards||[])flBoard(b,S.board===b);for(const h of C.huts||[])flHut(h);flSumFlag();return}if(!C.huts||!C.huts.length&&!(C.boards||[]).length)return;
   for(const [i,bd] of (C.boards||[]).entries()){const p=PL[bd.p];if(!p)continue;const y=surf(p,bd.x);
     const bim=aimg('prop_board',hashStr(C.seed+'b'+i));if(bim){prop(bim,bd.x,y,50,false,3);if(S.board===bd){G.fillStyle='#ffd25a';G.beginPath();G.moveTo(bd.x-6,y-60);G.lineTo(bd.x+6,y-60);G.lineTo(bd.x,y-52);G.closePath();G.fill()}continue}G.fillStyle='#5a3d24';G.fillRect(bd.x-2,y-30,4,30);
     G.fillStyle='#c9a46a';G.strokeStyle='#5a3d24';G.lineWidth=1.5;G.beginPath();G.roundRect(bd.x-20,y-44,40,22,2);G.fill();G.stroke();
@@ -418,12 +338,13 @@ function drawDizzy(){const D=S.dizzy,h=LV.dizzyT?Math.min(1,(S.hyp||0)/LV.dizzyT
   const a=Math.max(h*.5,k*.75)*(.85+.15*Math.sin(T*3));const gr=G.createRadialGradient(W0/2,H0/2,H0*.22,W0/2,H0/2,H0*.78);gr.addColorStop(0,'rgba(12,0,24,0)');gr.addColorStop(1,`rgba(12,0,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,W0,H0);
   G.setTransform(KS,0,0,KS,0,0)}
 let LANEOFF=0;   // 吊り橋の列（奥・手前）で、体を少し上下にずらしてかく
-function W(){if(BK.on){const s=BK.s;G.setTransform(s,0,0,s,-BK.on.x0*s,-BK.on.y0*s);return}G.setTransform(Z*KS,0,0,Z*KS,-cam.x*Z*KS,(LANEOFF-cam.y)*Z*KS)}
+let W_ov=null;   // 試験で、体だけを別の絵にかくときの座標
+function W(){if(W_ov){W_ov();return}if(BK.on){const s=BK.s;G.setTransform(s,0,0,s,-BK.on.x0*s,-BK.on.y0*s);return}G.setTransform(Z*KS,0,0,Z*KS,-cam.x*Z*KS,(LANEOFF-cam.y)*Z*KS)}
 // 突風の線（画面を横切る白い筋）
 function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t/B.dur)*Math.PI),s=Math.sign(B.s);G.setTransform(KS,0,0,KS,0,0);G.lineCap='round';
   for(let i=0;i<22;i++){const ph=(T*1.6+i*.37)%1,y=((i*97.3)%1)*LH*.9+LH*.05,x=s>0?ph*(LW+300)-150:LW+150-ph*(LW+300),len=60+((i*53)%90);
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);sndTick();if(!C||!S){drawIdle();return}
-  const shx=S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawLureHud();drawRiverHud();drawBag();
-  if(S.flash>0){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}
+  const sk=typeof OPT==='undefined'||OPT.shake,shx=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
+  if(S.flash>0&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

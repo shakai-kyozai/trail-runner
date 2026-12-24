@@ -1,6 +1,6 @@
 // 試しの自動プレイ（tg3.js と tvs.js で使う）。山道を進み、問題に答え、滑落したら標識を立てる
 module.exports=async function addBot(p,acc){
-await p.addInitScript(()=>{window.__speed=4;let nx=0,stuck=0,lastX=0,lastT=0;window.__blog=[];
+await p.addInitScript(()=>{try{localStorage.setItem('tr_opt',JSON.stringify({q:'low',shake:0,flash:0,aq:1}))}catch(e){}window.__speed=4;let nx=0,stuck=0,lastX=0,lastT=0;window.__blog=[];
  window.__bot=()=>{const R=window.TR,S=R.S,C=R.C,CH=R.CH,K=R.KEY;K.L=K.R=K.S=0;if(!S||S.dead||S.state!=='run')return;const t=S.t;
   if(S.mode==='climb'){if(Math.abs(R.wind)>.7)return;if(t>=nx){nx=t+.42;const m=R.bestMove();if(m)R.cmd(m.l,m.h)}return}
   if(S.mode==='rope'){if(t>=nx){const sv=Math.abs(S.rp.segs[S.rp.on.LH].velocity.x);if(sv<.6){nx=t+.4;R.ropePull(S.rp.last==='LH'?'RH':'LH')}}return}
@@ -11,6 +11,8 @@ await p.addInitScript(()=>{window.__speed=4;let nx=0,stuck=0,lastX=0,lastT=0;win
     if(Math.abs(B.lz-B.lane)>.3&&B.r.holes.some(o=>o.lane===(B.lz<.5?0:1)&&o.x0-bx<10&&o.x1>bx))return}
   if(S.mode==='walk'){const rv=(C.rivers||[]).find(r=>r.kind==='ford'&&r.a-CH.base.position.x>0&&r.a-CH.base.position.x<70);if(rv&&S.stam<70&&S.food>0&&!S.eat&&S.t-S.gnd<.12){R.useItem('food');return}}
   if(S.mode!=='walk')return;
+  // 突風：知らせが出たら、しゃがんで待つ
+  K.D=0;if((S.gustW||S.burst)&&S.t-S.gnd<.12&&!S.slip){K.D=1;return}
   const x=CH.base.position.x,y=CH.base.position.y,p=R.PL[S.plat];if(p&&p.terrace&&S.mode==='walk'&&S.stam<75){window.__blog&&!window.__tr0&&(window.__tr0=1,window.__blog.push('terrace@'+Math.round(t)));return}const li=C.legs.findIndex(l=>l.p===S.plat);if(li<0&&p&&p.det&&S.mode==='walk'){const q1=p.dir<0;if(q1){if(x<R.X0(p)+16)K.R=1;else K.L=1}else K.R=1;return}if(li<0){const g0=S.t-S.gnd<.12;if(g0&&!S.eat&&S.stam<25&&S.food>0){R.useItem('food');return}if(g0&&S.stam<=0&&S.food<=0){R.useItem('food');return}if(g0&&p&&p.wall&&R.WL[p.wall].rope&&S.eq.hand!=='rope'){R.useItem('rope');return}K.R=1;return}const L=C.legs[li],dir=Math.sign(L.b-L.a)||1,nxt=C.legs[li+1];
   const gnd=S.t-S.gnd<.12;
   // 道具

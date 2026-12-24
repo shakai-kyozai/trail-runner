@@ -4,7 +4,7 @@ let S=null,run=false;
 const toastEl=document.getElementById('toast');function toast(h,s=2.6){toastEl.innerHTML=h;toastEl.classList.add('on');toastT=s}
 function canControl(){return run&&!!S}
 function drawIdle(){g.fillStyle='#2a3a4a';g.fillRect(0,0,cv.width,cv.height)}
-function drawBg(){g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
+function drawBg(){if(isFlat()){flatBg();return}g.setTransform(KS,0,0,KS,0,0);drawBgProc()}
 function drawRemains(){}function drawBubbles(){}function onWalk(){}
 loadRig(RIGDATA);
 function start(lv,seed){startCourse(lv,seed);run=true;over.hidden=true;toastEl.classList.remove('on');

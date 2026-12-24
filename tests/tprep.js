@@ -12,4 +12,4 @@ await p.click('#bk');await p.waitForSelector('#prac');if(process.env.QUICK){awai
 await require('./bot.js')(p,1);await p.reload();await p.waitForSelector('#prac');await p.click('#prac');
 await p.waitForFunction(()=>window.TR&&TR.S&&TR.S.practice,null,{timeout:20000});await p.waitForTimeout(12000);await p.screenshot({path:'/tmp/pr_prac.png',clip:{x:0,y:100,width:1280,height:720}});
 await p.waitForSelector('#again',{timeout:300000}).catch(()=>{});
-console.log('practice done:',await p.evaluate(()=>document.querySelector('.card')&&document.querySelector('.card').innerText.replace(/\s+/g,' ').slice(0,200)),errs);await b.close()})();
+console.log('practice done:',await p.evaluate(()=>document.querySelector('#ui').innerText.replace(/\s+/g,' ').slice(0,200)),errs);await b.close()})();

@@ -7,3 +7,14 @@
 - `game.js`・`assets/`・`bg/` は jsDelivr から読まれるので、場所と名前を変えない。
 - 先生が数値を変える表（`engine/gen.js` の `GEN`、`engine/core.js` の `LEVELS`）は、コードを触らずに読める形を保つ。年度などを直書きしない。
 - 画面の文字は BIZ UDPゴシック。生徒向けの文は具体的な書きことばで書く。
+
+## ファイルの地図（2026-12 の作り直しのあと）
+- 組み立ての元は `engine/`（山・体・持ち物・音）と `src/t3_*.js`・`src/t4_*.js`（画面）。`src/main.js`・`game.js`・`t.html`・`engine/engine_draw.js` は作られるもの（直さない）。
+- `engine/body.js` … 登山者の体と動き（バトルシップコマンダーの士官の動きと同じ作り）。`S.mode` ごとの姿勢は `bdPose`。
+- `engine/flat.js` … 山・川・しかけ・落とし物の「描画」の絵。`LOOK.v`（設定の「絵」）が `photo` のときは前の写真の絵。
+- `engine/hud.js` … 登っている間の表示（左上の札・右の道のり・下の道具・F と J の輪・突風の知らせ・案内の1行）。色は `UI`。
+- `src/t4_stage.js` … 画面の大きさ（高さ720、横は1080〜1728）・設定 `OPT`・キーボードでボタンを選ぶ仕組み・指のボタン・絵の細かさの自動調整。
+- `src/t4_ui.js` … 山を選ぶ・操作・設定・一時停止・問題・解説・標識・結果・解き直しの画面。
+- ボタンの `data-af`＝Enter で押される、`data-esc`＝Esc で押される、`data-tip`＝説明の札。試験（`tests/`）が使う id と `data-*` は名前を変えない。
+- 突風：`GUSTW`（知らせる秒数）・`GUSTV`（立っているときに流される速さ）は `engine/core.js`。
+- 名前の重なりは `python3 tests/names.py` で見る（`rng` だけは前からあるもの）。

@@ -19,6 +19,8 @@ await p.addInitScript(()=>{window.__speed=+(new URLSearchParams(location.search)
     if(Math.abs(B.lz-B.lane)>.3&&B.r.holes.some(o=>o.lane===(B.lz<.5?0:1)&&o.x0-bx<10&&o.x1>bx))return}
   if(S.mode==='walk'){const rv=(C.rivers||[]).find(r=>r.kind==='ford'&&r.a-CH.base.position.x>0&&r.a-CH.base.position.x<70);if(rv&&S.stam<70&&S.food>0&&!S.eat&&S.t-S.gnd<.12){R.useItem('food');return}}
   if(S.mode!=='walk')return;
+  // 突風：知らせが出たら、しゃがんで待つ
+  K.D=0;if((S.gustW||S.burst)&&S.t-S.gnd<.12&&!S.slip){K.D=1;return}
   const x=CH.base.position.x,y=CH.base.position.y,p=R.PL[S.plat];if(p&&p.terrace&&S.mode==='walk'&&S.stam<75){window.__blog&&!window.__tr0&&(window.__tr0=1,window.__blog.push('terrace@'+Math.round(t)));return}const li=C.legs.findIndex(l=>l.p===S.plat);if(li<0&&p&&p.det&&S.mode==='walk'){const q1=p.dir<0;if(q1){if(x<R.X0(p)+16)K.R=1;else K.L=1}else K.R=1;return}const L=C.legs[li],dir=Math.sign(L.b-L.a)||1,nxt=C.legs[li+1];
   const gnd=S.t-S.gnd<.12;
   // 道具
