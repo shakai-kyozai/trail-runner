@@ -30,6 +30,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px
 #yg button:focus-visible,#yg [tabindex]:focus-visible{outline:4px solid #2f8fd0;outline-offset:2px}
 /* ---- 画面の骨組み：上の帯・中身・下の帯 ---- */
 .scr{position:absolute;inset:0;display:flex;flex-direction:column}
+/* 画面を切りかえたときの、暗い幕（src/t4_stage.js の scrCut） */
+.cut{position:absolute;inset:0;z-index:60;background:#10170f;pointer-events:none!important;animation:cut .26s ease-out forwards}@keyframes cut{from{opacity:.94}to{opacity:0}}@media (prefers-reduced-motion:reduce){.cut{animation-duration:1ms!important}}
 .bar1,.bar2{display:flex;align-items:center;gap:12px;padding:0 20px;background:var(--navy);color:var(--yel);flex:none;z-index:2}
 .bar1{height:62px;border-bottom:3px solid var(--ink);box-shadow:inset 0 -5px 0 -2px rgba(243,234,210,.28)}.bar2{height:72px;border-top:3px solid var(--ink)}
 .bar1 h1{font-size:24px;letter-spacing:.06em;white-space:nowrap}.bar1 .sub{font-size:16px;color:#dfe6d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar1 .sub b{color:#fff}

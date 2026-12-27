@@ -67,6 +67,11 @@ addEventListener('keydown',e=>{const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowU
   if(e.code==='Enter'&&!e.repeat&&!e.isComposing&&!navList(r).includes(document.activeElement)&&!/INPUT|TEXTAREA|SELECT|SUMMARY/.test((document.activeElement||{}).tagName||'')){const b=r.querySelector('[data-af]:not(:disabled)');if(b&&b.offsetParent){e.preventDefault();b.click()}return}
   if(D&&navMove(D[0],D[1]))e.preventDefault()});
 addEventListener('keyup',e=>{if(e.code==='Space'&&S&&S.state==='quiz')e.preventDefault()});
+/* ---- ボタンの音と、画面の切りかえ ---- */
+// 主のボタン（.main）はカラビナの音、ほかは木をたたく音。登っている間の指のボタン（.pad）では鳴らさない
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lay button');if(b&&!b.closest('.pad'))sndSyn(b.matches('.main,.wpin')?'go':'tap',.8)},true);
+// 画面を切りかえたとき、暗い所から明るくする（ms＝明るくなりきるまでの時間）
+function scrCut(ms){const L=$('#lay'),o=L.querySelector('.cut');if(o)o.remove();const d=document.createElement('div');d.className='cut';d.style.animationDuration=(ms||260)+'ms';d.onanimationend=()=>d.remove();L.appendChild(d)}
 /* ---- 説明の札：data-tip のついた物に、マウスを置く・指でふれる・キーで選ぶと出る ---- */
 let TIPE=null;function tipShow(t){if(!TIPE){TIPE=document.createElement('div');TIPE.className='tip2';TIPE.setAttribute('role','tooltip')}const L=$('#lay');L.appendChild(TIPE);TIPE.innerHTML=esc(t.dataset.tip).replace(/\n/g,'<br>');const a=t.getBoundingClientRect(),b=L.getBoundingClientRect(),k=STG.k,w=TIPE.offsetWidth,h=TIPE.offsetHeight,x=(a.left-b.left)/k+a.width/k/2-w/2,up=(a.top-b.top)/k-h-10;
   TIPE.style.left=Math.max(8,Math.min(LW-w-8,x))+'px';TIPE.style.top=(up>4?up:(a.bottom-b.top)/k+10)+'px'}

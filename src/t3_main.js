@@ -84,7 +84,7 @@ function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card md"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
   startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
-  setupHuts();S.marks0=marks||[];S.rem=placeRem(S.marks0);ui.innerHTML='';showPads();startLoop();
+  scrCut(700);setupHuts();S.marks0=marks||[];S.rem=placeRem(S.marks0);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
   if(!NV)toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}</span>`,3.4);return true}
 /* ---- ミスと問題 ---- */

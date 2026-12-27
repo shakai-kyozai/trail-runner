@@ -59,7 +59,7 @@ function ttDraw(){const p=ttPh(),K=[TTL.i,p,LW,KS.toFixed(2)].join(),sv=G,sT=T;i
 /* ---- 画面 ---- */
 // 見えている山の名前と、見ている方角（北から見た姿、など）
 function ttCap(i){const m=wM(TTM[i][0]),b=vwBest(m.k,m.va,Math.max(LW-ttX(),ttX())*2/LH,TTM[i][2]);return `<b>${m.name}</b> ${pnN(m.h)}m<small>（${m.area}）　${wDir8((b.az+180)%360)}から見た姿です</small>`}
-function showSelect(){stopLoop();S=null;hidePads();pnStop();TTL.i=ttNext();homeStart({ttl:1});const o=INIT.open||{ok:true},M=INIT.mountains,done=M.filter(m=>m.best&&m.best.summit).length,first=!lsGet(PRACKEY),n=logSc();
+function showSelect(){stopLoop();S=null;hidePads();pnStop();scrCut(420);TTL.i=ttNext();homeStart({ttl:1});const o=INIT.open||{ok:true},M=INIT.mountains,done=M.filter(m=>m.best&&m.best.summit).length,first=!lsGet(PRACKEY),n=logSc();
   ui.innerHTML=`<div class="scr sel">
     <div class="ttl"><h1>トレイルランナー</h1><p>地形図と天気を読んで、世界の山に登ります</p></div>
     <nav class="sgn"><button id="prac" class="b ${first?'main':''}">${uic('flag')}<span>練習の山<small>問題なし・3分ほど</small></span></button><button class="b" id="tlog">${uic('book')}<span>登山の記録帳<small><i>${rankOf(n).n}・</i>七大陸最高峰 ${logSev()}／7</small></span></button><button class="b" data-help>${uic('help')}<span>操作のしかた</span></button><button class="b" data-set>${uic('gear')}<span>設定</span></button></nav>

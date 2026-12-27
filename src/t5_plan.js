@@ -18,7 +18,7 @@ const PSE={2:['登る季節です','#3f8a4a'],1:['注意がいる月です','#d6
 const pnSd=()=>((Date.now()/864e5|0)%1296).toString(36)+((LOGB&&LOGB.n||0)%36).toString(36);
 function pnQ(){const P=PLN.P,k=[P.k,P.mon,P.day,P.sd,P.st,P.rt,P.off||0].join();if(PLN.qk!==k){PLN.qk=k;PLN.Q=wPlan(P)}return PLN.Q}
 /* ---- 後ろの絵を動かす ---- */
-function pnStart(mode){PLN.mode=mode;PLN.dirty=1;cancelAnimationFrame(HOME.raf);HOME.raf=0;cancelAnimationFrame(PLN.raf);let l=0;const f=now=>{if(S||PLN.mode!==mode){return}PLN.raf=requestAnimationFrame(f);if(now-l<33)return;const dt=Math.min(.1,l?(now-l)/1000:.03);l=now;PLN.T+=dt;figTick(now);const an=mode==='desk'?PLN.ly==='wind'||PLN.T-(PLN.lt||0)>.1:mode==='world'&&PLN.T-(PLN.lt||0)>.05;if(PLN.dirty||an){const d=PLN.T-(PLN.lt||0);PLN.lt=PLN.T;PLN.dirty=0;try{pnDraw(Math.min(.1,d))}catch(e){console.warn(e)}}};PLN.raf=requestAnimationFrame(f);pnDraw(0)}
+function pnStart(mode){if(PLN.mode!==mode)scrCut();PLN.mode=mode;PLN.dirty=1;cancelAnimationFrame(HOME.raf);HOME.raf=0;cancelAnimationFrame(PLN.raf);let l=0;const f=now=>{if(S||PLN.mode!==mode){return}PLN.raf=requestAnimationFrame(f);if(now-l<33)return;const dt=Math.min(.1,l?(now-l)/1000:.03);l=now;PLN.T+=dt;figTick(now);const an=mode==='desk'?PLN.ly==='wind'||PLN.T-(PLN.lt||0)>.1:mode==='world'&&PLN.T-(PLN.lt||0)>.05;if(PLN.dirty||an){const d=PLN.T-(PLN.lt||0);PLN.lt=PLN.T;PLN.dirty=0;try{pnDraw(Math.min(.1,d))}catch(e){console.warn(e)}}};PLN.raf=requestAnimationFrame(f);pnDraw(0)}
 function pnStop(){PLN.mode='';cancelAnimationFrame(PLN.raf)}
 const pnDirty=()=>{PLN.dirty=1};
 function pnDraw(dt){G=g;g.setTransform(KS,0,0,KS,0,0);g.globalAlpha=1;g.drawImage(dkBase(),0,0,LW,LH);if(PLN.mode==='world')wmDraw(dt);else if(PLN.mode==='desk'||PLN.mode==='camp')dsDraw(dt)}
@@ -133,7 +133,7 @@ function pnQuick(){const P=PLN.P,m=wM(P.k),rs=pnRts(m,P.mon),s=wStd(m);P.rt=(rs.
 const DLY=[['top','地形','mt'],['sun','日なた','sun'],['wind','風','wind'],['temp','気温と雪','temp'],['rain','雨と雲','rain']],DSN=['いつ','どこから','何時に'];
 // 地図の横はばは山の形に合わせ、のこりの場所（sd）に、登山口から見た山の絵と、読み取りのメモを置く
 const dsLay=()=>{const nw=LW<1200?338:Math.min(420,Math.round(LW*.295)),w=LW-nw-46,th=206,y=106,h=LH-y-th-28,mw=Math.round(Math.min(w-(LW<1200?196:232),h*mapAs(wM(PLN.P.k))));return{nw,nx:LW-nw-14,map:{x:16,y,w:mw,h},sd:{x:16+mw+20,y:y-26,w:w-mw-20,h:h+26},tm:{x:16,y:LH-th-10,w,h:th}}};
-function deskOpen(){const P=PLN.P,m=wM(P.k),rs=pnRts(m,P.mon);if(!rs.length)return;if(!rs.some(r=>r.key===P.rt))P.rt=(rs.find(r=>r.key===m.std)||rs[0]).key;P.auto=0;PLN.step=0;PLN.ly='temp';PLN.hr=P.st;PLN.pt=null;PLN.hov=null;PLN.gd=!(LOGB&&LOGB.n);pnStart('desk');deskPaint();PLN.fit=LW+'x'+Math.round(KS*100)}
+function deskOpen(){const P=PLN.P,m=wM(P.k),rs=pnRts(m,P.mon);if(!rs.length)return;if(!rs.some(r=>r.key===P.rt))P.rt=(rs.find(r=>r.key===m.std)||rs[0]).key;P.auto=0;PLN.step=0;PLN.ly='temp';PLN.hr=P.st;PLN.pt=null;PLN.hov=null;PLN.gd=!(LOGB&&LOGB.n);pnStart('desk');deskPaint();PLN.fit=LW+'x'+Math.round(KS*100);sndSyn('paper',.6)}
 function deskPaint(){const P=PLN.P,m=wM(P.k),D=dsLay();
   ui.innerHTML=`<div class="scr plan desk">${topBar('作戦を立てる',{back:'bk',backT:'世界地図',sub:`<b>${m.name}</b>　${pnN(m.h)}m　${m.area}`})}
     <div class="lyt" style="left:${D.map.x+8}px;top:${D.map.y-34}px" role="tablist" aria-label="地図に重ねる物">${DLY.map(([k,t,i])=>`<button data-ly="${k}" role="tab">${uic(i,18)}${t}</button>`).join('')}</div>
@@ -162,7 +162,7 @@ function dsBook(){const el=$('#nbb');if(!el)return;const P=PLN.P,m=wM(P.k),D=dsL
    const c=$('#wcc'),d=KS*1.4;c.width=c.height=176*d;const x=c.getContext('2d');x.scale(d,d);wchDraw(x,88,88,80,{h:P.st,sr:Q.sr,ss:Q.ss,a:P.st,b:Q.eta,big:1});
    el.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>dsSt(P.st+.5*b.dataset.dt));el.querySelector('[data-gd]').onclick=()=>{PLN.gd=PLN.gd?0:1;dsBook();pnDirty()}}
   if(keep){const e=el.querySelector(keep);if(e)e.focus({preventScroll:true})}el.scrollTop=sc}
-function dsSt(v,q){const P=PLN.P;v=wCl(Math.round(v*4)/4,0,20);if(v===P.st)return;P.st=v;PLN.hr=v;if(PLN.step===2)dsBook();dsLgd();pnDirty()}
+function dsSt(v,q){const P=PLN.P;v=wCl(Math.round(v*4)/4,0,20);if(v===P.st)return;sndSyn('tick',.5);P.st=v;PLN.hr=v;if(PLN.step===2)dsBook();dsLgd();pnDirty()}
 // 道のようす（道の字 → 名前）
 const RKN={f:'樹林',m:'草原',v:'谷',z:'つづら折り',s:'ガレ場',a:'火山の砂',r:'岩場',w:'岩壁',W:'大岩壁',k:'くさり・はしご',b:'一枚岩',n:'雪',i:'氷',g:'氷河',h:'氷の滝',y:'やせ尾根',x:'川'};
 function rtKinds(r){const c={};for(const L of r.legs)for(const q of L.k)if(RKN[q])c[q]=(c[q]||0)+L.hr/L.k.length;return Object.keys(c).sort((a,b)=>'WhibwkgynrxsazvmfW'.indexOf(a)-'WhibwkgynrxsazvmfW'.indexOf(b)).map(q=>`<i class="k${'wWbhiyg'.includes(q)?' h':''}">${RKN[q]}</i>`).join('')}
@@ -226,5 +226,5 @@ function dsHits(){const D=dsLay(),mh=$('#mphit'),th=$('#tmhit'),pos=e=>{const r=
 function dsPick(p){const v=PLN.mv,P=PLN.P,m=wM(P.k);let b=null,bd=16;for(const e of m.edges){const L=wLeg(m,e[0],e[1]);for(let i=1;i<L.line.length;i++){const a=L.line[i-1],c=L.line[i],x1=v.X(a[0]),y1=v.Y(a[1]),x2=v.X(c[0]),y2=v.Y(c[1]),dx=x2-x1,dy=y2-y1,f=wCl(((p[0]-x1)*dx+(p[1]-y1)*dy)/((dx*dx+dy*dy)||1),0,1),d=Math.hypot(p[0]-x1-dx*f,p[1]-y1-dy*f);if(d<bd){bd=d;b=L}}}
   if(!b)return;const rs=pnRts(m,P.mon).filter(r=>r.legs.includes(b)),i=rs.findIndex(r=>r.key===P.rt),n=rs[(i+1)%rs.length];if(n){if(PLN.camp){cpPick(n.key);return}P.rt=n.key;dsBook()}}
 // 持ち物の画面から、作戦の机にもどる
-function deskBack(){pnStart('desk');deskPaint();PLN.fit=LW+'x'+Math.round(KS*100)}
+function deskBack(){pnStart('desk');deskPaint();PLN.fit=LW+'x'+Math.round(KS*100);sndSyn('paper',.4)}
 PLNON=1;
