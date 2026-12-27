@@ -6,6 +6,7 @@ head="""/* トレイルランナー（ソーシャルトレイルの山登りゲ
 var CSS=%s, MARKUP=%s;
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 if(!document.querySelector('link[href*="BIZ+UDPGothic"]')){var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap';document.head.appendChild(lk)}
+if(!document.querySelector('link[href*="BIZ+UDPMincho"]')){var lm=document.createElement('link');lm.rel='stylesheet';lm.href='https://fonts.googleapis.com/css2?family=BIZ+UDPMincho:wght@400;700&display=swap';document.head.appendChild(lm)}
 var host=document.getElementById('game')||document.body;var root=document.createElement('div');root.id='yg';root.innerHTML=MARKUP;host.appendChild(root);
 var ld=document.getElementById('gameLoading');if(ld)ld.remove();
 try{var cs=document.currentScript&&document.currentScript.src;if(cs&&/^https?:/.test(cs))window.__yamaBase=cs.replace(/[^\/]*$/,'')}catch(e){}
