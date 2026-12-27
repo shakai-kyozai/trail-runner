@@ -39,7 +39,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
   const ZN={forest:['樹林帯','#9c7b52'],rock:['岩場','#a58c6c'],scree:['ガレ場','#9d978c'],snow:['雪の斜面','#e9eef4'],
     ridge:[G.snowFrom<1?'雪の稜線':'岩の稜線',G.snowFrom<1?'#eef2f7':'#b1a79a'],meadow:['草原','#a9b56a'],sand:['火山の砂','#8a6a58'],glac:['氷河','#dfeaf2']};
   const isSn=z=>SNW!=null?SNW:z==='snow'||z==='ridge'||z==='glac',zoneOf=yy=>{if(ZC)return typeof ZC==='function'?ZC(yy):ZC;const f=-yy/G.H;if(f<.2)return'forest';if(f<G.snowFrom)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'};
-  const hint=(p,hx,t)=>C.hints.push({p:p.id,x:hx,t});
+  const hint=(p,hx,t,k)=>C.hints.push({p:p.id,x:hx,t,k});
   const once={};
   function trail(dir,len,o={}){
     const z=o.zone||zoneOf(y),x0=x,y0=y;const pts=[[x,y]];let left=len,cx=x,cy=y,first=true,lastSteep=0;
@@ -72,7 +72,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     const w={id:'w'+(wid++),rope:!!rope,fixed:o.fixed||0,ice:o.ice||0,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:o.zone||(rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁'),snowy:isSn(z),big:o.big||0};
     last.wall=w.id;C.walls.push(w);C.legs.push({w:w.id});
     if(o.fixed){if(!once.fixed){once.fixed=1;hint(last,x-60,o.fixed==='ladder'?'はしごです。左手（F）と右手（J）を交互に押して登ります。ロープはいりません。':'くさり場です。左手（F）と右手（J）を交互に押し、くさりをたぐって登ります。ロープはいりません。')}}
-    else if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','1 キーでロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。1 キーでロープを出してから進みます。')}}
+    else if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','1 キーでロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。1 キーでロープを出してから進みます。','rope')}}
     else if(o.big){}
     else if(o.ice){if(!once.icew){once.icew=1;hint(last,x-20,'氷の壁です。ピッケル（2 キー）とアイゼン（4 キー）をつけると、すべりにくくなります。')}}
     else if(!once.wall){once.wall=1;hint(last,x-20,'岩壁です。光っている手がかりをクリック（タップ）すると、手がそこへのびます。')}

@@ -181,7 +181,7 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
   if(gnd||Math.abs(x-(S.hx||0))>.8||Math.abs(b.position.y-(S.hy||0))>.8){S.hT=0;S.hx=x;S.hy=b.position.y}else if((S.hT+=dt)>.45){S.hT=0;setChar(x-dir*3,surf(p,wCl(x-dir*3,X0(p)+2,X1(p)-2)))}
   // 岩壁・一枚岩の下まで来た
   if(dir>0&&p.wall&&x>X1(p)-8&&gnd&&(S.stam<=0||S.eat)){if(S.t>(S.toldNoSt||0)){S.toldNoSt=S.t+4;toast(S.eat?'食べ終わってから登ります。':S.food>0?'力が残っていないので、登りはじめられません。8 キーで食料を食べます。':'力が残っていないので、登りはじめられません。食料がないので、8 キーを押して、座って休みます。',3)}Body.setVelocity(b,{x:Math.min(0,b.velocity.x),y:b.velocity.y})}
-  else if(dir>0&&p.wall&&x>X1(p)-8&&gnd){const w=WL[p.wall];if(w.rope){if(w.fixed||S.eq.hand==='rope'){startRope(w);return}if(!S.toldRope){S.toldRope=1;toast('手がかりのない一枚岩です。1 キーでロープを出します。',3)}}else{startWall(w);return}}
+  else if(dir>0&&p.wall&&x>X1(p)-8&&gnd){const w=WL[p.wall];if(w.rope){if(w.fixed||S.eq.hand==='rope'||alpOld(w)){startRope(w);return}if(!alpNoRope()&&!S.toldRope){S.toldRope=1;toast('手がかりのない一枚岩です。1 キーでロープを出します。',3)}}else{startWall(w);return}}
   S.brace=!!(KEY.D&&!dir&&T-S.gnd<.12&&(S.burst||S.gustW||Math.abs(WIND.v)>.72));
   const dash=KEY.S&&dir&&S.stam>0&&!S.eat&&!S.dizzy;S.dashing=dash;if(dash)useSt(TT.st.dash*dt);
   let sp=TT.walk*(dash?TT.dash:1)*(S.stam<=0?TT.st.tired:1);
@@ -350,15 +350,15 @@ function startRope(w){const ax=w.bx+14,ay=w.top-2,n=Math.ceil((w.by-w.top)/9);co
   for(let i=0;i<n;i++){const s=Bodies.circle(ax,ay+9*(i+.5),2.5,{isStatic:w.fixed==='ladder',density:.002,frictionAir:.03,collisionFilter:{category:CAT.fx,mask:0}});segs.push(s)}
   Composite.add(comp,segs);Composite.add(comp,Constraint.create({pointA:{x:ax,y:ay},bodyB:segs[0],length:4.5,stiffness:.95}));
   for(let i=1;i<n;i++)Composite.add(comp,Constraint.create({bodyA:segs[i-1],bodyB:segs[i],length:9,stiffness:.95,damping:.05}));
-  Composite.add(E1.world,comp);S.mode='rope';const iL=n-6,iR=n-7;S.rp={w,segs,comp,on:{LH:iL,RH:iR},last:null,mv:null};
+  Composite.add(E1.world,comp);S.mode='rope';const iL=n-6,iR=n-7,old=!w.fixed&&alpNoRope()?alpOldCut(w):0;S.rp={w,segs,comp,on:{LH:iL,RH:iR},last:null,mv:null,old};
   CH.grab.LH=Constraint.create({bodyA:segs[iL],bodyB:CH.armL,pointB:{x:0,y:8},length:2,stiffness:.6});CH.grab.RH=Constraint.create({bodyA:segs[iR],bodyB:CH.armR,pointB:{x:0,y:8},length:2,stiffness:.6});
   Composite.add(E1.world,[CH.grab.LH,CH.grab.RH]);
-  if(!S.toldRope2){S.toldRope2=1;toast('ロープを岩に固定しました。左手（F）と右手（J）を交互に押して、ロープをたぐって登ります。<br>クリック（タップ）でも登れます。ロープが大きくゆれている間は待ちます。',4.2)}}
+  if(!S.toldRope2&&!w.fixed){S.toldRope2=1;toast((old?'残置ロープをつかみました。':'ロープを岩に固定しました。')+'左手（F）と右手（J）を交互に押して、ロープをたぐって登ります。<br>クリック（タップ）でも登れます。ロープが大きくゆれている間は待ちます。',4.2)}}
 function ropePull(l){const r=S.rp;if(!r||r.mv)return;
   if(l===r.last){r.last=null;for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+2);regrab(k)}useSt(2);toast('同じ手を続けて動かすと、すべり落ちます。左右の手を交互に動かします。',1.8);return}
   const sv=Math.abs(r.segs[r.on.LH].velocity.x);if(sv>CLIMB.sway+.15*(r.combo||0)){for(const k of LIMBS){r.on[k]=Math.min(r.segs.length-2,r.on[k]+3);regrab(k)}r.last=null;
     miss('swing','ロープが大きくゆれている間に手をはなしました。ゆれがおさまってから、たぐります。');return}
-  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2-((r.combo||0)>=3?1:0));r.mv={l,t:0};regrab(l,5);useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('rope');
+  r.last=l;const o=l==='LH'?'RH':'LH';r.on[l]=Math.max(0,Math.min(r.on[o]-1,r.on[l])-2-((r.combo||0)>=3?1:0));r.mv={l,t:0};regrab(l,5);useSt(TT.st.move*(r.old?ALP.old.st:1));if(typeof sndPlay==='function')sndPlay('rope');if(r.old&&alpOldGo(r))return;
   if(Math.max(r.on.LH,r.on.RH)<=1)mantle(r.w)}
 function regrab(l,len){const r=S.rp;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=Constraint.create({bodyA:r.segs[r.on[l]],bodyB:l==='LH'?CH.armL:CH.armR,pointB:{x:0,y:8},length:len||2,stiffness:.6});Composite.add(E1.world,CH.grab[l])}
 function ropeCtl(dt){const r=S.rp;useSt(LV.hang*dt);if(r.mv){r.mv.t+=dt/(.25*(1-CLIMB.k*(r.combo||0)));if(CH.grab[r.mv.l])CH.grab[r.mv.l].length=Math.max(2,CH.grab[r.mv.l].length-dt*20);if(r.mv.t>=1){r.mv=null;r.endT=S.t;if(r.next){const n=r.next;r.next=null;ropeGo(n)}}}
@@ -484,7 +484,7 @@ function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!f
     if(f.age>2.2+(f.r||5)*.04&&f.collisionFilter.mask){f.collisionFilter={category:CAT.fx,mask:0}}
     if(f.position.y>cam.y+LH/Z+900){Composite.remove(E2.world,f);return false}}return true});if(S.shake>0)S.shake=Math.max(0,S.shake-dt);
   camTick(dt)}
-function hintTick(){const x=CH.base.position.x;for(const h of C.hints){const k=h.p+h.x;if(!shownHint[k]&&S.plat===h.p&&Math.abs(x-h.x)<22){shownHint[k]=1;toast(h.t,3.4)}}}
+function hintTick(){const x=CH.base.position.x;for(const h of C.hints){if(h.k==='rope'&&alpNoRope())continue;const k=h.p+h.x;if(!shownHint[k]&&S.plat===h.p&&Math.abs(x-h.x)<22){shownHint[k]=1;toast(h.t,3.4)}}}
 // カメラの近さ（1＝世界の1が画面の1）。大きいほど登山者が大きく見え、見える先が短くなる
 const ZOOM={walk:1.75,climb:2.3,ask:2.15},TZ=()=>ZOOM.walk;
 function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;

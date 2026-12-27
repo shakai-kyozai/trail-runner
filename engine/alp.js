@@ -20,6 +20,8 @@ const ALP={
  bolt:{min:.22,every:[17,8],warn:2.6},
  // 寒さ　numb＝体のあたたかさがこれより下で、手がかじかむ　zero＝0のまま何秒で動けなくなるか　again＝次に起きるまでの秒数　eat＝食べるともどるあたたかさ
  cold:{numb:38,zero:6,again:22,eat:14},
+ // 残置ロープ（前の登山者が残した古いロープ。ロープを持ってこなかったときに使う）　wait＝ためしに引く秒数　st＝自分のロープの何倍のスタミナがいるか　cut＝切れはじめる高さ（一枚岩の高さの何割から何割の間か）
+ old:{wait:1.2,st:1.6,cut:[.35,.8]},
  still:5,                 // 道で立ち止まっている間、1秒にもどるスタミナ
  sit:{t:8,st:40},         // 食料がないときに、座って休む秒数と、もどるスタミナ
  snow:{sp:.74,slip:.09}}; // アイゼンなしで雪の急な斜面を歩くとき：速さと、1秒に足をすべらせる割合
@@ -87,6 +89,12 @@ function alpHang(dt){const cl=S.cl,w=cl.w,A=ALP.hold,mv=cl.mv,H=cl.H,N=1+.35*(S.
   if(can&&KEY.D){const o=S.pitT;S.pitT+=dt;if(Math.floor(o*5.6)!==Math.floor(S.pitT*5.6))sndSyn('hammer',.5);if(S.pitT>=ALP.pit.t){S.pitT=0;S.pit--;w.pits.push({x:(H.LH.x+H.RH.x)/2,y:y+5,t:T});useSt(ALP.pit.st);sndSyn('hammer',.9);toast(`支点を打って、ロープをかけました（のこり${S.pit}つ）。`,1.8)}}else S.pitT=0;
   if(can&&S.pit===ALP.pit.n&&w.by-y>80)alpTell('pit',alKey('↓ を押しつづけると、岩に支点を打てます。','「支点」を押しつづけると、岩に支点を打てます。')+'まちがえて落ちても、支点の所で止まります。',4.5);
   return false}
+/* ---- 残置ロープ：自分のロープがないとき、前の登山者が残した古いロープで一枚岩を登る。とちゅうで、1回だけ切れはじめる ---- */
+const alpNoRope=()=>!!(NV&&S&&S.carry&&!S.carry.rope);
+function alpOld(w){if(!alpNoRope())return false;if(S.oldW!==w.id){S.oldW=w.id;S.oldT=T;S.oldC=T}if(T-S.oldC>.4)S.oldT=T;S.oldC=T;alpTell('old','ロープを持っていません。前の登山者が残した古いロープ（残置ロープ）を使います。傷んでいて、切れるおそれがあります。',5);return T-S.oldT>ALP.old.wait}
+const alpOldCut=w=>ALP.old.cut[0]+(ALP.old.cut[1]-ALP.old.cut[0])*hh(w.seed%911);
+// たぐって上がるたびに見る。切れはじめる高さに来たら true
+function alpOldGo(r){if(!r.old||r.cut)return false;const f=1-Math.min(r.on.LH,r.on.RH)/r.segs.length;if(f<r.old)return false;r.cut=1;S.shake=.3;sndPlay('rope',1);miss('oldrope','古いロープが切れはじめました。残置ロープは傷んでいるので、自分のロープを持っていくと安全です。');return true}
 /* ---- 支点で止まる ---- */
 const alpPitOn=()=>NV&&S&&S.mode==='climb'&&S.cl&&S.cl.w.pits&&S.cl.w.pits.length>0;
 function alpCatch(){const w=S.cl.w,p=w.pits.pop();releaseAll();S.cl=null;S.mode='drop';S.drop={t:0,w,p,x0:CH.base.position.x,y0:feetY(),y1:Math.min(w.by-4,p.y+70),sd:Math.random()<.5?-1:1};sndPlay('scream',.5)}

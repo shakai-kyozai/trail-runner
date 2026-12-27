@@ -68,7 +68,7 @@ function quizTime(bid,tid,left,max){const f=Math.max(0,left/max),b=$('#'+bid),t=
 function quizMark(at,q,c){ui.querySelectorAll(`[${at}]`).forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.classList.add('ok');else if(i===c)b.classList.add('ng')});const k=ui.querySelector('.qcard');if(k)k.insertAdjacentHTML('beforeend',c===q.answer?'<div class="stamp ok">正解</div>':`<div class="stamp ng">${c<0?'時間切れ':'まちがい'}</div>`)}
 let Q=null;
 function askQuiz(){const s=S,e=s.ev,E=TUNE.ev[e.type];s.state='quiz';const q=e.q;Q={q,left:R.timeLimit,done:false};
-  quizCard({q,tag:esc(E.name),head:esc(E.head),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':'')+(alpPitOn()?'<span class="tag g rope">支点あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
+  quizCard({q,tag:esc(E.name),head:esc(E.head.split('。')[0]+'。'),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':'')+(alpPitOn()?'<span class="tag g rope">支点あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
 function quizTick(dt){if(!Q||Q.done)return;Q.left-=dt;quizTime('qb','ql',Q.left,Q.max||R.timeLimit);if(Q.left<=0)pick(-1)}
 function pick(c){if(!Q||Q.done||S.state!=='quiz')return;if(Q.cut&&Q.cut.includes(c))return;Q.done=true;const s=S,q=Q.q,ok=c===q.answer;
   s.answered++;if(ok)s.correct++;else s.wrong.push(q.id);s.log.push({q,c,ok});if(VS)vsSend('a',s.qi-1,{ok});quizMark('data-c',q,c);

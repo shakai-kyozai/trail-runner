@@ -25,8 +25,9 @@ function packExtra(p,lv){p=packFit(p);if(lv&&!LEVELS[lv-1].huts){for(const it of
   const w=allIt().reduce((a,it)=>a+itKg(it),0),c=packCarry(),food=allIt().filter(it=>it.k==='food').length,cg=cargoCount();
   return{inv:p.spec,carry:c,food,oxy:c.oxy?100:0,packK:1+PACK.k*(w-contKg())/PACK.cap,packW:Math.round(w*10)/10,cargo:cg,cargoN:cg,delivered:0}}
 /* ---- その山の天気と道のようす ---- */
+const DAYIC={sun:'sun',thun:'bolt',come:'rain',pass:'wind',rain:'rain',side:'cloud',wind:'wind'};
 // 道のようす：{i 絵記号, n 数, t 短い名前, d くわしい文}。道具がいる所：{need 道具, w 短いわけ, d くわしい文, must ないと登れない}
-function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),R2=[],N=[];
+function prepInfo(lv,seed){const plan=wParse(seed);if(plan)return prepNv(genCourse(lv,seed,{plan}));const L=LEVELS[lv-1],c=genCourse(lv,seed);const R2=[],N=[];
   const slab=c.walls.filter(w=>w.rope).length,wall=c.walls.filter(w=>!w.rope).length,ice=c.plats.filter(p=>p.ice).length,crev=c.gaps.filter(g=>g.kind==='crev').length,gap=c.gaps.length-crev,rv=c.rivers||[],fo=rv.filter(r=>r.kind==='ford').length,dp=rv.filter(r=>r.kind==='deep').length,ri=L.rain>=1?rv.length:rv.filter(r=>r.rise).length;
   const wx=`${L.blizzard?'雪と強い風で、前が見えにくくなります。':L.rain>=1?'雨で道がぬれて、すべりやすくなります。':L.wind>=.9?'ときどき、体が流されるほどの突風が吹きます。':L.wind>=.45?'風があります。':'おだやかな天気です。'}`;
   const r=(i,n,t,d)=>{if(n)R2.push({i,n,t,d})},q=(need,w,d,must)=>N.push({need,w,d,must});
@@ -37,9 +38,26 @@ function prepInfo(lv,seed){const L=LEVELS[lv-1],c=genCourse(lv,seed),R2=[],N=[];
   if(c.snow||crev)q('axe',crev?'雪の割れ目で止まる':'雪ですべっても止まる','ピッケルがあると、雪ですべったり、割れ目に落ちかけたりしても止まれます。');if(c.thinY>-1e9)q('oxy','空気がうすい山頂へ','酸素ボンベがないと息が苦しくなり、めまいが起きます。');
   q('pole','急な坂でつかれにくい','急な坂が続くと、つかれます。ストックがあると、つかれにくくなります。');q('lamp','日ぐれの足もとを照らす','時間がかかると、日がくれます。ヘッドランプがあると、足もとが見えます。');q('food',`スタミナが ${TT.st.food} もどる`,`スタミナの減りやすさは「${(L.stamK||1)>=1.8?'とても大きい':(L.stamK||1)>=1.4?'大きい':'ふつう'}」です。食料1つで、スタミナが${TT.st.food}もどります。`);
   return{wx,road:R2,need:N}}
+/* 世界の山：えらんだ日・時刻・道（作戦）から、道のようすと、役に立つ道具を出す
+   need の lv＝2 ないと危ない・1 あると楽。w＝短いわけ、d＝くわしい文、no＝持っていかないと、どうなるか */
+function prepNv(c){const E=c.nv,Q=E.Q,H={},R2=[],N=[],r=(i,n,t,d)=>{if(n)R2.push({i,n,t,d})},q=(need,lv,w,d,no)=>{if(lv>0)N.push({need,lv,must:lv>1?1:0,w,d,no:no||''})};for(const h of wHaz(Q))H[h.k]=h.v;
+  const main=c.plats.filter(p=>!p.br&&!p.det),W=c.walls.filter(w=>!w.br),n=f=>W.filter(f).length,ice=n(w=>w.ice),fix=n(w=>w.fixed),slab=n(w=>w.rope&&!w.fixed),wall=n(w=>!w.rope&&!w.ice),gs=c.gaps.filter(g=>!g.br).sort((a,b)=>a.a-b.a),gn=f=>gs.filter(f).length,crev=gn(g=>g.kind==='crev'),brg=gn(g=>g.kind==='crumble'&&g.snow),crum=gn(g=>g.kind==='crumble'&&!g.snow),gap=gs.filter((g,i)=>g.kind==='rock'&&!(g.rhy&&i&&gs[i-1].rhy&&g.a-gs[i-1].b<120)).length,rv=c.rivers||[],ford=rv.filter(v=>v.kind==='ford').length,deep=rv.length-ford,rise=rv.filter(v=>v.rise).length,icy=main.filter(p=>p.ice).length,steep=main.filter(p=>p.steepsn).length,hut=c.huts.filter(h=>h.kind==='hut').length,camp=c.huts.length-hut,snow=Q.A.some(a=>a.w.snow),wet=Q.A.some(a=>a.w.rain>.12&&!a.w.snow);
+  r('wall',wall,'岩壁',`手と足で登る岩壁が${wall}か所あります。ロープを持っていくと、支点を打てます。`);r('slab',slab,'一枚岩',`手がかりのない一枚岩が${slab}か所あります。ロープをたぐって登ります。`);r('slab',fix,'くさり・はしご',`くさりやはしごのある所が${fix}か所あります。ロープはいりません。`);r('wall',ice,'氷の壁',`氷の壁が${ice}か所あります。ピッケルとアイゼンがないと、手がすぐにすべります。`);
+  r('gap',gap,'岩のすき間',`岩のすき間が${gap}か所あります。手前でジャンプします。`);r('gap',crum,'くずれる足場',`乗るとくずれる足場が${crum}か所あります。止まらずにわたります。`);r('crev',brg,'雪の橋',`割れ目の上に雪がのった「雪の橋」が${brg}か所あります。止まらずにわたります。`);r('crev',crev,'雪の割れ目',`雪の割れ目（クレバス）が${crev}か所あります。ピッケルがあると、落ちかけても止まれます。`);r('ice',icy,'凍った斜面',`凍った斜面が${icy}か所あります。アイゼンがないと、すべります。`);r('ice',steep,'雪の急な斜面',`雪の急な斜面が${steep}か所あります。アイゼンがないと、歩くのがおそくなり、ときどきすべります。`);
+  r('river',ford,'浅い川',`浅い川が${ford}か所あります。歩いてわたります。水の中では、スタミナが急にへります。`);r('river',deep,'深い川',`深い川が${deep}か所あります。岸のロープにつかまり、F・J を交互に押してわたります。`);if(rise)r('warn',rise,'水がふえる川',`雨や雪どけで、時間がたつほど水がふえる川が${rise}か所あります。早いうちにわたります。`);
+  r('house',hut,'山小屋',`山小屋が${hut}軒あります。問題に正しく答えると、食料などを1つもらえます。休むこともできます。`);r('tent',camp,'キャンプ',`キャンプが${camp}か所あります。問題に正しく答えると、食料などを1つもらえます。休むこともできます。`);
+  if(slab)q('rope',2,wall?'一枚岩を登る・支点を打つ':'一枚岩を登る',`一枚岩が${slab}か所あります。${wall?'岩壁では、支点を3つ打てます。まちがえて落ちても、支点の所で止まります。':''}`,'一枚岩では、前の登山者が残した古いロープを使うことになります。とちゅうで切れるおそれがあります。');else if(wall)q('rope',1,'岩壁に支点を打つ','岩壁に、支点を3つ打てます。まちがえて落ちても、支点の所で止まります。');
+  if(ice||crev||steep||icy)q('axe',ice||crev?2:1,ice?'氷の壁を登る・雪の上で止まる':crev?'雪の割れ目で止まる':'雪ですべっても止まる',`${ice?'氷の壁では、アイゼンといっしょに使います。':''}雪の上ですべったり、割れ目に落ちかけたりしても、止まれます。`,ice?'氷の壁で、手がすぐにすべります。':'雪の割れ目に落ちかけたとき、止まれません。');
+  if(ice||icy||steep)q('cramp',ice||icy||steep>2?2:1,ice?'氷の壁・凍った斜面を登る':icy?'凍った斜面を歩く':'雪の急な斜面を歩く','くつにつけるつめです。氷や雪の上で、すべりにくくなります。土や岩の道では、歩きにくくなります。',ice||icy?'氷の上で、すべります。':'雪の急な斜面で、おそくなり、ときどきすべります。');
+  if(H.thin>1)q('oxy',H.thin>2?2:1,`空気がうすい ${pnN(Math.round((2800+5200*(H.thin>2?.62:.35))/100)*100)}m から上で使う`,'使うと、息が楽になります。使っている間だけ、中身がへります。','空気がうすい所で、スタミナがはやくへり、めまいがします。');
+  if(H.rain||H.cold||H.wind>1)q('rain',Math.max(H.rain||0,H.cold||0)>1?2:1,wet?'雨のぬれをふせぐ':snow?'雪と風をふせぐ':'冷たい風をふせぐ','ぬれたり、風に当たったりすると、体が冷えます。体が冷えると、手がかじかんで動けなくなります。','体が冷えて、手がかじかみます。');
+  if(H.dark)q('lamp',2,'暗い間の足もとを照らす','日の出の前や、日の入りのあとに歩く時間があります。','暗い所で、足もとが見えません。');else if(Q.rest<wDown(Q)+1)q('lamp',1,'日がくれても足もとが見える','山頂に着くころには、日の入りが近くなります。おくれると、暗い中を歩きます。');
+  q('pole',1,H.wind>1?'坂でつかれにくい・風にたえる':'急な坂でつかれにくい','坂道でつかれにくくなり、体もふらつきにくくなります。');q('food',1,`スタミナが ${TT.st.food} もどる`,`食料1つで、スタミナが${TT.st.food}もどり、体もあたたまります。山小屋やキャンプでも、もらえることがあります。`,'つかれたとき、スタミナをもどせません。');
+  const T1=Q.A.map(a=>a.w.T);N.sort((a,b)=>b.lv-a.lv);
+  return{nv:1,E,Q,P:E.P,road:R2,need:N,huts:c.huts.length,d:Q.d,T:[Math.round(Math.max(...T1)),Math.round(Math.min(...T1))],feel:Math.round(Q.mF),wind:Math.round(Q.mW),hr:Q.eta-E.P.st}}
 const iconSrc=k=>{const n=aname('icon_'+k,0);if(!n)return'';const im=IMG[n];if(im)return im.src;const emb=window.__yamaAssets||{},base=window.__yamaBase;return emb[n]||(base?base+'assets/'+n+'.webp':'')};
 // 準備の画面（el の中に作る）。左：その山の天気・道のようす・役に立つ道具。右：持ち物（体の装備・リュック・チョッキ）と置き場。onChange(p) で、選んだ物を返す
-function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p=packFit(p);
+function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed),hutN=F.nv?F.huts:LEVELS[lv-1].huts;let msg='';p=packFit(p);if(!hutN)for(const it of allIt().filter(o=>o.k==='cargo'))takeOut(it);
   const save=()=>{p={v:2,spec:invSpec(),cargo:cargoCount()};lsSet(PACKKEY,JSON.stringify(p));onChange&&onChange(p)};
   const canAdd=k=>{const it=mkIt(k);if(autoPut(it)){takeOut(it);INV.ver++;return true}return false};
   const stash=()=>{const has=packCarry(),fc=allIt().filter(it=>it.k==='food').length,cc=cargoCount(),ic=k=>iconSrc(k)?`<img src="${iconSrc(k)}" alt="">`:'';
@@ -49,7 +67,7 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
     return [...['pack_s','pack_l','vest'].map(k=>{const on=allIt().some(it=>it.k===k);return{html:`<button data-sk="${k}" class="tile${on?' on':''}" data-tip="${esc(CONT[k].sub)}">${on?'<i>✓</i>':''}<span class="pic">${cpic(k)}</span><b>${esc(CONT[k].name)}</b><small>${CONT[k].kg}kg<br>${CONT[k].w}×${CONT[k].h}ます</small></button>`}}),
       ...ITEMS.filter(i=>i.k!=='food').map(it=>{const on=!!has[it.k],dis=!on&&!canAdd(it.k);return{html:`<button data-sk="${it.k}" data-gear="${it.k}" class="tile${on?' on':''}" ${dis?'disabled':''} data-tip="${esc(it.desc)}">${on?'<i>✓</i>':''}<span class="pic">${ic(it.k)}</span><b>${it.name}</b><small>${it.kg}kg<br>${ISZ[it.k][0]}×${ISZ[it.k][1]}ます</small></button>`}}),
       {html:`<div class="tile food${fc>0?' on':''}"><span class="pic">${ic('food')}</span><b>食料</b><small>1つ ${ITEMS.find(i=>i.k==='food').kg}kg</small><span class="pm"><button data-sk="food" data-sd="-1" data-food="-1" ${fc<=0?'disabled':''}>－</button><b class="fn">${fc}</b><button data-sk="food" data-sd="1" data-food="1" ${canAdd('food')?'':'disabled'}>＋</button></span></div>`},
-      ...(LEVELS[lv-1].huts?[{html:`<div class="tile food cargo${cc>0?' on':''}" data-tip="山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。"><span class="pic">${CARGOPIC}</span><b>届ける物資</b><small>1つ ${RIV.cargo.kg}kg</small><span class="pm"><button data-sk="cargo" data-sd="-1" data-cargo="-1" ${cc<=0?'disabled':''}>－</button><b class="fn">${cc}</b><button data-sk="cargo" data-sd="1" data-cargo="1" ${cc<RIV.cargo.max&&canAdd('cargo')?'':'disabled'}>＋</button></span></div>`}]:[])]};
+      ...(hutN?[{html:`<div class="tile food cargo${cc>0?' on':''}" data-tip="山小屋に届けると、1つにつき食料が${RIV.cargo.food}つもらえ、届けた数が記録に残ります。転んだり落ちかけたりすると、1つ落とします。"><span class="pic">${CARGOPIC}</span><b>届ける物資</b><small>1つ ${RIV.cargo.kg}kg</small><span class="pm"><button data-sk="cargo" data-sd="-1" data-cargo="-1" ${cc<=0?'disabled':''}>－</button><b class="fn">${cc}</b><button data-sk="cargo" data-sd="1" data-cargo="1" ${cc<RIV.cargo.max&&canAdd('cargo')?'':'disabled'}>＋</button></span></div>`}]:[])]};
   const onStash=(k,d)=>{msg='';
     if(k==='cargo'){if(d>0){if(cargoCount()>=RIV.cargo.max)msg=`物資は${RIV.cargo.max}つまでです。`;else if(!autoPut(mkIt('cargo')))msg='物資を入れる場所が空いていません。'}else{const f=allIt().filter(it=>it.k==='cargo').pop();if(f){takeOut(f);INV.ver++}}}
     else if(k==='food'){if(d>0){if(!autoPut(mkIt('food'),['chest','back']))msg='食料を入れる場所が空いていません。'}else{const f=allIt().filter(it=>it.k==='food').pop();if(f){takeOut(f);INV.ver++}}}
@@ -60,10 +78,17 @@ function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed);let msg='';p
   let pn=null;
   const paint=()=>{const c=packCarry();
     const has=k=>k==='food'?allIt().some(it=>it.k==='food'):!!c[k],lack=F.need.filter(f=>f.must&&!has(f.need));
-    el.innerHTML=`<div class="prep"><aside class="cond"><p class="wx">${uic(wxIc(lv),34)}<span><b>${esc(LEVELS[lv-1].name)}</b>${esc(F.wx)}</span></p>
-      <h3>道のようす</h3><div class="road">${F.road.map(f=>`<span data-tip="${esc(f.d)}" tabindex="-1">${uic(f.i,20)}${f.t}<b>${f.n}</b></span>`).join('')}</div>
-      <h3>役に立つ道具</h3><ul class="need">${F.need.map(f=>`<li data-need="${f.need}" data-tip="${esc(f.d)}" class="${has(f.need)?'has':f.must?'warn':''}">${iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:''}<span><b>${f.need==='food'?'食料':ITEMS.find(i=>i.k===f.need).name}</b><small>${esc(f.w)}</small></span>${uic(has(f.need)?'check':'x',20)}</li>`).join('')}</ul></aside>
-      <div class="invw"><div id="invp"></div><p class="pmsg ${msg||lack.length?'warnp':''}">${msg?esc(msg):lack.length?`${uic('warn',20)}この山には、ロープがないと登れない所があります。`:'道具は、山の上で数字キー 1〜8 を押して使います。チョッキの物はすぐ、リュックの物は少し時間がかかります。'}</p></div></div>`;
+    const nm=k=>k==='food'?'食料':ITEMS.find(i=>i.k===k).name,li=f=>`<li data-need="${f.need}" data-tip="${esc(f.d+(f.no?'　持っていかないと：'+f.no:''))}" class="${has(f.need)?'has':f.must?'warn':''}">${iconSrc(f.need)?`<img src="${iconSrc(f.need)}" alt="">`:''}<span><b>${nm(f.need)}</b><small>${esc(f.w)}</small></span>${uic(has(f.need)?'check':'x',20)}</li>`,
+      road=F.road.map(f=>`<span data-tip="${esc(f.d)}" tabindex="-1">${uic(f.i,20)}${f.t}<b>${f.n}</b></span>`).join('');
+    // 世界の山：作戦の手帳のつづき（天気・道のようす・役に立つ道具）
+    const ask=F.nv?`<aside class="cond nbk pkn"><div class="pkh"><span class="dic ${F.d.ic}">${uic(DAYIC[F.d.ic],28)}</span><span><small>${F.P.mon+1}月・${F.P.day+1}日目　<b>${pnH(F.P.st)}</b> 出発</small><b>${F.d.n}</b></span></div>
+      <dl class="pks"><div data-tip="${esc(`道のとちゅうで、いちばん高い気温と低い気温です。風がふくと、もっと寒く感じます（いちばん寒い所で ${F.feel}℃）。`)}"><dt>${uic('temp',15)}気温</dt><dd>${F.T[0]}<i>〜</i>${F.T[1]}<small>℃</small></dd></div><div data-tip="道の上で、いちばん強くふく所の風です。"><dt>${uic('wind',15)}最大の風</dt><dd>${F.wind}<small>m/s</small></dd></div><div><dt>${uic('clock',15)}歩く時間</dt><dd>${pnHr(F.hr).replace('時間','<small>時間</small>').replace('分','<small>分</small>')}</dd></div></dl>
+      <h3>道のようす</h3><div class="road">${road}</div><h3>役に立つ道具</h3><ul class="need">${F.need.map(li).join('')}</ul>${F.need.length+Math.ceil(F.road.length/2.4)<8?`<div class="tip3">${uic('book',20)}<span><b>先輩の登山者のことば</b>荷物が重いほど、スタミナが早くへります。使わない道具は、置いていきます。</span></div>`:''}</aside>`
+     :`<aside class="cond"><p class="wx">${uic(wxIc(lv),34)}<span><b>${esc(LEVELS[lv-1].name)}</b>${esc(F.wx)}</span></p><h3>道のようす</h3><div class="road">${road}</div><h3>役に立つ道具</h3><ul class="need">${F.need.map(li).join('')}</ul></aside>`;
+    el.innerHTML=`<div class="prep">${ask}
+      <div class="invw"><div id="invp"></div><p class="pmsg ${msg||lack.length?'warnp':''}">${msg?esc(msg):lack.length?`${uic('warn',20)}${F.nv?`${lack.map(f=>nm(f.need)).join('・')}がありません。${esc(lack[0].no)}`:'この山には、ロープがないと登れない所があります。'}`:'道具は、山の上で数字キー 1〜8 を押して使います。チョッキの物はすぐ、リュックの物は少し時間がかかります。'}</p></div></div>`;
+    // 手帳の「役に立つ道具」を押しても、入れる・出す
+    if(F.nv)el.querySelectorAll('[data-need]').forEach(e=>e.onclick=()=>{const k=e.dataset.need;onStash(k,k==='food'?1:0)});
     pn=invPanel(el.querySelector('#invp'),{mode:'prep',get stash(){return stash()},onStash,onChange:()=>{save();paint()},
       onMsg:m=>{msg=m},
       onClickIt:it=>{if(isCont(it.k))return;const w=whereIt(it);if(w.slot){takeOut(it);if(!autoPut(it))msg='しまう場所が空いていないので、置き場にもどしました。'}else{const s=slotFor(it.k);if(s){const r=equipTo(s,it);if(typeof r==='string'&&r)msg=r}}},
@@ -78,7 +103,7 @@ function levelRow(cur,rec,can){return `<div class="lvrow">${lvNames().map(l=>`<b
 /* ---- 一人で登る：準備 ---- */
 // plan＝作戦（世界の山。src/t5_plan.js）。作戦があるときは、レベルは道と月で決まる
 function prepSolo(mtn,lv0,plan){vsQuit();const rec=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));if(plan&&!plan.rn)plan.rn=Math.random().toString(36).slice(2,7);const M=plan&&wM(plan.k),seed=plan?wSeed(plan):'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let lv=plan?(R.chooseLevel?wLevel(M,plan.rt,plan.mon):rec):R.chooseLevel&&lv0||rec,pk=packLoad(lv);
-  ui.innerHTML=`<div class="scr pr">${topBar('出発の準備',{back:'bk',backT:plan?'作戦にもどる':'山を選ぶ',sub:plan?`<b>${esc(M.name)}</b>　${esc((wRoute(M,plan.rt)||{}).name||'')}　<span id="lvt"></span>`:`<b>${esc(mtn.name)}</b>　<span id="lvt"></span>`})}<div class="bdy">${R.chooseLevel&&!plan?'<div id="lvs"></div>':''}<div id="prep"></div></div>
+  if(plan)pnStart('prep');ui.innerHTML=`<div class="scr pr${plan?' plan pack':''}">${topBar('出発の準備',{back:'bk',backT:plan?'作戦にもどる':'山を選ぶ',sub:plan?`<b>${esc(M.name)}</b>　${esc((wRoute(M,plan.rt)||{}).name||'')}　<span id="lvt"></span>`:`<b>${esc(mtn.name)}</b>　<span id="lvt"></span>`})}<div class="bdy">${R.chooseLevel&&!plan?'<div id="lvs"></div>':''}<div id="prep"></div></div>
     <footer class="bar2">${keyHint(['← ↑ ↓ →','えらぶ'],['Enter','入れる・出す'])}<span class="sp"></span><button class="b main go" id="pgo" data-af>${uic('mt')}この持ち物で出発する</button></footer></div>`;wireTop();
   const draw=()=>{$('#lvt').textContent=plan?`レベル${lv}　${lvName(lv)}`:`レベル${lv}　${lvName(lv)}（${LEVELS[lv-1].name}）`;const s=$('#lvs');if(s){s.innerHTML=levelRow(lv,rec,true);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;draw();const n=s.querySelector(`[data-lv="${lv}"]`);if(n)n.focus({preventScroll:true})})}
     prepPanel($('#prep'),lv,seed,pk,p=>{pk=p})};
