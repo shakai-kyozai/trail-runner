@@ -95,8 +95,9 @@ function travPress(l){const v=S&&S.tv;if(!v||S.mode!=='trav')return;usedKeys=1;i
 function travGo(l){const v=S.tv,r=v.r,o=l==='LH'?'RH':'LH';tempo(v,l);
   // 同じ手を続けて押しても進まない（もどりもしない）。風で体がゆれていても、F・J を交互に押せば、かならず前へ進む
   if(l===v.last){if(S.t>(v.toldSame||0)){v.toldSame=S.t+3;toast('左手（F）と右手（J）を、交互に押して進みます。',1.6)}return}
-  if(S.stam<=0){toast('力が残っていません。ゆれがおさまるのを待つと、少し力がもどります。',1.6);return}
-  v.last=l;v.on[l]=Math.min(r.b+6,v.on[o]+RIV.trav.step+((v.combo||0)>=3?3:0));v.mv={l,t:0};travGrab(l,12);
+  // 力が残っていなくても、交互に押せば、ゆっくり前へ進む（立ち往生させない）
+  const slow=S.stam<=0;if(slow&&S.t>(v.toldLow||0)){v.toldLow=S.t+6;toast('力が残っていないので、ゆっくりしか進めません。手を止めて待つと、少し力がもどります。',2)}
+  v.last=l;v.on[l]=Math.min(r.b+6,v.on[o]+RIV.trav.step+((v.combo||0)>=3?3:0));v.mv={l,t:0,k:slow?.3:1};travGrab(l,12);
   const up=ropeY(r,v.on[l])<ropeY(r,v.on[o]);useSt(RIV.trav.st*(up?1.6:1));if(typeof sndPlay==='function')sndPlay('rope')}
 function travGrab(l,len){const v=S.tv;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=grabC(l,{x:v.on[l],y:ropeY(v.r,v.on[l])},len)}
 function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
@@ -104,7 +105,7 @@ function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
   for(const o of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(o,{x:o.velocity.x*.9,y:o.velocity.y});
   // ぶら下がったまま、ゆれが小さいときは、少しずつ力がもどる
   if(!v.mv&&S.t-v.endT>1.2&&Math.abs(CH.torso.velocity.x)<.3&&S.stam<15)S.stam=Math.min(15,S.stam+dt*3);
-  if(v.mv){v.mv.t+=dt/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;travGo(n)}}}
+  if(v.mv){v.mv.t+=dt*(v.mv.k||1)/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;travGo(n)}}}
   for(const k of LIMBS)if(CH.grab[k]&&!(v.mv&&v.mv.l===k))CH.grab[k].length=Math.max(0,CH.grab[k].length-dt*20);
   if(S.stam<=0&&Math.random()<.22*dt){miss('trav','力がつきて、ロープから手がすべりそうになりました。');return}
   if(Math.min(v.on.LH,v.on.RH)>=r.b-2&&!v.mv){releaseAll();const p=C.plats.find(q=>Math.abs(X0(q)-r.b)<3&&q.id!==r.p);S.mode='walk';S.tv=null;

@@ -53,7 +53,10 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     pts.sort((a,b)=>a[0]-b[0]);
     const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir,exposed:['scree','snow','ridge','glac','sand'].includes(z)};
     const lo=Math.min(x0,cx),hi=Math.max(x0,cx);
-    if((o.logs==null?z==='forest':o.logs)&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08))}
+    if((o.logs==null?z==='forest':o.logs)&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08));
+      // 急な段の上や、すぐ手前には、倒れた木を置かない（とびこえられない）
+      const st=v=>{for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i];if(B[0]>v-38&&A[0]<v+38&&Math.abs(B[1]-A[1])>.84*(B[0]-A[0]))return true}return false};
+      p.logs=p.logs.map(v=>{for(let d=0;d<=130;d+=6)for(const s of [1,-1]){const q=v+s*d;if(q>lo+50&&q<hi-50&&!st(q))return q}return null}).filter((v,i,a)=>v!=null&&(!i||a[i-1]==null||Math.abs(v-a[i-1])>60));if(!p.logs.length)delete p.logs}
     if(z==='scree'&&len>220&&r()<.7)p.scree=[[lo+(hi-lo)*.3,lo+(hi-lo)*.7]];
     if(o.ice){p.ice=[[lo+(hi-lo)*.3,lo+(hi-lo)*.75]];const sx=dir>0?p.ice[0][0]-60:p.ice[0][1]+60;C.signs.push({p:p.id,x:sx,icon:'cramp',t:['この先 凍った斜面','4 キーでアイゼン']});
       if(!once.ice){once.ice=1;hint(p,sx,'凍った斜面です。アイゼンをつけないとすべります。4 キーでアイゼンをつけます。')}}

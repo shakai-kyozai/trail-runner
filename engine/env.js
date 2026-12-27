@@ -8,7 +8,8 @@
 const NVT={
  par:[0,115,135,150,170,190],   // 標準の道を、ふつうに登ったときにかかる秒（道のむずかしさ 1〜5）
  min:85,max:290,                // 1つの道にかかる秒の、下限と上限（とても短い道・長い道は、この中におさめる）
- day:[190,470],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
+ day:[190,500],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
+ slack:1.2,                     // 時計のゆとり：大きいほど、時計がゆっくり進む（人は、道の見こみより2割くらい時間がかかる）
  after:1.5,                     // 日の入りのあと、何時間まで行動できるか
  slip:1.5,                      // 天気の変わる時刻が、予報からずれる時間（最大。時間）
  quiz:.35,                      // 問題に答えている間の、時計の進み方（1＝ふつう）
@@ -30,13 +31,14 @@ let NV=null;
 function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*cp);const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
   // 天気の変わる時刻のずれ（空の雲・風・気圧の前ぶれを見て、読みなおす楽しみのため。よく晴れる日は、ずれない）
   const r=rng(hashStr(P.k+P.mon+P.day+P.sd+'slip')),off=Q.d.k==='high'||Q.d.k==='jet'?0:Math.round((r()*2-1)*NVT.slip*4)/4;
-  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
+  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph:sph*NVT.slack,sp0:sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
   // なれている高さ：登山口の高さから 600m 上まで（何日もかける山では、少しずつ上がっていくので 1200m 上まで）
   E.acc=E.z+(cp<.75?1200:600);return E}
 // 引き返す時刻（行動できる終わりの時刻）と、行動できる秒
-function nvLimit(E,climb){const K=(climb||240)/240,st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0],NVT.day[1]);E.turn=st+s/E.sph;return Math.round(s*K)}
+// 先生の設定（climbLimit）を短くすると、時計が速く進む。道の長さは変わらない
+function nvLimit(E,climb){const K=(climb||240)/240;E.sph=E.sp0*NVT.slack*K;const st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0]*K,NVT.day[1]*K);E.turn=st+s/E.sph;return Math.round(s)}
 /* ---- 作戦の道を、山道にする ---- B＝gen.js の部品の入れ物 */
-function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sph}=E,R=Q.R,lv=C.lv,cl=wCl;
+function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R=Q.R,lv=C.lv,cl=wCl;
   C.segs=[];C.marks=[];C.huts=[];C.H=1;C.thinY=-1e9;let ch='f',last=null,llv=lv,snow=false,wood=true,zk='forest';
   const G0=Object.assign({},GEN[lv],{thin:0,snowFrom:2,crev:1,branch:GEN[lv].branch}),setG=o=>{B.G=Object.assign({},GEN[llv],G0,{wallH:GEN[llv].wallH,ropeH:GEN[llv].ropeH,trav:GEN[llv].trav,slope:GEN[lv].slope,steep:GEN[lv].steep,river:Object.assign({},GEN[lv].river),fork:.35},o||{})};setG();
   // 作った道の秒の見こみ（l0 番目の道から後ろ）

@@ -233,9 +233,9 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
     if(S.eq.hand==='axe'&&typeof sndPlay==='function')sndPlay('axe');if(S.eq.hand==='axe')toast('雪で足をすべらせましたが、ピッケルを突きさして止まりました。',2.4);else miss('snowslip','急な雪の斜面でダッシュして、足をすべらせました。ピッケルがあれば止まれます。')}}
   if(gnd&&dash&&LV.rain&&Math.acos(Math.min(1,S.gndN))>.4){S.wetT=(S.wetT||0)+dt;if(S.wetT>.7){S.wetT=0;Body.setVelocity(b,{x:-dir*3,y:0});miss('rainslip','ぬれた急な道でダッシュして、足をすべらせました。')}}
   if(onIce&&S.eq.feet!=='cramp'&&gnd&&Math.abs(b.velocity.x)>1.2&&b.velocity.x*p.dir<0&&!S.iceT){S.iceT=1;miss('iceslip','凍った斜面ですべりました。アイゼンをつけてから進みます。');setTimeout(()=>S&&(S.iceT=0),2500)}
-  // 穴（すき間・クレバス）に落ちかけたら、向こう側の地面の縁を手でつかむ
+  // 穴（すき間・クレバス）に落ちかけたら、向こう側の地面の縁を手でつかむ（向こうの縁にぶつかって、はね返ったときも、進む向きの縁をつかむ）
   if(b.velocity.y>0&&T-S.gnd>.06){const gp=C.gaps.find(q=>x>q.a+1&&x<q.b-1&&q.kind!=='crumble');
-    if(gp){const vx=b.velocity.x,dir=Math.abs(vx)>.3?Math.sign(vx):(S.face||1),rx=dir>0?gp.b:gp.a,fp=C.plats.find(q=>Math.abs((dir>0?X0(q):X1(q))-rx)<4);
+    if(gp){const dir=S.face||Math.sign(b.velocity.x)||1,rx=dir>0?gp.b:gp.a,fp=C.plats.find(q=>Math.abs((dir>0?X0(q):X1(q))-rx)<4);
       if(fp){const ry=surf(fp,rx);if(feetY()>ry+14){grabLedge(rx,ry,dir,fp,gp.kind==='crev'?'crevasse':'gap');return}}}}
   // 道のはし（つづら折りの曲がり角など）から足をふみはずしたら、その道の縁を手でつかむ
   if(T-S.gnd>.06&&b.velocity.y>0&&!C.gaps.some(q=>x>q.a-30&&x<q.b+30)){const ep=x>X1(p)?p.pts[p.pts.length-1]:x<X0(p)?p.pts[0]:null;

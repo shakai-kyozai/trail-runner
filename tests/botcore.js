@@ -3,6 +3,7 @@
 module.exports=function(){window.__speed=window.__speed||4;let nx=0,lastX=0,lastT=0,turn=null;window.__blog=[];window.__st={min:100,zero:0,thin:0,thinNo:0,last:0,food:0};
  const inS=(p,x)=>(p.scree||[]).some(s=>x>=s[0]&&x<=s[1])||(p.ice||[]).some(s=>x>=s[0]&&x<=s[1])||p.cr;
  window.__bot=()=>{const R=window.TR,S=R.S,O=window.__bopt||{};if(!S)return;const C=R.C,CH=R.CH,K=R.KEY,NV=R.NV,E=NV||{};K.L=K.R=K.S=K.D=K.U=0;if(S.dead||(S.state&&S.state!=='run'))return;const t=S.t,log=s=>window.__blog.push(s+'@'+Math.round(t));
+  if(window.__bs!==S){window.__bs=S;nx=lastX=lastT=0;turn=null;window.__tapT=0;window.__tr0=0}   // 新しい登山のはじめ
   const thinAt=y=>NV?NV.air>.29:y<C.thinY+60;
   {const st=window.__st,dt=t-st.last;st.last=t;if(dt>0&&dt<.5){st.min=Math.min(st.min,S.stam);if(S.stam<=0)st.zero+=dt;if(NV?NV.air>.3:CH.base.position.y<C.thinY){st.thin+=dt;if(!S.eq.oxy)st.thinNo+=dt}}}
   // F・J を一定のテンポで交互に押す
@@ -64,5 +65,5 @@ module.exports=function(){window.__speed=window.__speed||4;let nx=0,lastX=0,last
   for(let i=1;i<p.pts.length;i++){const A=p.pts[i-1],B=p.pts[i],an=Math.abs(Math.atan2(B[1]-A[1],B[0]-A[0]))*180/Math.PI;if(an>48&&an<132){const st=d>0?A[0]:B[0];if(ahead(st,2,16))R.jump()}}
   const gp=C.gaps.find(q=>d>0?q.a-x>-2&&q.a-x<120&&q.kind!=='crumble':false);if(gp){if(gp.kind==='crev'&&gp.a-x<90)K.S=1;if(gp.rhy&&gp.a-x<50)K.S=1;if(gp.a-x<(gp.rhy?20:10)&&gp.a-x>0)R.jump()}
   // 引っかかったら跳ぶ
-  if(Math.abs(x-lastX)<.5){if(t-lastT>.8){R.jump();lastT=t}}else{lastX=x;lastT=t}
+  if(Math.abs(x-lastX)<6){if(t-lastT>.9){R.jump();lastT=t}}else{lastX=x;lastT=t}
  }};

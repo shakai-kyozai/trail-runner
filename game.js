@@ -584,7 +584,10 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     pts.sort((a,b)=>a[0]-b[0]);
     const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir,exposed:['scree','snow','ridge','glac','sand'].includes(z)};
     const lo=Math.min(x0,cx),hi=Math.max(x0,cx);
-    if((o.logs==null?z==='forest':o.logs)&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08))}
+    if((o.logs==null?z==='forest':o.logs)&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08));
+      // 急な段の上や、すぐ手前には、倒れた木を置かない（とびこえられない）
+      const st=v=>{for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i];if(B[0]>v-38&&A[0]<v+38&&Math.abs(B[1]-A[1])>.84*(B[0]-A[0]))return true}return false};
+      p.logs=p.logs.map(v=>{for(let d=0;d<=130;d+=6)for(const s of [1,-1]){const q=v+s*d;if(q>lo+50&&q<hi-50&&!st(q))return q}return null}).filter((v,i,a)=>v!=null&&(!i||a[i-1]==null||Math.abs(v-a[i-1])>60));if(!p.logs.length)delete p.logs}
     if(z==='scree'&&len>220&&r()<.7)p.scree=[[lo+(hi-lo)*.3,lo+(hi-lo)*.7]];
     if(o.ice){p.ice=[[lo+(hi-lo)*.3,lo+(hi-lo)*.75]];const sx=dir>0?p.ice[0][0]-60:p.ice[0][1]+60;C.signs.push({p:p.id,x:sx,icon:'cramp',t:['この先 凍った斜面','4 キーでアイゼン']});
       if(!once.ice){once.ice=1;hint(p,sx,'凍った斜面です。アイゼンをつけないとすべります。4 キーでアイゼンをつけます。')}}
@@ -878,11 +881,13 @@ function wDays(m,mon,sd){const r=rng(hashStr(m.k+'|'+mon+'|'+sd)),P=wCl((m.clim.
 const dO=(d,h)=>h+(d.off||0),wWd=(d,h)=>(d.wd+(d.X.turn?d.X.turn*wCl((dO(d,h)-6)/12,0,1):0)+360)%360,wWs=(d,h)=>d.ws*w12(d.X.w,dO(d,h));
 // 作戦 P の日の天気（P.off があれば、くわしい天気を聞いたあと＝ずれを直した予報）
 const wDayOf=(m,P)=>{const d=wDays(m,P.mon,P.sd||'')[P.day||0];return P.off?Object.assign({},d,{off:P.off}):d};
-/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・soft 岩や雪のゆるみ方（日が当たってから、4時間ほどかけてゆるむ。日が当たったばかりの朝は、まだかたい）・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
-function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),soft=lit*.2+(wLit(G,x,y,wSun(m.lat,mon,h-2))+wLit(G,x,y,wSun(m.lat,mon,h-4)))*(1-c*.85)*.4,ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
+/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・soft 岩や雪のゆるみ方（日が当たってから、4時間ほどかけてゆるむ。午後は、日かげでも気温が高いとゆるむ）・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
+function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),sf0=lit*.1+(wLit(G,x,y,wSun(m.lat,mon,h-2))*.3+wLit(G,x,y,wSun(m.lat,mon,h-4))*.6)*(1-c*.85),ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
   const wind=wWs(d,h)*zf*ex;let rain=w12(d.X.r,ho)*(d.X.side?wCl((rf-.62)*1.5,0,1.25):wCl(.55+.5*rf,.3,1.2))*wCl(.5+m.clim.p[mon]*(m.wetK||1)/160,.45,1.15);if(rain<.06)rain=0;rain=wCl(rain,0,1);
   const T=wTemp(m,mon,z)+d.dT+wDay(m,z,h)+lit*4,thun=d.X.th&&ho>d.X.th[0]&&ho<d.X.th[1]&&z>m.h*.45?wCl((.35+.65*wCl(wSamp(G,G.tp,x,y)+.3,0,1)),0,1):0;
   const v=Math.max(1.3,wind),feel=13.12+.6215*T-11.37*Math.pow(v*3.6,.16)+.3965*T*Math.pow(v*3.6,.16);   // 風が強いほど寒く感じる温度（風冷え）
+  // 午後は、日かげの斜面でも、気温が 0℃ より高いと、こおっていた岩や雪がゆるむ
+  const dh=((h%24)+24)%24,soft=Math.max(sf0,wCl((T+2)/8,0,1)*wCl((dh-10)/3,0,1)*wCl((20-dh)/3,0,1)*.65);
   return{T,wind,wd,rain,snow:rain>0&&T<1.2,sun:lit,soft,cloud:c,fog:d.X.side&&rain>.25||rain>.75?wCl(rain,0,1):0,thun,feel:Math.min(T,feel)-(rain>0&&T>=1.2?5*rain:0),sx:s}}
 /* ---- 計画の見通し ----
    P＝{k 山, mon 月（0〜11）, day 天気の候補の番号, sd 種, st 出発の時刻, rt 道すじ（点の名前を「-」でつないだもの）}
@@ -925,7 +930,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports={wLoad,wRoutes,wPl
 const NVT={
  par:[0,115,135,150,170,190],   // 標準の道を、ふつうに登ったときにかかる秒（道のむずかしさ 1〜5）
  min:85,max:290,                // 1つの道にかかる秒の、下限と上限（とても短い道・長い道は、この中におさめる）
- day:[190,470],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
+ day:[190,500],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
+ slack:1.2,                     // 時計のゆとり：大きいほど、時計がゆっくり進む（人は、道の見こみより2割くらい時間がかかる）
  after:1.5,                     // 日の入りのあと、何時間まで行動できるか
  slip:1.5,                      // 天気の変わる時刻が、予報からずれる時間（最大。時間）
  quiz:.35,                      // 問題に答えている間の、時計の進み方（1＝ふつう）
@@ -947,13 +953,14 @@ let NV=null;
 function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*cp);const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
   // 天気の変わる時刻のずれ（空の雲・風・気圧の前ぶれを見て、読みなおす楽しみのため。よく晴れる日は、ずれない）
   const r=rng(hashStr(P.k+P.mon+P.day+P.sd+'slip')),off=Q.d.k==='high'||Q.d.k==='jet'?0:Math.round((r()*2-1)*NVT.slip*4)/4;
-  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
+  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph:sph*NVT.slack,sp0:sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
   // なれている高さ：登山口の高さから 600m 上まで（何日もかける山では、少しずつ上がっていくので 1200m 上まで）
   E.acc=E.z+(cp<.75?1200:600);return E}
 // 引き返す時刻（行動できる終わりの時刻）と、行動できる秒
-function nvLimit(E,climb){const K=(climb||240)/240,st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0],NVT.day[1]);E.turn=st+s/E.sph;return Math.round(s*K)}
+// 先生の設定（climbLimit）を短くすると、時計が速く進む。道の長さは変わらない
+function nvLimit(E,climb){const K=(climb||240)/240;E.sph=E.sp0*NVT.slack*K;const st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0]*K,NVT.day[1]*K);E.turn=st+s/E.sph;return Math.round(s)}
 /* ---- 作戦の道を、山道にする ---- B＝gen.js の部品の入れ物 */
-function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sph}=E,R=Q.R,lv=C.lv,cl=wCl;
+function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R=Q.R,lv=C.lv,cl=wCl;
   C.segs=[];C.marks=[];C.huts=[];C.H=1;C.thinY=-1e9;let ch='f',last=null,llv=lv,snow=false,wood=true,zk='forest';
   const G0=Object.assign({},GEN[lv],{thin:0,snowFrom:2,crev:1,branch:GEN[lv].branch}),setG=o=>{B.G=Object.assign({},GEN[llv],G0,{wallH:GEN[llv].wallH,ropeH:GEN[llv].ropeH,trav:GEN[llv].trav,slope:GEN[lv].slope,steep:GEN[lv].steep,river:Object.assign({},GEN[lv].river),fork:.35},o||{})};setG();
   // 作った道の秒の見こみ（l0 番目の道から後ろ）
@@ -1311,9 +1318,9 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
     if(S.eq.hand==='axe'&&typeof sndPlay==='function')sndPlay('axe');if(S.eq.hand==='axe')toast('雪で足をすべらせましたが、ピッケルを突きさして止まりました。',2.4);else miss('snowslip','急な雪の斜面でダッシュして、足をすべらせました。ピッケルがあれば止まれます。')}}
   if(gnd&&dash&&LV.rain&&Math.acos(Math.min(1,S.gndN))>.4){S.wetT=(S.wetT||0)+dt;if(S.wetT>.7){S.wetT=0;Body.setVelocity(b,{x:-dir*3,y:0});miss('rainslip','ぬれた急な道でダッシュして、足をすべらせました。')}}
   if(onIce&&S.eq.feet!=='cramp'&&gnd&&Math.abs(b.velocity.x)>1.2&&b.velocity.x*p.dir<0&&!S.iceT){S.iceT=1;miss('iceslip','凍った斜面ですべりました。アイゼンをつけてから進みます。');setTimeout(()=>S&&(S.iceT=0),2500)}
-  // 穴（すき間・クレバス）に落ちかけたら、向こう側の地面の縁を手でつかむ
+  // 穴（すき間・クレバス）に落ちかけたら、向こう側の地面の縁を手でつかむ（向こうの縁にぶつかって、はね返ったときも、進む向きの縁をつかむ）
   if(b.velocity.y>0&&T-S.gnd>.06){const gp=C.gaps.find(q=>x>q.a+1&&x<q.b-1&&q.kind!=='crumble');
-    if(gp){const vx=b.velocity.x,dir=Math.abs(vx)>.3?Math.sign(vx):(S.face||1),rx=dir>0?gp.b:gp.a,fp=C.plats.find(q=>Math.abs((dir>0?X0(q):X1(q))-rx)<4);
+    if(gp){const dir=S.face||Math.sign(b.velocity.x)||1,rx=dir>0?gp.b:gp.a,fp=C.plats.find(q=>Math.abs((dir>0?X0(q):X1(q))-rx)<4);
       if(fp){const ry=surf(fp,rx);if(feetY()>ry+14){grabLedge(rx,ry,dir,fp,gp.kind==='crev'?'crevasse':'gap');return}}}}
   // 道のはし（つづら折りの曲がり角など）から足をふみはずしたら、その道の縁を手でつかむ
   if(T-S.gnd>.06&&b.velocity.y>0&&!C.gaps.some(q=>x>q.a-30&&x<q.b+30)){const ep=x>X1(p)?p.pts[p.pts.length-1]:x<X0(p)?p.pts[0]:null;
@@ -1589,11 +1596,11 @@ const ALP={
  // 支点　n＝ロープといっしょに持っていく支点の数　gap＝前の支点から、どれだけ上なら打てるか　t＝打つのにかかる秒数　st＝打つときのスタミナ　hit＝支点で止まったときにへるスタミナ　rest＝止まったあとに残るスタミナの下限
  pit:{n:3,gap:46,t:.7,st:4,hit:12,rest:28},
  // 落石　min＝この危険度より上で起きる　every＝[危険度が低いとき, 高いとき] 何秒ごとか　warn＝前ぶれから落ちてくるまでの秒数　w＝落ちる所のはば（まん中から左右へ）
- rock:{min:.1,every:[40,10],warn:1.5,w:42},
+ rock:{min:.07,every:[20,6],warn:1.5,w:42},
  // 雪崩　min＝この危険度より上で起きる　k＝なだれの通り道にいる間、1秒に起きる割合（危険度1のとき）　warn＝音がしてから雪がとどくまでの秒数　part＝通り道のはば（雪の斜面の長さの何割か）　cool＝1回起きたあと、次に起きるまでの秒数
- ava:{min:.08,k:.3,warn:1.8,part:.38,cool:24},
+ ava:{min:.06,k:.55,warn:1.8,part:.38,cool:24},
  // 雷　min＝この危険度より上で起きる　every＝何秒ごとか　warn＝前ぶれ（しびれ・青い光）から落ちるまでの秒数
- bolt:{min:.3,every:[26,13],warn:2.6},
+ bolt:{min:.22,every:[17,8],warn:2.6},
  // 寒さ　numb＝体のあたたかさがこれより下で、手がかじかむ　zero＝0のまま何秒で動けなくなるか　again＝次に起きるまでの秒数　eat＝食べるともどるあたたかさ
  cold:{numb:38,zero:6,again:22,eat:14},
  still:5,                 // 道で立ち止まっている間、1秒にもどるスタミナ
@@ -1812,8 +1819,9 @@ function travPress(l){const v=S&&S.tv;if(!v||S.mode!=='trav')return;usedKeys=1;i
 function travGo(l){const v=S.tv,r=v.r,o=l==='LH'?'RH':'LH';tempo(v,l);
   // 同じ手を続けて押しても進まない（もどりもしない）。風で体がゆれていても、F・J を交互に押せば、かならず前へ進む
   if(l===v.last){if(S.t>(v.toldSame||0)){v.toldSame=S.t+3;toast('左手（F）と右手（J）を、交互に押して進みます。',1.6)}return}
-  if(S.stam<=0){toast('力が残っていません。ゆれがおさまるのを待つと、少し力がもどります。',1.6);return}
-  v.last=l;v.on[l]=Math.min(r.b+6,v.on[o]+RIV.trav.step+((v.combo||0)>=3?3:0));v.mv={l,t:0};travGrab(l,12);
+  // 力が残っていなくても、交互に押せば、ゆっくり前へ進む（立ち往生させない）
+  const slow=S.stam<=0;if(slow&&S.t>(v.toldLow||0)){v.toldLow=S.t+6;toast('力が残っていないので、ゆっくりしか進めません。手を止めて待つと、少し力がもどります。',2)}
+  v.last=l;v.on[l]=Math.min(r.b+6,v.on[o]+RIV.trav.step+((v.combo||0)>=3?3:0));v.mv={l,t:0,k:slow?.3:1};travGrab(l,12);
   const up=ropeY(r,v.on[l])<ropeY(r,v.on[o]);useSt(RIV.trav.st*(up?1.6:1));if(typeof sndPlay==='function')sndPlay('rope')}
 function travGrab(l,len){const v=S.tv;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=grabC(l,{x:v.on[l],y:ropeY(v.r,v.on[l])},len)}
 function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
@@ -1821,7 +1829,7 @@ function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
   for(const o of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(o,{x:o.velocity.x*.9,y:o.velocity.y});
   // ぶら下がったまま、ゆれが小さいときは、少しずつ力がもどる
   if(!v.mv&&S.t-v.endT>1.2&&Math.abs(CH.torso.velocity.x)<.3&&S.stam<15)S.stam=Math.min(15,S.stam+dt*3);
-  if(v.mv){v.mv.t+=dt/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;travGo(n)}}}
+  if(v.mv){v.mv.t+=dt*(v.mv.k||1)/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;travGo(n)}}}
   for(const k of LIMBS)if(CH.grab[k]&&!(v.mv&&v.mv.l===k))CH.grab[k].length=Math.max(0,CH.grab[k].length-dt*20);
   if(S.stam<=0&&Math.random()<.22*dt){miss('trav','力がつきて、ロープから手がすべりそうになりました。');return}
   if(Math.min(v.on.LH,v.on.RH)>=r.b-2&&!v.mv){releaseAll();const p=C.plats.find(q=>Math.abs(X0(q)-r.b)<3&&q.id!==r.p);S.mode='walk';S.tv=null;

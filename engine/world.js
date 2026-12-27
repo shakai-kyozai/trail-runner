@@ -108,11 +108,13 @@ function wDays(m,mon,sd){const r=rng(hashStr(m.k+'|'+mon+'|'+sd)),P=wCl((m.clim.
 const dO=(d,h)=>h+(d.off||0),wWd=(d,h)=>(d.wd+(d.X.turn?d.X.turn*wCl((dO(d,h)-6)/12,0,1):0)+360)%360,wWs=(d,h)=>d.ws*w12(d.X.w,dO(d,h));
 // 作戦 P の日の天気（P.off があれば、くわしい天気を聞いたあと＝ずれを直した予報）
 const wDayOf=(m,P)=>{const d=wDays(m,P.mon,P.sd||'')[P.day||0];return P.off?Object.assign({},d,{off:P.off}):d};
-/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・soft 岩や雪のゆるみ方（日が当たってから、4時間ほどかけてゆるむ。日が当たったばかりの朝は、まだかたい）・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
-function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),soft=lit*.2+(wLit(G,x,y,wSun(m.lat,mon,h-2))+wLit(G,x,y,wSun(m.lat,mon,h-4)))*(1-c*.85)*.4,ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
+/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・soft 岩や雪のゆるみ方（日が当たってから、4時間ほどかけてゆるむ。午後は、日かげでも気温が高いとゆるむ）・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
+function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),sf0=lit*.1+(wLit(G,x,y,wSun(m.lat,mon,h-2))*.3+wLit(G,x,y,wSun(m.lat,mon,h-4))*.6)*(1-c*.85),ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
   const wind=wWs(d,h)*zf*ex;let rain=w12(d.X.r,ho)*(d.X.side?wCl((rf-.62)*1.5,0,1.25):wCl(.55+.5*rf,.3,1.2))*wCl(.5+m.clim.p[mon]*(m.wetK||1)/160,.45,1.15);if(rain<.06)rain=0;rain=wCl(rain,0,1);
   const T=wTemp(m,mon,z)+d.dT+wDay(m,z,h)+lit*4,thun=d.X.th&&ho>d.X.th[0]&&ho<d.X.th[1]&&z>m.h*.45?wCl((.35+.65*wCl(wSamp(G,G.tp,x,y)+.3,0,1)),0,1):0;
   const v=Math.max(1.3,wind),feel=13.12+.6215*T-11.37*Math.pow(v*3.6,.16)+.3965*T*Math.pow(v*3.6,.16);   // 風が強いほど寒く感じる温度（風冷え）
+  // 午後は、日かげの斜面でも、気温が 0℃ より高いと、こおっていた岩や雪がゆるむ
+  const dh=((h%24)+24)%24,soft=Math.max(sf0,wCl((T+2)/8,0,1)*wCl((dh-10)/3,0,1)*wCl((20-dh)/3,0,1)*.65);
   return{T,wind,wd,rain,snow:rain>0&&T<1.2,sun:lit,soft,cloud:c,fog:d.X.side&&rain>.25||rain>.75?wCl(rain,0,1):0,thun,feel:Math.min(T,feel)-(rain>0&&T>=1.2?5*rain:0),sx:s}}
 /* ---- 計画の見通し ----
    P＝{k 山, mon 月（0〜11）, day 天気の候補の番号, sd 種, st 出発の時刻, rt 道すじ（点の名前を「-」でつないだもの）}
