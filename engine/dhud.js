@@ -186,14 +186,14 @@ function dhHands(){const o=S.mode==='climb'?S.cl:S.mode==='rope'?S.rp:S.mode==='
 /* ---- 着いた場所の名前（登山口・目印・森林限界・雪の線） ---- */
 function dhSay(a,b,d,sm){DV.tq.push({a,b,d:d||3.4,sm});if(document.fonts&&document.fonts.load)document.fonts.load(DHF(40),a).catch(()=>{})}
 function dhMarks(){const v=DV,E=NV,rx=rxNow();if(S.state!=='run')return;
-  if(v.rx<0){v.rx=rx;if(S.t<2){const g=C.marks[0];dhSay(g?g.n:E.m.name,`${E.m.name}　${E.R.name}　${E.P.mon+1}月 ${dhHm(E.h)}　${nvName(E)}`,4.6)}v.al=E.z;v.sn=E.Q.sn;return}
+  if(v.rx<0){v.rx=rx;if(S.t<2){const g=C.marks[0];if(S.practice)dhSay('練習の山',`${E.m.name}　${E.R.name}　${E.P.mon+1}月 ${dhHm(E.h)}　${nvName(E)}`,4.6);else dhSay(g?g.n:E.m.name,`${E.m.name}　${E.R.name}　${E.P.mon+1}月 ${dhHm(E.h)}　${nvName(E)}`,4.6)}v.al=E.z;v.sn=E.Q.sn;return}
   for(const q of C.marks)if(q.t!=='gate'&&!q.seen&&rx>=q.rx-70&&rx<q.rx+400){q.seen=1;if(v.rx<q.rx)dhSay(q.n,`標高 ${altS(Math.round(q.h))} m`,3.2)}
   const z=E.z,tr=E.m.tree,tell=(k,h,a,b)=>{if(h&&v.al<h-4&&z>=h&&!v['_'+k]&&h<E.m.h-60){v['_'+k]=1;dhSay(a,b,3.6,1)}};
   if(tr<E.Q.sn)tell('t',tr,'森林限界','ここから上は寒さと風がきびしく、高い木が育ちません');tell('s',E.Q.sn>C.ya[0][1]+30?E.Q.sn:0,'雪の線','ここから上は、雪が残っています');v.al=Math.max(v.al,z);v.rx=Math.max(v.rx,rx)}
-function dhTitle(){const v=DV;if(!v.ttl){if(!v.tq.length||S.mode==='climb'&&v.tq[0].sm)return;v.ttl=v.tq.shift();v.ttl.t=T}const q=v.ttl,t=T-q.t;if(t>q.d||t<0){v.ttl=null;return}const a=Math.min(1,t/.45,(q.d-t)/.7),px=q.sm===2?56:q.sm?30:42,y=(q.sm===2?170:q.sm?104:120)+(v.ty=(v.ty||0)+((S.toast&&S.t<S.toast.until&&LW>=1200?(q.sm===2?0:50):0)-(v.ty||0))*.16),e=dhEase(t/.9);G.save();G.globalAlpha=wCl(a,0,1);
-  G.save();G.translate(LW/2,y-px*.1+4);G.scale(1,(px*1.1+60)/620);const gr=G.createRadialGradient(0,0,0,0,0,430);for(const [p,c] of [[0,.62],[.45,.48],[.8,.14],[1,0]])gr.addColorStop(p,`rgba(14,18,16,${c})`);G.fillStyle=gr;G.fillRect(-430,-430,860,860);G.restore();
-  const w=dhTx(G,q.a,LW/2,y,px,{f:DHF(px),al:'center',lw:px*.16,hl:'rgba(14,14,12,.75)',c:'#fffdf4'});G.strokeStyle='#f3ead2';G.lineWidth=2;for(const s of [-1,1]){G.beginPath();G.moveTo(LW/2+s*(w/2+22),y-px*.34);G.lineTo(LW/2+s*(w/2+22+110*e),y-px*.34);G.stroke()}
-  dhTx(G,q.b,LW/2,y+(q.sm===2?42:30),q.sm===2?23:17,{al:'center',lw:4,hl:'rgba(14,14,12,.7)',c:'#f3ead2'});G.restore()}
+function dhTitle(){const v=DV,cx=LW/2-(S.practice?71:0);if(!v.ttl){if(!v.tq.length||S.mode==='climb'&&v.tq[0].sm)return;v.ttl=v.tq.shift();v.ttl.t=T}const q=v.ttl,t=T-q.t;if(t>q.d||t<0){v.ttl=null;return}const a=Math.min(1,t/.45,(q.d-t)/.7),px=q.sm===2?56:q.sm?30:42,y=(q.sm===2?170:q.sm?104:120)+(v.ty=(v.ty||0)+((S.toast&&S.t<S.toast.until&&(LW>=1200||S.practice)?(q.sm===2?0:50):0)-(v.ty||0))*.16),e=dhEase(t/.9);G.save();G.globalAlpha=wCl(a,0,1);
+  G.save();G.translate(cx,y-px*.1+4);G.scale(1,(px*1.1+60)/620);const gr=G.createRadialGradient(0,0,0,0,0,430);for(const [p,c] of [[0,.62],[.45,.48],[.8,.14],[1,0]])gr.addColorStop(p,`rgba(14,18,16,${c})`);G.fillStyle=gr;G.fillRect(-430,-430,860,860);G.restore();
+  const w=dhTx(G,q.a,cx,y,px,{f:DHF(px),al:'center',lw:px*.16,hl:'rgba(14,14,12,.75)',c:'#fffdf4'});G.strokeStyle='#f3ead2';G.lineWidth=2;for(const s of [-1,1]){G.beginPath();G.moveTo(cx+s*(w/2+22),y-px*.34);G.lineTo(cx+s*(w/2+22+110*e),y-px*.34);G.stroke()}
+  dhTx(G,q.b,cx,y+(q.sm===2?42:30),q.sm===2?23:17,{al:'center',lw:4,hl:'rgba(14,14,12,.7)',c:'#f3ead2'});G.restore()}
 /* ---- 息・霜・風の前ぶれ ---- */
 function dhBreath(dt){const E=NV,cold=E.T<6||E.feel<2,tired=S.stam<TT.st.max*.3;if(!S.fx||S.dead||S.eq.oxy||!(cold||tired)||S.state!=='run')return;DV.br-=dt*(tired?2.6:S.dashing?2:1);if(DV.br>0)return;DV.br=2.3;if(!cold)return;const h=CH.torso.position,f=S.face||1,B=BF&&BF.P&&BF.P.back;if(B)return;for(let i=0;i<3;i++)S.fx.push({puff:1,sm:1,snow:1,x:h.x+f*(11+i*2.4),y:h.y-27+i*.6,vx:f*(.55+i*.16)+WIND.v*.9,vy:-.12-i*.07,r:1.5+i*.55,life:.42+i*.1})}
 // ふちの霜：体が冷えるほど、画面の外がわから氷の結晶がのびる
@@ -204,7 +204,7 @@ function dhFrost(){const k=DV.fr;if(k<.03)return;const c=DHC.frost||(DHC.frost=(
 // 突風の前ぶれ：風上のはしから、草の葉・雪・砂が流れこんでくる
 function dhGust(){const q=S.gustW,b=S.burst;if(!q&&!b||S.dead)return;const s=q?q.s:Math.sign(b.s),k=q?1:.7,sn=NV?snP(PL[S.plat]):false,wood=NV?NV.z<NV.m.tree&&!sn:!sn,c=sn?['#ffffff','#eef6fc']:wood?['#7aa348','#c9a23c','#a4632c']:['#c9b48a','#b19a70'];G.save();G.lineWidth=1.4;G.strokeStyle='rgba(20,18,12,.7)';for(let i=0;i<26;i++){const p=(T*(.55+(i*37%10)*.05)+i*.137)%1,X=s>0?-30+p*(q?LW*.42:LW+60):LW+30-p*(q?LW*.42:LW+60),Y=(i*83.7%LH)*.86+30+Math.sin(T*7+i)*12,r=4+(i*13%5);G.globalAlpha=k*(1-p*(q?.9:.3));G.save();G.translate(X,Y);G.rotate(T*8*s+i);G.fillStyle=c[i%c.length];G.beginPath();if(wood)G.ellipse(0,0,r*1.35,r*.55,0,0,7);else G.arc(0,0,r*.5,0,7);G.fill();G.stroke();G.restore()}G.restore()}
 /* ---- 紙の地図（Q）：両手で広げて、いまの場所・この先の道・天気を読む ---- 読んでいる間は立ち止まる。時計は進む。1〜5 で、重ねる物をかえる。歩き出すと、しまう */
-function mapToggle(k){if(!S||S.bag)return;if(DV.map){if(k!=='open'){DV.map=null;sndSyn('paper',.35)}return}if(!NV){toast('練習の山には、地図がありません。世界の山に登るときに使えます。',2);return}
+function mapToggle(k){if(!S||S.bag)return;if(DV.map){if(k!=='open'){DV.map=null;sndSyn('paper',.35)}return}if(!NV){toast('この山には、地図がありません。',2);return}
   if(S.mode!=='walk'||S.eat||S.dizzy||T-S.gnd>.2){toast('両手がふさがっています。道に立っているときに、地図を開けます。',1.8);return}for(const q in KEY)KEY[q]=0;jumpQ=0;DV.zt=0;DV.map={t:T,ly:DV.mly||'top',h:-9,Q:null,A:{},k:'',at:0};DV.mapL=DV.map;sndSyn('paper',.5)}
 function wchToggle(){if(!S)return;DV.zt=DV.zt?0:1;DV.zo=0;if(DV.zt)DV.map=null;sndSyn('tick',.4)}
 function dhPlan(){const E=NV,q=E.q;let a=0;E.Q.R.legs.forEach((L,i)=>{a+=L.hr*E.cp*(i<q.g.li?1:i===q.g.li?q.f:0)});return wPlan(Object.assign({},E.P,{st:E.h-a,off:S.fc?E.off:0}))}

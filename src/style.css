@@ -136,6 +136,8 @@ table.res{border-collapse:collapse;width:100%;font-size:15px}table.res td{border
 .vsx{display:flex;flex-direction:column;align-items:flex-end;gap:3px;white-space:nowrap;flex:none}.vsx>span:last-child{display:flex;gap:4px}
 #ui:has(.qcard)~.vsh{top:auto;bottom:20px}
 #lay.nar .toast{top:128px}
+/* 練習の山：右上の「つぎにやること」の紙と、（指で遊ぶときの）左上の腕時計の間に出す */
+#lay .toast.prt{top:22px;left:calc(50% - 71px);max-width:min(520px,calc(100% - 666px))}
 /* ---- 作戦の画面（木の机の上の、地図・手帳・腕時計）---- */
 .plan .bar1{height:56px;background:linear-gradient(rgba(20,13,8,.93),rgba(20,13,8,.78));border-bottom:2px solid #120b06;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 .hit{position:absolute;cursor:crosshair;touch-action:none}

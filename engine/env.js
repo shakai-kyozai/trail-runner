@@ -15,6 +15,8 @@ const NVT={
  quiz:.35,                      // 問題に答えている間の、時計の進み方（1＝ふつう）
  v:{flat:100,trail:78,sand:62,scree:66,snow:62,glac:80,ice:48,river:52,wall:26,rope:48},   // 部品ごとの、進む速さの見こみ（1秒に進む長さ）
  hut:240,pass:140,              // 山小屋・キャンプ・目印の所の、平らな道の長さ
+ // 練習の山：区間ごとに、出てくる部品の順番（部品の名前は、下の説明と同じ。deep＝深い川、wall1＝低い岩壁、wall2＝手がかりの列が分かれる高い岩壁）
+ prac:[['easy','trail','gap','wall1'],['slab','ford','deep'],['trail','wall2','easy']],
  air:{z0:3000,z1:7600,sp:.3,st:3.2,acc:.011}};   // うすい空気：z0 m から苦しくなり z1 m で最大。sp＝歩く速さがへる割合、st＝1秒にへるスタミナ、acc＝1秒に体がなれる割合
 /* 道のようすの字 → 出てくる部品と、出やすさ。はじめの数が大きいほど、よく出る
    trail 坂道・easy ゆるい道・sw つづら折り・gap すき間・rhythm リズム崩し・crumble 崩れる足場・step 低い岩場・wall 岩壁・chain くさり・slab 一枚岩（ロープ）・
@@ -37,10 +39,13 @@ function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S
 // 引き返す時刻（行動できる終わりの時刻）と、行動できる秒
 // 先生の設定（climbLimit）を短くすると、時計が速く進む。道の長さは変わらない
 function nvLimit(E,climb){const K=(climb||240)/240;E.sph=E.sp0*NVT.slack*K;const st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0]*K,NVT.day[1]*K);E.turn=st+s/E.sph;return Math.round(s)}
+// 練習の山：制限時間（秒）の間に、朝から夕方までの 8 時間が過ぎる
+function nvPrac(E,s){E.sph=s/8;E.turn=E.P.st+8;return s}
 /* ---- 作戦の道を、山道にする ---- B＝gen.js の部品の入れ物 */
 function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R=Q.R,lv=C.lv,cl=wCl;
   C.segs=[];C.marks=[];C.huts=[];C.H=1;C.thinY=-1e9;let ch='f',last=null,llv=lv,snow=false,wood=true,zk='forest';
-  const G0=Object.assign({},GEN[lv],{thin:0,snowFrom:2,crev:1,branch:GEN[lv].branch}),setG=o=>{B.G=Object.assign({},GEN[llv],G0,{wallH:GEN[llv].wallH,ropeH:GEN[llv].ropeH,trav:GEN[llv].trav,slope:GEN[lv].slope,steep:GEN[lv].steep,river:Object.assign({},GEN[lv].river),fork:.35},o||{})};setG();
+  const G0=Object.assign({},GEN[lv],{thin:0,snowFrom:2,crev:1,branch:GEN[lv].branch}),setG=o=>{B.G=Object.assign({},GEN[llv],G0,{wallH:GEN[llv].wallH,ropeH:GEN[llv].ropeH,trav:GEN[llv].trav,slope:GEN[lv].slope,steep:GEN[lv].steep,river:Object.assign({},GEN[lv].river),fork:P.prac?0:.35},o||{})};setG();
+  if(P.prac)B.once.fork=1;   // 練習の山には、岩壁をよける巻き道や近道を作らない（やることを、とばさないように）
   // 作った道の秒の見こみ（l0 番目の道から後ろ）
   const wet=R.legs.some(L=>L.k.includes('f'));
   const secs=l0=>{let t=0;for(let i=l0;i<C.legs.length;i++){const l=C.legs[i];if(l.w){const w=C.walls.find(q=>q.id===l.w),h=w.by-w.top;t+=h/(w.rope?NVT.v.rope:NVT.v.wall)+2}
@@ -68,6 +73,7 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
    ridge:()=>tr(260,400,{flat:B.rnd()<.4?1:0},{ridge:1,exposed:true}),
    ford:()=>{setG({river:Object.assign({},GEN[lv].river,{deep:0,rise:E.melt})});B.river();setG();after(200,280)},
    river:()=>{setG({river:Object.assign({},GEN[lv].river,{deep:cl(.25+lv*.06+E.melt*.3,0,.8),rise:E.melt})});B.river();setG();after(200,280)},
+   deep:()=>{setG({river:Object.assign({},GEN[lv].river,{deep:1,rise:0})});B.river();setG();after(200,280)},wall1:()=>{B.wall(false,{h:118});after()},wall2:()=>{B.wall(false,{h:232});after()},
    snow:()=>tr(250,380,{},{steepsn:1}),ice:()=>tr(280,380,{ice:1}),glac:()=>tr(240,380,{flat:1}),down:()=>tr(230,340,{down:1})};
   // 地帯：雪の線・森林限界と、道のようすの字で決める
   const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c);snow=sn;wood=tree;
@@ -85,7 +91,8 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
     setZ(ks[0],L.A.h);ch=ks[0];
     if(!li){flatAt(300,null,{easy:1});C.marks.push({t:'gate',p:last.id,x:last.pts[0][0]+70,n:L.A.n,h:L.A.h,node:L.a,li:-1})}
     const each=(T-node/NVT.v.flat-secs(g.l0))/ks.length;let need=secs(g.l0);g.ks=ks;g.kx=[];
-    ks.forEach((c,j)=>{const f=(j+.5)/ks.length,z=lz(L,f);ch=c;setZ(c,z);need+=Math.max(2.5,each);g.kx.push([C.legs.length,c]);let n=0,pv='';
+    if(P.prac)for(const q of NVT.prac[Math.min(li,NVT.prac.length-1)]){const c={wall1:'w',wall2:'w',slab:'b',ford:'x',deep:'x'}[q]||'f';ch=c;setZ(c,lz(L,.5));g.kx.push([C.legs.length,c]);if((q==='ford'||q==='deep')&&last.dir<0)after();PC[q](9);last=C.plats.filter(p=>!p.det&&!p.br).pop();prevC=c}
+    else ks.forEach((c,j)=>{const f=(j+.5)/ks.length,z=lz(L,f);ch=c;setZ(c,z);need+=Math.max(2.5,each);g.kx.push([C.legs.length,c]);let n=0,pv='';
       while((n===0||secs(g.l0)<need-2.2)&&n<14){const left=need-secs(g.l0),mix=NVM[c]||NVM.f;let ty='trail',tot=0;const o=[];
         for(const k in mix){let v=mix[k];if(k===pv&&k!=='trail'&&k!=='wall'&&k!=='ridge'&&k!=='snow'&&k!=='sand'&&k!=='scree'&&k!=='sw')v*=.15;if(!n&&/^(trail|easy)$/.test(k)&&'rv'.includes(c))v=0;if(k==='rhythm'&&(nRhy>=2||left<6.5))v=0;if((k==='crumble'||k==='bridge')&&nCr>=3)v=0;if((k==='ford'||k==='river')&&(nRiv>=5||left<4&&n))v=0;if(k==='sw'&&left<5&&n)v*=.2;o.push([k,v]);tot+=v}
         if(tot<=0)ty='trail';else{let q=B.rnd()*tot;for(const [k,v] of o){q-=v;if(v>0&&q<=0){ty=k;break}ty=v>0?k:ty}}
@@ -104,7 +111,7 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
   // 高さ（画面の y）と、本当の標高の対応（区間ごと。下りの区間はとばす）
   const ya=[[0,R.legs[0].A.h]];let ym=0;for(const g of C.segs){if(g.y1<ym-30){ya.push([g.y1,g.z1]);ym=g.y1}}C.ya=ya;C.H=Math.max(300,-B.y);C.snow=false;
   // 近道・巻き道：高さで地帯を決める
-  B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry&&!wet?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:GEN[lv].branch});
+  B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry&&!wet?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:P.prac?0:GEN[lv].branch});
   B.seed(P.rn+'|br');for(const p of C.plats)if(p.wood==null){p.wood=nvAltY(C,(p.pts[0][1]+p.pts[p.pts.length-1][1])/2)<m.tree;p.ch=p.ch||''}
   // 山はだの色の、さかい目（標高 → y）
   const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):m.tree?'meadow':'scree';cuts.push([1e4,base]);

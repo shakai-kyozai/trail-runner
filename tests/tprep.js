@@ -18,6 +18,8 @@ await p.waitForSelector('#pgo');await p.waitForTimeout(400);await shot('prep');c
 console.log('要る道具：',await need());
 for(const q of ['#plgo','[data-mt]','#prac']){await p.click('#bk');await p.waitForSelector(q,{timeout:8000})}console.log('もどる：できました',errs);if(process.env.QUICK){await b.close();return}
 await require('./bot.js')(p,1);await p.reload();await p.waitForSelector('#prac');await p.click('#prac');
-await p.waitForFunction(()=>window.TR&&TR.S&&TR.S.practice,null,{timeout:20000});await p.waitForTimeout(12000);await shot('prac');
+await p.waitForFunction(()=>window.TR&&TR.S&&TR.S.practice,null,{timeout:20000});
+// 地図（Q）と腕時計（T）は、自動の手が使わないので、ここで押す
+await p.waitForTimeout(900);for(const k of ['KeyQ','KeyQ','KeyT','KeyT']){await p.keyboard.press(k);await p.waitForTimeout(1300)}await p.waitForTimeout(6000);await shot('prac');
 await p.waitForSelector('#again',{timeout:300000}).catch(()=>{});
 console.log('練習の山：',await p.evaluate(()=>document.querySelector('#ui').innerText.replace(/\s+/g,' ').slice(0,200)),errs);await b.close()})().catch(e=>{console.log('NG',e.message.slice(0,300));process.exit(1)});

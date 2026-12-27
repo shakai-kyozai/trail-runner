@@ -13,7 +13,7 @@ function mtPic(lv,done){const h=[30,38,46,54,60][lv-1],y=74-h,sn=[0,.18,.3,.36,.
 function showSelect(){stopLoop();S=null;hidePads();pnStop();homeStart();const o=INIT.open||{ok:true},M=INIT.mountains,done=M.filter(m=>m.best&&m.best.summit).length,first=!lsGet(PRACKEY);
   ui.innerHTML=`<div class="scr sel">
     <div class="ttl"><h1>トレイルランナー</h1><p>学んだ単元の山に登り、山頂をめざします</p></div>
-    <nav class="side"><button id="prac" class="b ${first?'main':''}">${uic('flag')}<span>練習の山<small>問題なし・2分ほど</small></span></button><button class="b" data-help>${uic('help')}<span>操作のしかた</span></button><button class="b" data-set>${uic('gear')}<span>設定</span></button></nav>
+    <nav class="side"><button id="prac" class="b ${first?'main':''}">${uic('flag')}<span>練習の山<small>問題なし・3分ほど</small></span></button><button class="b" data-help>${uic('help')}<span>操作のしかた</span></button><button class="b" data-set>${uic('gear')}<span>設定</span></button></nav>
     <section class="sheet"><header><h2>登る山をえらぶ</h2>${M.length?`<span class="cnt">${uic('flag',20)}登頂した山 <b>${done}</b>／${M.length}</span>`:''}</header>
     ${INIT.me.teacher?`<p class="note sm"><b>先生のためしです。</b>記録とポイントは残りません。</p>`:''}${o.ok?'':`<p class="note sm warn"><b>${esc(o.msg)}</b></p>`}
     ${M.length?'':`<div class="note"><b>いま登れる山はありません。</b><br>山になるのは、単元の最後の授業が始まった単元と、自分が登頂した単元です。その単元の問題を先生が確かめ終わると、ここに山が出ます。</div>`}
@@ -27,7 +27,7 @@ function showSelect(){stopLoop();S=null;hidePads();pnStop();homeStart();const o=
   const cl=ui.querySelector('[data-cl]');if(cl)cl.onclick=()=>{MOCKOPT.closed=!MOCKOPT.closed;boot()};const te=ui.querySelector('[data-te]');if(te)te.onclick=()=>{MOCKOPT.teacher=!MOCKOPT.teacher;boot()}}
 // はじめての人には、先に練習の山をすすめる
 function askPractice(go){if(lsGet(PRACKEY)){go();return}
-  modal(`<h2>はじめての人へ</h2><div class="two"><canvas data-fig="walk" data-eq='{"hand":"pole"}' width="260" height="300" class="fig"></canvas><div><p>歩く・ジャンプ・岩壁を登る・ロープ・道具など、いろいろな動きをします。</p><p>先に「練習の山」で、操作を1つずつためします。問題は出ません。2分ほどで終わります。</p></div></div><p class="row end"><button class="b" id="nopr" data-esc>練習しないで登る</button><button class="b main" id="gopr" data-af>${uic('flag')}練習の山へ</button></p>`,'md');
+  modal(`<h2>はじめての人へ</h2><div class="two"><canvas data-fig="walk" data-eq='{"hand":"pole"}' width="260" height="300" class="fig"></canvas><div><p>歩く・ジャンプする・岩壁やロープを登る・地図と腕時計を見るなど、いろいろな操作があります。</p><p>先に「練習の山」で、操作を1つずつためします。問題は出ません。3分ほどで終わります。</p></div></div><p class="row end"><button class="b" id="nopr" data-esc>練習しないで登る</button><button class="b main" id="gopr" data-af>${uic('flag')}練習の山へ</button></p>`,'md');
   $('#gopr').onclick=()=>{modalClose();startPractice()};$('#nopr').onclick=()=>{modalClose();lsSet(PRACKEY,'skip');go()}}
 /* ---- 上に重ねる小さな画面 ---- */
 function modal(html,cls){const d=document.createElement('div');d.className='modal ov';d.innerHTML=`<div class="card ${cls||''}" role="dialog" aria-modal="true">${html}</div>`;$('#lay').appendChild(d);const f=document.activeElement;d._f=f;figTick(performance.now()+99);const a=d.querySelector('[data-af]');if(a)a.focus({preventScroll:true});return d}

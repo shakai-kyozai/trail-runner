@@ -2,11 +2,12 @@
    準備：山の形（seed）を先に決め、その山の天気と道のようすを見せる。重さに限りのあるリュック（PACK.cap）に、持っていく物を選んで入れる。
          重いほどスタミナが早く減る（PACK.k）。持ってこなかった道具は、山の上では使えない。前に選んだ物は、その端末に覚えておく。
    練習の山：問題も記録もない短い山で、操作を1つずつためす。はじめての人には、先に練習をすすめる。 */
-// 練習の山：練習するたびに新しく作る。やること（PTASK）をすべてためせるように、岩壁・一枚岩・倒れた木・川（浅い川と深い川）がある形を選ぶ
-const PRACTICE={lv:2,tries:40};
-function practiceSeed(){let best=null,bs=-1;for(let i=0;i<PRACTICE.tries;i++){const sd='p'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,5),c=genCourse(PRACTICE.lv,sd,{rivers:['ford','deep']});
-  const rv=c.rivers||[],sc=(c.legs.some(l=>l.w&&!c.walls.find(w=>w.id===l.w).rope)?1:0)+(c.legs.some(l=>l.w&&c.walls.find(w=>w.id===l.w).rope)?1:0)+(c.plats.some(p=>p.logs&&p.logs.length)?1:0)+(rv.some(r=>r.kind==='ford')?1:0)+(rv.some(r=>r.kind==='deep')?1:0);
-  if(sc>bs){bs=sc;best=sd}if(sc>=5)break}return best}
+// 練習の山：高尾山の6号路（沢ぞいの道）で、5月の晴れた日に登る。形は、練習するたびに変わる。部品の順番は engine/env.js の NVT.prac
+const PRACTICE={lv:2,tries:14,k:'takao',mon:4,st:9,rt:'kiyo-biwa-oyam-top'};
+function practiceSeed(){const m=wM(PRACTICE.k);let sd='p';for(let i=0;i<80;i++){sd='p'+i;if(wDays(m,PRACTICE.mon,sd)[0].k==='high')break}
+  let best=null,bs=-1;for(let i=0;i<PRACTICE.tries;i++){const s=wSeed({k:PRACTICE.k,mon:PRACTICE.mon,day:0,st:PRACTICE.st,rt:PRACTICE.rt,sd,rn:Math.random().toString(36).slice(2,8)}),c=genCourse(PRACTICE.lv,s,{plan:Object.assign(wParse(s),{prac:1})}),rv=c.rivers||[],W=c.walls;
+    const sc=(W.some(w=>!w.rope)?1:0)+(W.some(w=>w.rope)?1:0)+(c.plats.some(p=>p.logs&&p.logs.length)?1:0)+(rv.some(r=>r.kind==='ford')?1:0)+(rv.some(r=>r.kind==='deep')?1:0)+(W.some(w=>!w.rope&&w.by-w.top>200&&Math.abs(w.ex-w.bx-14)<52)?1:0);
+    if(sc>bs){bs=sc;best=s}if(sc>=6)break}return best}
 const PACKKEY='trailPack',PRACKEY='trailPracticed';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /* ---- 持ち物（engine/inv.js の、体の装備とリュック・チョッキのます目）。前に選んだ形を、その端末に覚えておく ---- */
@@ -109,18 +110,27 @@ function prepSolo(mtn,lv0,plan){vsQuit();const rec=Math.max(1,Math.min(5,Math.ro
     prepPanel($('#prep'),lv,seed,pk,p=>{pk=p})};
   draw();$('#bk').onclick=()=>plan?plan.auto?planOpen(mtn):deskBack():showSelect();$('#pgo').onclick=()=>{$('#pgo').disabled=true;pnStop();startClimb(Object.assign({},mtn,{level:lv}),seed,pk)}}
 /* ---- 練習の山 ---- */
-const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','3 キーでストックを手に持つ（I でリュックを開いてもよい）'],
-  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','1 キーでロープを出して、一枚岩を F・J でたぐって登る'],['eat','8 キーで食料を食べる'],['ford','浅い川を歩いてわたる'],['deep','深い川を、ロープ（F・J を交互に押す）でわたる'],['top','山頂に着く']];
+// やること：[名前, 文, 指で遊ぶときの文（ちがうときだけ）]。山で出てくる順にならべる
+const PTASK=[['walk','← → で歩く'],['map','Q キーで地図を開いて、いまの場所と、この先の道を見る','下のベルトの「地図」を開いて、いまの場所と、この先の道を見る'],['wch','T キーで腕時計を大きくして、時刻と標高を見る','腕時計をさわって大きくして、時刻と標高を見る'],['jump','スペースでジャンプして、倒れた木をこえる','「ジャンプ」を押して、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','3 キーでストックを手に持つ（I でリュックを開いてもよい）','下のベルトの「ストック」をさわって、手に持つ'],
+  ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','1 キーでロープを出して、一枚岩を F・J でたぐって登る','下のベルトの「ロープ」を出して、一枚岩を「左手」「右手」でたぐって登る'],['eat','8 キーで食料を食べる','下のベルトの「食料」をさわって、食べる'],['ford','浅い川を歩いてわたる'],['deep','深い川を、ロープ（F・J を交互に押す）でわたる'],
+  ['pit','岩壁のとちゅうで ↓ を押しつづけて、支点を打つ','岩壁のとちゅうで「支点」を押しつづけて、支点を打つ'],['rock','小石が落ちてきたら、↓ を押して、岩に体をよせる','小石が落ちてきたら、「身をよせる」を押す'],['top','山頂に着く']];
+const ptx=t=>INM.touch?t[2]||tchTx(t[1]):t[1];
+const pHigh=w=>!!w&&!w.rope&&w.by-w.top>200;
 // その山でためせることだけを出す（岩壁や川がない山では、その行を出さない）
-function ptasks(){const W=C.legs.filter(l=>l.w).map(l=>WL[l.w]),rv=C.rivers||[],no={wall:!W.some(w=>!w.rope),rope:!W.some(w=>w.rope),jump:!C.plats.some(p=>p.logs&&p.logs.length),ford:!rv.some(r=>r.kind==='ford'),deep:!rv.some(r=>r.kind==='deep')};return PTASK.filter(t=>!no[t[0]])}
+function ptasks(){const W=C.legs.filter(l=>l.w).map(l=>WL[l.w]),rv=C.rivers||[],no={map:!NV||!dhOn(),wch:!NV||!dhOn(),wall:!W.some(w=>!w.rope),rope:!W.some(w=>w.rope),jump:!C.plats.some(p=>p.logs&&p.logs.length),ford:!rv.some(r=>r.kind==='ford'),deep:!rv.some(r=>r.kind==='deep'),pit:!NV||!W.some(pHigh),rock:!NV||!W.some(pHigh)};return PTASK.filter(t=>!no[t[0]])}
+// ためす場所のあるもの：道のりで [[はじめ, おわり], …]。近づいたら先に出し、通りすぎたら後ろに回す
+function pplace(k){const P=S.practice,Q=P.pl||(P.pl={});if(k in Q)return Q[k];const wl=f=>C.legs.filter(l=>l.w&&f(WL[l.w])).map(l=>[l.s,l.s+l.len]),on=(id,a,b)=>{const l=C.legs.find(q=>q.p===id);return l?[[l.s+Math.abs(a-l.a),l.s+Math.abs(b-l.a)].sort((x,y)=>x-y)]:[]};
+  return Q[k]=k==='wall'?wl(w=>!w.rope):k==='rope'?wl(w=>w.rope):k==='pit'||k==='rock'?wl(pHigh):k==='ford'||k==='deep'?(C.rivers||[]).filter(q=>q.kind===k).flatMap(v=>on(v.p,v.a,v.b)):k==='jump'?C.plats.flatMap(p=>(p.logs||[]).flatMap(x=>on(p.id,x,x))):k==='top'?[[ROUTE_LEN-60,ROUTE_LEN]]:null}
+function pnext(){const P=S.practice,x=rxNow(),v=t=>{const q=pplace(t[0]);return t[0]==='walk'?-1:!q?(t[0]==='map'||t[0]==='wch'?1:1.5):q.some(r=>x<r[1]+60&&x>r[0]-(t[0]==='top'?200:t[0]==='jump'?170:460))?0:q.some(r=>x<r[0])?2:3};return ptasks().filter(t=>!P.done[t[0]]).map((t,i)=>[v(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(q=>q[2])}
 async function startPractice(){vsQuit();await (window.__yamaLibs||Promise.resolve());
   const mtn={name:'練習の山',unitId:'',level:PRACTICE.lv};
-  if(!beginClimb(mtn,[],[],practiceSeed(),{practice:{done:{},x0:null,dashT:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
+  if(!beginClimb(mtn,[],[],practiceSeed(),{practice:{done:{},x0:null,dashT:0,rkT:0,rkN:0},limit:900,carry:{rope:1,axe:1,pole:1,cramp:1,lamp:1,rain:1},food:3,oxy:0}))return;
   LV=Object.assign({},LEVELS[0],{n:0,name:'練習の山',huts:0,trip:.15});C.bigs={};C.huts=[];C.boards=[];
   toast('<b>練習の山</b>です。問題は出ません。右上の「つぎにやること」を、順にためします。',4)}
 function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.done,x=CH.base.position.x;if(P.x0==null)P.x0=x;
-  const ok=k=>{if(!d[k]){d[k]=1;const t=PTASK.find(q=>q[0]===k);toast(`できました：${t?t[1]:''}`,1.8)}};
+  const ok=k=>{if(!d[k]){d[k]=1;const t=PTASK.find(q=>q[0]===k);toast(`できました：${t?ptx(t):''}`,1.8)}};
   if(Math.abs(x-P.x0)>80)ok('walk');
+  if(NV){if(DV.map&&T-DV.map.t>.9)ok('map');if(DV.zt)P.wt=(P.wt||0)+dt;if(P.wt>.7)ok('wch')}
   // 倒れた木の手前から向こう側へ移ったら、こえたことにする
   if(!d.jump){P.side=P.side||{};for(const p of C.plats){if(s.plat!==p.id)continue;for(const L of p.logs||[]){const k=p.id+':'+Math.round(L);if(Math.abs(x-L)<90){const sd=Math.sign(x-L);if(P.side[k]&&sd&&P.side[k]!==sd)ok('jump');if(sd)P.side[k]=sd}}}}
   if(s.dashing){P.dashT+=dt;if(P.dashT>.8)ok('dash')}
@@ -128,16 +138,24 @@ function practiceTick(dt){const s=S,P=s.practice;if(!P||!CH)return;const d=P.don
   if(s.mode==='mant'&&s.mant&&s.mant.w&&!s.mant.w.rope)ok('wall');
   if(s.mode==='mant'&&s.mant&&s.mant.w&&s.mant.w.rope)ok('rope');
   if(s.eat)ok('eat');
+  // 高い岩壁：支点を打ったら（打たずに半分より上へ来ても）、小石を落として、身をよせる練習をする。当たったら、3回までやり直す
+  if((s.dodge||0)>0)ok('rock');
+  if(NV&&s.al&&s.mode==='climb'&&s.cl&&pHigh(s.cl.w)){const w=s.cl.w,f=(w.by-CH.base.position.y)/(w.by-w.top),e=s.al.rk.ev;if(s.pit<ALP.pit.n)ok('pit');
+    if(!d.rock&&!e&&P.rkN<3&&(d.pit?f>.3:f>.5)&&f<.9&&!s.halt){P.rkT+=dt;if(P.rkT>(P.rkN?1.6:.5)){P.rkT=0;P.rkN++;NV.rock=.5;s.al.rk.n=0}}}
   for(const r of C.rivers||[])if(x>r.b+6&&s.plat!==r.p&&(s.riverSeen=s.riverSeen||{})[r.id]){ok(r.kind==='ford'?'ford':'deep')}
   for(const r of C.rivers||[])if(x>r.a&&x<r.b)(s.riverSeen=s.riverSeen||{})[r.id]=1}
 // つぎにやること（右上）。できたものは数だけ、のこりは3つまで見せる。はじめの1つを大きく出す
-function drawPractice(){const P=S&&S.practice;if(!P||S.dead||S.state==='done')return;g.setTransform(KS,0,0,KS,0,0);const L=ptasks().filter(t=>!P.done[t[0]]),n=ptasks().length-L.length,w=306,x0=LW-92-w,y0=16,X=L.slice(0,3),wrap=(t,m)=>{const a=[];let l='';for(const c of t){if(g.measureText(l+c).width>m){a.push(l);l=c}else l+=c}if(l)a.push(l);return a};g.textAlign='left';g.font=UIF(17);const A=X.length?wrap(tchTx(X[0][1]),w-36):[],h=48+A.length*24+Math.max(0,X.length-1)*23+(X.length>1?10:0);
-  uiPanel(x0,y0,w,h,14);g.fillStyle=UI.yel;g.font=UIF(14);g.fillText('つぎにやること',x0+18,y0+25);for(let i=0;i<ptasks().length;i++){g.fillStyle=i<n?UI.gr:'rgba(243,234,210,.25)';g.beginPath();g.arc(x0+w-18-(ptasks().length-1-i)*14,y0+20,4.6,0,7);g.fill()}
-  g.fillStyle='#fff';g.font=UIF(17);A.forEach((t,i)=>g.fillText(t,x0+18,y0+52+i*24));g.fillStyle=UI.sub;g.font=UIF(13,0);X.slice(1).forEach((t,i)=>{let u=tchTx(t[1]);while(g.measureText(u).width>w-50)u=u.slice(0,-2)+'…';g.fillText('・'+u,x0+18,y0+56+A.length*24+i*23)})}
-function practiceDone(){const s=S;s.state='done';hidePads();lsSet(PRACKEY,'1');s.practice.done.top=1;const L=ptasks().filter(t=>!s.practice.done[t[0]]),n=ptasks().length-L.length;
-  setTimeout(()=>{if(S!==s)return;ui.innerHTML=`<div class="ov"><div class="card md"><h2>練習の山の山頂に着きました</h2><div class="two"><canvas data-fig="cheer" data-h=".68" width="260" height="300" class="fig"></canvas><div>
-    <p>やることのうち、<b>${n}つ／${ptasks().length}つ</b>ができました。</p>${L.length?`<p class="small">まだのもの：${L.map(t=>esc(tchTx(t[1]))).join('、')}</p>`:''}
-    <p>本番の山では、ミスをすると問題が出ます。正しく答えると命拾いします。</p></div></div>
+function drawPractice(){const P=S&&S.practice;if(!P||S.dead||S.state==='done')return;g.setTransform(KS,0,0,KS,0,0);const A0=ptasks(),L=pnext(),n=A0.length-L.length,w=300,x0=LW-92-w,y0=18,X=L.slice(0,3),wrap=(t,m)=>{const a=[];let l='';for(const c of t){if(g.measureText(l+c).width>m&&!'、。）」'.includes(c)){a.push(l);l=c}else l+=c}if(l)a.push(l);return a};
+  // 手帳の1ページ：いまやることを大きく、つぎの2つを小さく書く
+  g.save();g.textAlign='left';g.textBaseline='alphabetic';g.font=UIF(16.500);const A=X.length?wrap(ptx(X[0]),w-50):[],h=50+A.length*24+Math.max(0,X.length-1)*24+(X.length>1?8:0);dkSheet(g,x0,y0,w,h,{c:'#fbf5e2'});g.strokeStyle='rgba(96,130,160,.3)';g.lineWidth=1;g.beginPath();for(let y=y0+37.500;y<y0+h-6;y+=24){g.moveTo(x0+8,y);g.lineTo(x0+w-8,y)}g.stroke();
+  g.fillStyle='rgba(226,196,120,.88)';g.fillRect(x0+w/2-36,y0-9,72,17);g.fillStyle='#8c1f10';g.font=UIF(14);g.fillText('つぎにやること',x0+16,y0+27);g.textAlign='right';g.fillStyle='#5a4a34';g.font=UIF(13);g.fillText(`${n}／${A0.length}`,x0+w-14,y0+27);g.textAlign='left';
+  const box=(x,y,z)=>{g.strokeStyle='#5a4a34';g.lineWidth=1.8;g.beginPath();g.roundRect(x,y-z+2,z,z,2.500);g.stroke()};
+  if(A.length){box(x0+15,y0+52,14);g.fillStyle='#2a2013';g.font=UIF(16.500);A.forEach((t,i)=>g.fillText(t,x0+37,y0+53+i*24))}g.font=UIF(13,0);X.slice(1).forEach((t,i)=>{let u=ptx(t);while(g.measureText(u).width>w-56)u=u.slice(0,-2)+'…';const y=y0+57+(A.length+i)*24;box(x0+16,y,11);g.fillStyle='#6b5c44';g.fillText(u,x0+37,y)});g.restore()}
+// 練習のおわり（over＝制限時間になった）
+function practiceDone(over){const s=S;s.state='done';hidePads();lsSet(PRACKEY,'1');if(!over)s.practice.done.top=1;const A=ptasks(),L=A.filter(t=>!s.practice.done[t[0]]),n=A.length-L.length;
+  setTimeout(()=>{if(S!==s)return;ui.innerHTML=`<div class="ov"><div class="card md"><h2>${over?'練習の時間が終わりました':'練習の山の山頂に着きました'}</h2><div class="two"><canvas data-fig="${over?'rest':'cheer'}" data-h=".68" width="260" height="300" class="fig"></canvas><div>
+    <p>やることのうち、<b>${n}つ／${A.length}つ</b>ができました。</p>${L.length?`<p class="small">まだのもの：${L.map(t=>esc(ptx(t))).join('、')}</p>`:''}
+    <p>世界の山では、ミスをすると問題が出ます。正しく答えると、命拾いします。</p><p>登る前に、地形図や雨温図、天気の予報を読んで、月・日・道・出発の時刻をえらびます。えらび方で、出会う危険が変わります。</p><p class="small">この道は、高尾山（東京都、標高599m）の6号路をもとにした、短い道です。</p></div></div>
     <p class="row end"><button class="b" id="again">${uic('again')}もう一度練習する</button><button class="b main" id="bk" data-esc data-af>${uic('mt')}山を選ぶ画面にもどる</button></p></div></div>`;
-    $('#bk').onclick=showSelect;$('#again').onclick=startPractice},2000)}
+    $('#bk').onclick=showSelect;$('#again').onclick=startPractice},over?300:2000)}
 function practiceQuit(){if(!S||!S.practice)return;stopLoop();hidePads();S=null;showSelect()}

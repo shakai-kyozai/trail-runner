@@ -49,9 +49,9 @@ function posAt(rx){rx=Math.max(0,Math.min(ROUTE_LEN-1,rx));const L=C.legs;for(le
 // 先に滑落した登山者の亡きがら（標識の位置に置く）。足りない分は、名前のわからない亡きがらを置く
 function placeRem(marks){const list=[];
   marks.forEach(m=>{const p=posAt((Number(m.x)||0)/10000*ROUTE_LEN);let x=p.x;list.filter(r=>r.plat===p.plat).forEach(r=>{if(Math.abs(r.x-x)<30)x+=34});
-    x=Math.max(X0(PL[p.plat])+20,Math.min(X1(PL[p.plat])-20,x));const r={plat:p.plat,x,mark:m,taken:false,img:null};list.push(r);grayAvatar(m.avatarSvg||avatarFromNums(m.avatar||{}),c=>r.img=c)});
+    {const q=PL[p.plat],m=Math.min(56,(X1(q)-X0(q))*.35);x=Math.max(X0(q)+m,Math.min(X1(q)-m,x))}const r={plat:p.plat,x,mark:m,taken:false,img:null};list.push(r);grayAvatar(m.avatarSvg||avatarFromNums(m.avatar||{}),c=>r.img=c)});
   const need=Math.max(0,(R.charms||0)-list.length);
-  for(let i=0;i<need;i++){const p=posAt(ROUTE_LEN*(.28+.22*i));const r={plat:p.plat,x:p.x,mark:{id:null,icon:-1,phraseId:null,hazard:''},taken:false,img:null};list.push(r);grayAvatar(avatarFromNums({wear:i,pack:i,hat:i}),c=>r.img=c)}
+  for(let i=0;i<need;i++){const p=posAt(ROUTE_LEN*(.28+.22*i)),q=PL[p.plat],m=Math.min(56,(X1(q)-X0(q))*.35);const r={plat:p.plat,x:Math.max(X0(q)+m,Math.min(X1(q)-m,p.x)),mark:{id:null,icon:-1,phraseId:null,hazard:''},taken:false,img:null};list.push(r);grayAvatar(avatarFromNums({wear:i,pack:i,hat:i}),c=>r.img=c)}
   return list}
 function onWalk(){const x=CH.base.position.x;for(const r of S.rem){if(r.taken||r.plat!==S.plat||Math.abs(x-r.x)>16)continue;
   if(S.charm){if(!r.warned){r.warned=1;toast('お守りはもう持っています（持てるのは1つまで）。')}continue}
@@ -107,7 +107,7 @@ function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const t
   if(by==='time'){const o=overTx();toast(`${o[0]}。${o[1]}`,4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
-function onTimeUp(){fall('time')}
+function onTimeUp(){if(S.practice){practiceDone(1);return}fall('time')}
 // 時間切れのわけ：日がくれたか、（白夜などで）行動の終わりの時刻になったか
 function overTx(){return NV&&NV.h<NV.ss-.1?[`行動の終わりの時刻（${pnH(NV.turn)}）になりました`,'これより先へ進むと、下山する時間と体力がなくなります。']:['日がくれて、これ以上登れなくなりました','']}
 function onSummit(){summit()}

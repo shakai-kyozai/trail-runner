@@ -146,13 +146,13 @@ function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1)*(S.packK||1));
   if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。8 キーで食料を食べると、歩きながらスタミナがもどります。立ち止まっても少しずつもどります。':'スタミナが少なくなりました。食料はもうありません。立ち止まると少しずつもどります。',3.4)}
   if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
 // 山道を作る（登山者 S は、まだ作らない。山小屋で道をえらび直すときも、ここから作り直す）
-function buildCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];const plan=wParse(seed);C=genCourse(lv,seed,extra&&extra.practice?{rivers:['ford','deep']}:plan?{plan}:null);NV=C.nv||null;
+function buildCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];const plan=wParse(seed);if(plan&&extra&&extra.practice)plan.prac=1;C=genCourse(lv,seed,plan?{plan}:null);NV=C.nv||null;
   for(const k in PL)delete PL[k];for(const k in WL)delete WL[k];C.plats.forEach(p=>PL[p.id]=p);C.walls.forEach(w=>{WL[w.id]=w;makeHolds(w)});
   let acc=0;for(const l of C.legs){l.len=l.p?Math.abs(l.b-l.a):(WL[l.w].by-WL[l.w].top);l.s=acc;acc+=l.len}ROUTE_LEN=acc;if(NV)nvAfter();else placeHuts(seed);
   buildWorld();riverInit();dirtReset();scrReset();RVK={U:0,D:0};CH=makeChar(40,surf(C.plats[0],40))}
 function startCourse(lv,seed,extra){seed=seed||('t'+Date.now().toString(36));buildCourse(lv,seed,extra);
   S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
-     eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});if(NV){S.limit=nvLimit(NV,S.limit);nvStart()}
+     eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});if(NV){S.limit=S.practice?nvPrac(NV,S.limit):nvLimit(NV,S.limit);nvStart()}
   if(NV)alpInit();invInit();lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=ZOOM.walk;if(typeof sndNewClimb==='function')sndNewClimb()}
 /* ---- 風 ---- */
 function windNow(){if(!LV.wind)return 0;const t=WIND.t,dirn=NV?NV.wdir:Math.sin(t*.045+1)>-.35?-1:1;

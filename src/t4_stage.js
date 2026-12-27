@@ -73,7 +73,8 @@ let TIPE=null;function tipShow(t){if(!TIPE){TIPE=document.createElement('div');T
 function tipHide(){if(TIPE)TIPE.remove()}
 document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('#lay [data-tip]');if(t)tipShow(t);else tipHide()});document.addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('#lay [data-tip]');if(t&&t.matches(':focus-visible'))tipShow(t);else tipHide()});document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('[data-tip]')))tipHide()});
 /* ---- 案内の文のキーの名前を、指で遊ぶときは画面のボタンの名前にかえる ---- */
-const TCHT=[[/E キーを押すと（画面の「雪をぬぐう」を押しても）/g,'画面の「雪をぬぐう」を押すと'],[/左手（F）と右手（J）/g,'「左手」と「右手」'],[/F・J/g,'「左手」「右手」'],[/そばで F を/g,'そばで「拾う」を'],[/([1-8]) キー/g,'画面の下の $1 '],[/（スペース）/g,'（「ジャンプ」）'],[/スペース(キー)?/g,'「ジャンプ」'],[/Shift( キー)?/g,'「ダッシュ」'],[/↓/g,'「しゃがむ」'],[/← →/g,'◀ ▶'],[/I で/g,'「リュック」で'],[/I キー/g,'「リュック」'],[/をクリック(（タップ）)?/g,'をタップ'],[/（Q）/g,''],[/Q か、/g,'地図をさわるか、'],[/Q キー(で|を)/g,(m,p)=>'下のベルトの「地図」'+p]];
+const TCHN=['ロープ','ピッケル','ストック','アイゼン','酸素','ライト','雨具','食料'];
+const TCHT=[[/E キーを押すと（画面の「雪をぬぐう」を押しても）/g,'画面の「雪をぬぐう」を押すと'],[/左手（F）と右手（J）/g,'「左手」と「右手」'],[/F・J/g,'「左手」「右手」'],[/そばで F を/g,'そばで「拾う」を'],[/([1-8]) キーを押して/g,(m,n)=>`下のベルトの「${TCHN[n-1]}」をさわって`],[/([1-8]) キーで/g,(m,n)=>`下のベルトの「${TCHN[n-1]}」をさわって、`],[/（[1-8] キー）/g,''],[/（スペース）/g,'（「ジャンプ」）'],[/スペース(キー)?/g,'「ジャンプ」'],[/Shift( キー)?/g,'「ダッシュ」'],[/↓/g,'「しゃがむ」'],[/← →/g,'◀ ▶'],[/→ を押/g,'▶ を押'],[/← を押/g,'◀ を押'],[/I で/g,'「リュック」で'],[/I キー/g,'「リュック」'],[/をクリック(（タップ）)?/g,'をタップ'],[/（Q）/g,''],[/Q か、/g,'地図をさわるか、'],[/Q キー(で|を)/g,(m,p)=>'下のベルトの「地図」'+p]];
 function tchTx(h){if(INM.touch)for(const [a,b] of TCHT)h=h.replace(a,b);return h}
 /* ---- 指で遊ぶときのボタン：いま使えるものだけを出す ---- */
 // D のボタンは、道では「しゃがむ」（強い風・雷）、岩壁では「支点」、落石のときは「身をよせる」になる
