@@ -55,6 +55,10 @@ const ready=()=>RIG.back&&RIG.back.body&&RIG.front&&RIG.front.head;
 const X0=p=>p.pts[0][0],X1=p=>p.pts[p.pts.length-1][0];
 function surf(p,x){const a=p.pts;if(x<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(x<=a[i][0]){const f=(x-a[i-1][0])/((a[i][0]-a[i-1][0])||1);return a[i-1][1]+(a[i][1]-a[i-1][1])*f}return a[a.length-1][1]}
 const inR=(rs,x)=>(rs||[]).some(s=>x>=s[0]&&x<=s[1]);
+// すき間（gap）の両がわの道。つづら折りでは、同じ x に高さのちがう道が重なるので、高さのいちばん近い組をえらぶ（pa・pb＝道の番号、ya・yb＝両がわのふちの高さ）
+function gapLk(g){if(g.pa!==undefined)return g;g.pa=g.pb=null;let d0=1e9;const R0=C.plats.filter(q=>Math.abs(X0(q)-g.b)<3);for(const a of C.plats)if(Math.abs(X1(a)-g.a)<3)for(const b of R0){if(a===b)continue;const ya=surf(a,g.a),yb=surf(b,g.b),d=Math.abs(ya-yb);if(d<d0){d0=d;g.pa=a.id;g.pb=b.id;g.ya=ya;g.yb=yb}}return g}
+// x の所にあるすき間のうち、高さ y の道にいちばん近い物（m＝両がわへ広げて見るはば、lim＝高さのちがいの限度、f＝種類の条件）
+function gapAt(x,y,m,lim,f){let r=null,d0=lim;for(const g of C.gaps){if(x<=g.a-m||x>=g.b+m||f&&!f(g)||gapLk(g).pa==null)continue;const d=Math.min(Math.abs(y-g.ya),Math.abs(y-g.yb));if(d<d0){d0=d;r=g}}return r}
 function makeHolds(w){const r=rng(w.seed*31+LV.n),H=[];if(w.rope){w.holds=[];return}if(NV){alpHolds(w);return}const dy=LV.dy,n=Math.ceil((w.by-w.top-6)/dy);let id=0;
   for(let i=1;i<=n;i++){const f=i/n,y=Math.max(w.top+6,w.by-i*dy),cx=w.bx+14+(w.ex-w.bx-14)*f;
     const a={id:w.id+'_'+(id++),x:cx-13+(r()-.5)*7,y:y+(r()-.5)*5},b={id:w.id+'_'+(id++),x:cx+13+(r()-.5)*7,y:y+(r()-.5)*5};
@@ -236,14 +240,14 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
   if(gnd&&dash&&LV.rain&&Math.acos(Math.min(1,S.gndN))>.4){S.wetT=(S.wetT||0)+dt;if(S.wetT>.7){S.wetT=0;Body.setVelocity(b,{x:-dir*3,y:0});miss('rainslip','ぬれた急な道でダッシュして、足をすべらせました。')}}
   if(onIce&&S.eq.feet!=='cramp'&&gnd&&Math.abs(b.velocity.x)>1.2&&b.velocity.x*p.dir<0&&!S.iceT){S.iceT=1;miss('iceslip','凍った斜面ですべりました。アイゼンをつけてから進みます。');setTimeout(()=>S&&(S.iceT=0),2500)}
   // 穴（すき間・クレバス）に落ちかけたら、向こう側の地面の縁を手でつかむ（向こうの縁にぶつかって、はね返ったときも、進む向きの縁をつかむ）
-  if(b.velocity.y>0&&T-S.gnd>.06){const gp=C.gaps.find(q=>x>q.a+1&&x<q.b-1&&q.kind!=='crumble');
-    if(gp){const dir=S.face||Math.sign(b.velocity.x)||1,rx=dir>0?gp.b:gp.a,fp=C.plats.find(q=>Math.abs((dir>0?X0(q):X1(q))-rx)<4);
-      if(fp){const ry=surf(fp,rx);if(feetY()>ry+14){grabLedge(rx,ry,dir,fp,gp.kind==='crev'?'crevasse':'gap');return}}}}
+  if(b.velocity.y>0&&T-S.gnd>.06){const gp=gapAt(x,surf(PL[S.plat],x),-1,70,q=>q.kind!=='crumble');
+    if(gp){const dir=S.face||Math.sign(b.velocity.x)||1,rx=dir>0?gp.b:gp.a,fp=PL[dir>0?gp.pb:gp.pa];
+      if(fp){const ry=dir>0?gp.yb:gp.ya;if(feetY()>ry+14){grabLedge(rx,ry,dir,fp,gp.kind==='crev'?'crevasse':'gap');return}}}}
   // 道のはし（つづら折りの曲がり角など）から足をふみはずしたら、その道の縁を手でつかむ
-  if(T-S.gnd>.06&&b.velocity.y>0&&!C.gaps.some(q=>x>q.a-30&&x<q.b+30)){const ep=x>X1(p)?p.pts[p.pts.length-1]:x<X0(p)?p.pts[0]:null;
+  if(T-S.gnd>.06&&b.velocity.y>0&&!gapAt(x,surf(p,x),30,70)){const ep=x>X1(p)?p.pts[p.pts.length-1]:x<X0(p)?p.pts[0]:null;
     if(ep&&Math.abs(x-ep[0])>3&&feetY()>ep[1]+14&&!C.plats.some(q=>q!==p&&x>=X0(q)-2&&x<=X1(q)+2&&Math.abs(surf(q,x)-(b.position.y+12))<14)){grabLedge(ep[0],ep[1],x>ep[0]?-1:1,p,'edge');return}}
   // すき間・クレバスに落ちた
-  const sp2=PL[S.safe.plat];if(b.position.y>surf(sp2,S.safe.x)+230){const gp=C.gaps.find(q=>x>q.a-60&&x<q.b+60);
+  const sp2=PL[S.safe.plat];if(b.position.y>surf(sp2,S.safe.x)+230){const gp=gapAt(x,surf(sp2,S.safe.x),60,1e9);
     if(gp&&gp.kind==='crev'&&S.eq.hand==='axe'){backToSafe();if(typeof sndPlay==='function')sndPlay('axe');toast('クレバスに落ちかけましたが、ピッケルで体を支えて、はい上がりました。',3);return}
     if(gp&&gp.kind==='crumble'){backToSafe();miss('crumble',(gp.snow?'雪の橋':'もろい岩棚')+'の上で足が止まり、足場ごと落ちました。乗ったら止まらずに、ひと続きにわたります。');return}
     backToSafe();miss(gp&&gp.kind==='crev'?'crevasse':'gap',gp&&gp.kind==='crev'?'クレバスに落ちかけました。ダッシュ（Shift）しながらジャンプします。':'足をふみはずしました。すき間の手前でジャンプします。');return}

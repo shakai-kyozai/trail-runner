@@ -103,8 +103,7 @@ function drawMass(){W();const H=C.H,gr=G.createLinearGradient(0,40,0,-H);const s
     if(w.rope){const lg=G.createLinearGradient(a,0,b,0);lg.addColorStop(0,'rgba(255,255,255,.0)');lg.addColorStop(.5,'rgba(255,255,255,.12)');lg.addColorStop(1,'rgba(0,0,0,.1)');G.fillStyle=lg;G.fillRect(a,w.top,b-a,w.by-w.top)}
     else{G.strokeStyle='rgba(20,18,16,.35)';G.lineWidth=1.5;for(let i=0;i<7;i++){const x=a+10+i*(b-a-20)/6;G.beginPath();G.moveTo(x,w.top+8);for(let y=w.top+8;y<w.by;y+=18)G.lineTo(x+Math.sin(y*.13+i)*5,y);G.stroke()}}
     if(w.snowy){G.fillStyle='rgba(255,255,255,.55)';G.fillRect(a,w.top-3,b-a,5)}else{G.fillStyle='rgba(255,255,255,.12)';G.fillRect(a,w.top-2,b-a,4)}}
-  for(const gp of C.gaps){const pa=C.plats.find(p=>Math.abs(X1(p)-gp.a)<2),pb=C.plats.find(p=>Math.abs(X0(p)-gp.b)<2);if(!pa||!pb)continue;const ya=surf(pa,gp.a),yb=surf(pb,gp.b);
-    drawGap(gp,ya,yb)}}
+  for(const gp of C.gaps)if(gapLk(gp).pa!=null)drawGap(gp,gp.ya,gp.yb)}
 // 穴・クレバス：ふちはぎざぎざの岩（雪）で、中は下へ行くほど暗くなり、底は見えない
 function drawGap(gp,ya,yb){const crev=gp.kind==='crev',w=gp.b-gp.a,D=crev?150:125,top=Math.min(ya,yb),sd=gp.a*.37;
   const N=12,L=[],Rr=[];

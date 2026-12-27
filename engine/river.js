@@ -44,9 +44,10 @@ function waterStep(r,dt){const w=r.W,{n,gd,h,q}=w,g=9.8,dx=WDX/WPX,k=dt/dx;
   {const tb=w.tb,m=new Float32Array(n);for(let i=0;i<n;i++)m[i]=tb[i]*h[i];for(let i=1;i<n;i++){const F=k*q[i]*(q[i]>0?tb[i-1]:tb[i]);m[i-1]-=F;m[i]+=F}
    for(let i=0;i<n;i++){const hn=h[i]+k*(q[i]-q[i+1]);tb[i]=hn>.02?Math.max(0,Math.min(1,m[i]/hn)):0}for(let i=1;i<n-1;i++)tb[i]+=(tb[i-1]+tb[i+1]-2*tb[i])*.04;for(let i=0;i<n;i++)tb[i]*=1-.03*dt}
   for(let i=0;i<n;i++){h[i]+=k*(q[i]-q[i+1]);if(h[i]<0)h[i]=0}}
-// x の所の水面（px）と深さ（px）。水がなければ null
-function waterAt(x){for(const r of C.rivers||[]){if(!r.W||x<r.a||x>r.b)continue;const w=r.W,f=(x-r.a)/WDX,i=Math.min(w.n-2,Math.floor(f)),t=f-i,hh=w.h[i]*(1-t)+w.h[i+1]*t;if(hh<.03)return null;
-    return{top:-(w.gd[i]*(1-t)+w.gd[i+1]*t+hh)*WPX,d:hh*WPX,r,i}}return null}
+// x の所の水面（px）と深さ（px）。水がなければ null。同じ x に高さのちがう川が重なる山もあるので、いまの体の高さにいちばん近い川を見る（岸より下にいるときは、真下の川まで）
+function waterAt(x){const y0=(S&&S.dead?CH.torso:CH.base).position.y;let r=null,d0=1e9;for(const q of C.rivers||[]){if(!q.W||x<q.a||x>q.b||q.y<y0-130)continue;const d=Math.abs(q.y-y0);if(d<d0){d0=d;r=q}}
+  if(!r)return null;{const w=r.W,f=(x-r.a)/WDX,i=Math.min(w.n-2,Math.floor(f)),t=f-i,hh=w.h[i]*(1-t)+w.h[i+1]*t;if(hh<.03)return null;
+    return{top:-(w.gd[i]*(1-t)+w.gd[i+1]*t+hh)*WPX,d:hh*WPX,r,i}}}
 // 水に入った体が、波を立て、川底の泥をかき回し、しぶきを上げる
 function stirWater(x,vx,dt,k){const wt=waterAt(x);if(!wt)return null;const w=wt.r.W,i=wt.i;if(i>0&&i<w.n)w.q[i]+=vx*.01*Math.min(1,wt.d/WPX)*k;
   for(let j=Math.max(0,i-2);j<=Math.min(w.n-1,i+2);j++)w.tb[j]=Math.min(1,w.tb[j]+2.5*dt*(.3+Math.abs(vx)*.4)*k);
@@ -108,7 +109,7 @@ function travCtl(dt){const v=S.tv,r=v.r;useSt(RIV.trav.hang*dt);
   if(v.mv){v.mv.t+=dt*(v.mv.k||1)/(.26*(1-CLIMB.k*(v.combo||0)));const g=CH.grab[v.mv.l];if(g)g.length=Math.max(0,g.length-dt*45);if(v.mv.t>=1){v.mv=null;v.endT=S.t;if(v.next){const n=v.next;v.next=null;if(Math.min(v.on.LH,v.on.RH)<r.b-2)travGo(n)}}}   // 向こう岸に両手がとどいたら、続けて押していても、そこで渡り終える
   for(const k of LIMBS)if(CH.grab[k]&&!(v.mv&&v.mv.l===k))CH.grab[k].length=Math.max(0,CH.grab[k].length-dt*20);
   if(S.stam<=0&&Math.random()<.22*dt){miss('trav','力がつきて、ロープから手がすべりそうになりました。');return}
-  if(Math.min(v.on.LH,v.on.RH)>=r.b-2&&!v.mv){releaseAll();const p=C.plats.find(q=>Math.abs(X0(q)-r.b)<3&&q.id!==r.p);S.mode='walk';S.tv=null;
+  if(Math.min(v.on.LH,v.on.RH)>=r.b-2&&!v.mv){releaseAll();const p=C.plats.filter(q=>Math.abs(X0(q)-r.b)<3&&q.id!==r.p).sort((a,b)=>Math.abs(surf(a,r.b)-r.y)-Math.abs(surf(b,r.b)-r.y))[0];S.mode='walk';S.tv=null;
     if(p){S.plat=p.id;setChar(r.b+14,surf(p,r.b+14));S.safe={x:r.b+14,plat:p.id}}S.face=1;S.gnd=T;toast('向こう岸に着きました。',1.6)}}
 /* ---- 流される（まちがえたとき） ---- */
 function splash(x,y,n){for(let k=0;k<n;k++)S.fx.push({drop:1,x:x+(Math.random()-.5)*16,y,vx:(Math.random()-.5)*3,vy:-2-Math.random()*3,life:.9,wet:1})}

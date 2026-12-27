@@ -78,7 +78,7 @@ function hudMsg(){const sw=Math.abs(WIND.v),x=CH.base.position.x,W2=1,F={k:'F'},
   if(LV.dizzyT&&S.hyp>LV.dizzyT*.5&&!S.eq.oxy)return{w:W2,p:tch?['息が苦しくなってきました。酸素ボンベを使います']:['息が苦しくなってきました。',{k:'5'},'で酸素ボンベを使います']};
   if(S.slide)return{p:['足もとがくずれています。止まらずに進みます']};
   if(S.choose)return{p:tch?['深い川です。画面を押すと、ロープにつかまります']:['深い川です。',{k:'→'},'でロープにつかまります']};
-  if(S.mode==='walk'&&C.rivers){const r=C.rivers.find(r=>r.rising&&r.p===S.plat&&x>r.a-260&&x<r.b+40);if(r)return{p:[`水かさが増える川です（＋${Math.round(riseNow(r)/WPX*100)} cm）。早めにわたります`]}}
+  if(S.mode==='walk'&&C.rivers){const r=C.rivers.find(r=>r.rising&&r.p===S.plat&&x>r.a-260&&x<r.b+40);if(r){const cm=Math.round(riseNow(r)/WPX*100);return{p:[cm<3?'これから水かさが増える川です。早めにわたります':`水かさが増えている川です（＋${cm} cm）。早めにわたります`]}}}
   if(S.mode==='walk'&&S.stam<TT.st.max*.25&&!S.eat)return{w:W2,p:S.food>0?(tch?['スタミナが少なくなりました。食料を食べます']:['スタミナが少なくなりました。',{k:'8'},'で食料を食べます']):['スタミナが少なくなりました。立ち止まって休みます']};
   return null}
 // 手を動かすキー（F・J）。次に押す手がだいだい色になる。押してよい時間は、まわりの輪がいっぱいになって光る

@@ -80,7 +80,7 @@ function flatMass(){W();const V=VIEW(),x0=V.x0-140,x1=V.x1+140,y0=V.y0-140,y1=V.
   // 稜線：明るいふちと、黒い線
   G.save();envPath();G.clip();G.lineWidth=11;for(let i=1;i<ENV.length;i++){const e=ENV[i];if(e[0]<x0||e[0]>x1)continue;G.strokeStyle=FP[fz(e[1]+4)].l;G.beginPath();G.moveTo(ENV[i-1][0],ENV[i-1][1]);G.lineTo(e[0],e[1]);G.stroke()}G.restore();
   G.strokeStyle=FI;G.lineWidth=2;G.beginPath();ENV.forEach((e,i)=>i?G.lineTo(e[0],e[1]):G.moveTo(e[0],e[1]));G.stroke();
-  for(const gp of C.gaps){const pa=C.plats.find(p=>Math.abs(X1(p)-gp.a)<2),pb=C.plats.find(p=>Math.abs(X0(p)-gp.b)<2);if(pa&&pb)flGap(gp,surf(pa,gp.a),surf(pb,gp.b))}}
+  for(const gp of C.gaps)if(gapLk(gp).pa!=null)flGap(gp,gp.ya,gp.yb)}
 // 岩壁：たての割れ目がある岩。一枚岩（ロープ）は、なめらかな灰色の板
 function flWall(w){const V=VIEW(),a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;if(b<V.x0-20||a>V.x1+20||w.by<V.y0-20||w.top>V.y1+20)return;const sd=w.seed%97,H=w.by-w.top,sn=w.snowy,c=w.rope?['#a3a9ae','#8c9298','#bcc2c6']:w.ice&&NV?['#a9d3ea','#84b8d6','#d3edf9']:sn?['#9aa3ad','#808a95','#b5bec7']:['#a08c74','#85725c','#b8a58c'];
   const L=[],R2=[];for(let y=w.by+4;y>w.top;y-=w.rope?60:20)L.push([a+(h2(y,sd)-.5)*(w.rope?3:11),y]);L.push([a+3,w.top]);for(let y=w.top;y<w.by;y+=w.rope?60:20)R2.push([b+(h2(y,sd+5)-.5)*(w.rope?3:11),y]);R2.push([b,w.by+4]);
