@@ -102,10 +102,12 @@ function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
   s.state='fall';s.fellBy=by;s.fellY=CH.base.position.y;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
-  if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
+  if(by==='time'){const o=overTx();toast(`${o[0]}。${o[1]}`,4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
+// 時間切れのわけ：日がくれたか、（白夜などで）行動の終わりの時刻になったか
+function overTx(){return NV&&NV.h<NV.ss-.1?[`行動の終わりの時刻（${pnH(NV.turn)}）になりました`,'これより先へ進むと、下山する時間と体力がなくなります。']:['日がくれて、これ以上登れなくなりました','']}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
 const qK=()=>NV?NVT.quiz:1;

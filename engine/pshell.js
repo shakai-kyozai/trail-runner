@@ -1,6 +1,6 @@
 /* ===== 試しコースのページ（ソーシャルトレイルにはつながない） ===== */
 const cv=document.getElementById('cv'),g=cv.getContext('2d');const KS=cv.width/1280;
-let S=null,run=false;
+let S=null,run=false,VS=null;   // VS＝みんなで登る（ここでは使わない）
 const toastEl=document.getElementById('toast');function toast(h,s=2.6){toastEl.innerHTML=h;toastEl.classList.add('on');toastT=s}
 function canControl(){return run&&!!S}
 function drawIdle(){g.fillStyle='#2a3a4a';g.fillRect(0,0,cv.width,cv.height)}

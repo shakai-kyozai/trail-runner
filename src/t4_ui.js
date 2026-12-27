@@ -81,7 +81,7 @@ function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type]
   go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.ev.pit){}else if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
 /* ---- 滑落：この地点に標識を立てる ---- */
 function askMark(){const s=S;let ic=0,ph=null;const kinds=['応援','無念','注意'];
-  ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?'日がくれて、これ以上登れなくなりました':'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>
+  ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?overTx()[0]:'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>
     <h3>しるし</h3><div class="ic">${TUNE.icons.map((n,i)=>`<button class="b" data-ic="${i}" title="${n}" aria-label="${n}">${iconSvg(i)}</button>`).join('')}</div>
     <h3>ことば</h3><div class="phs">${kinds.map(k=>`<div><small>${k}</small>${INIT.phrases.filter(p=>p.kind===k).map(p=>`<button class="b" data-ph="${p.id}">${esc(p.text)}</button>`).join('')}</div>`).join('')}</div>
     <p class="row end"><button class="b main" id="mk" disabled>${uic('flag')}標識を立てる</button></p></div></div>`;

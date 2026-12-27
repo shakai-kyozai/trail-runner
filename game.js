@@ -2783,7 +2783,7 @@ function flHut(h){if(NV&&h.kind==='camp'){flTent(h);return}const p=PL[h.p];if(!p
   // 入り口・窓・灯り
   G.fillStyle='#4c3220';G.strokeStyle=FI;G.lineWidth=2;G.beginPath();G.roundRect(-34,-36,24,36,[4,4,0,0]);G.fill();G.stroke();G.fillStyle='#7a5232';G.fillRect(-31,-33,18,30);G.strokeStyle='#4c3220';G.lineWidth=1.4;G.beginPath();G.moveTo(-22,-33);G.lineTo(-22,-3);G.stroke();G.fillStyle='#f0c860';G.beginPath();G.arc(-15,-17,1.8,0,7);G.fill();
   G.fillStyle=on?'#ffdf8a':'#4e5a66';G.strokeStyle=FI;G.lineWidth=2;G.beginPath();G.roundRect(6,-36,30,20,2);G.fill();G.stroke();G.strokeStyle='#5d3f26';G.lineWidth=2.4;G.beginPath();G.moveTo(21,-35);G.lineTo(21,-17);G.moveTo(7,-26);G.lineTo(35,-26);G.stroke();if(on){G.fillStyle='rgba(255,223,138,.24)';G.beginPath();G.arc(21,-26,30,0,7);G.fill()}
-  G.restore();if(NV)flName(h,x,y-52);else{G.fillStyle='#efe2c2';G.strokeStyle=FI;G.lineWidth=1.8;G.beginPath();G.roundRect(x-23,y-75,46,16,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 12px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText('山小屋',x,y-62.6);G.textAlign='left'}
+  G.restore();if(NV){G.strokeStyle=FI;G.lineWidth=5;G.beginPath();for(const q of [-20,20]){G.moveTo(x+q,y-66);G.lineTo(x+q,y-78)}G.stroke();G.strokeStyle='#8a6240';G.lineWidth=2.6;G.stroke();flName(h,x,y-72)}else{G.fillStyle='#efe2c2';G.strokeStyle=FI;G.lineWidth=1.8;G.beginPath();G.roundRect(x-23,y-75,46,16,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 12px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText('山小屋',x,y-62.6);G.textAlign='left'}
   if(on)for(let i=0;i<3;i++){const u=(T*.35+i/3)%1;G.fillStyle=`rgba(236,240,242,${.65*(1-u)})`;G.beginPath();G.arc(x+d*26+u*14*(WIND.v<0?-1:1),y-100-u*34,4+u*7,0,7);G.fill()}}
 function flBoard(b,on){const p=PL[b.p];if(!p)return;const x=b.x,y=surf(p,x);for(const q of [-14,14]){G.strokeStyle=FI;G.lineWidth=5;G.beginPath();G.moveTo(x+q,y+1);G.lineTo(x+q,y-42);G.stroke();G.strokeStyle='#8a6240';G.lineWidth=2.6;G.stroke()}G.fillStyle=on?'#fff6dc':'#e9d9b4';G.strokeStyle=FI;G.lineWidth=2;G.beginPath();G.roundRect(x-23,y-50,46,27,3);G.fill();G.stroke();G.strokeStyle='#8a7a5c';G.lineWidth=1.6;G.beginPath();for(let i=0;i<3;i++){G.moveTo(x-17,y-43+i*6);G.lineTo(x+(i===2?5:17),y-43+i*6)}G.stroke();fPoly([[x-27,y-50],[x,y-60],[x+27,y-50],[x+24,y-47],[x,y-55],[x-24,y-47]],'#4f7a4c',FI,1.6);if(on){const k=Math.sin(T*5)*2;fPoly([[x-6,y-72+k],[x+6,y-72+k],[x,y-64+k]],'#ffc83d',FI,1.6)}}
 /* ---- 岩壁の手がかり・ロープ ---- */
@@ -3478,6 +3478,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
         else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
         else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
       else if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
+      if(k==='prop_flora'&&NV&&(/[bf]/.test(vgSea('grass'))||vgSea('grass')==='y'&&Math.abs(NV.m.lat)>20)){k='prop_boulder';h*=.8}   // 花は、草が緑の季節だけ
       if(k&&k!=='prop_log')DECO.push({k,x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h})}
     for(const s of p.ice||[]){const x=s[1]+14;if(x<x1-10&&!near(x,avoid,50))DECO.push({k:'prop_ice',x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h:14+RD()*6})}}
   // 柱・道標・倒木・段の画像は、コースごとに決まった順でまぜる
@@ -3883,10 +3884,12 @@ function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
   s.state='fall';s.fellBy=by;s.fellY=CH.base.position.y;s.fellX=Math.round(rxNow()/ROUTE_LEN*10000);if(VS)vsSend('f',s.fellX);hidePads();HQ=null;if(by==='time')s.fellHaz='';if(Q){Q.done=true;Q=null}ui.innerHTML='';s.halt=false;
-  if(by==='time'){toast('日がくれて、これ以上登れなくなりました。',4)}die(by==='time'?'dusk':(type||'fallover'))}
+  if(by==='time'){const o=overTx();toast(`${o[0]}。${o[1]}`,4)}die(by==='time'?'dusk':(type||'fallover'))}
 function fallTick(dt){engineStep(dt)}
 function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
+// 時間切れのわけ：日がくれたか、（白夜などで）行動の終わりの時刻になったか
+function overTx(){return NV&&NV.h<NV.ss-.1?[`行動の終わりの時刻（${pnH(NV.turn)}）になりました`,'これより先へ進むと、下山する時間と体力がなくなります。']:['日がくれて、これ以上登れなくなりました','']}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
 const qK=()=>NV?NVT.quiz:1;
@@ -4510,7 +4513,7 @@ function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type]
   go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.ev.pit){}else if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
 /* ---- 滑落：この地点に標識を立てる ---- */
 function askMark(){const s=S;let ic=0,ph=null;const kinds=['応援','無念','注意'];
-  ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?'日がくれて、これ以上登れなくなりました':'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>
+  ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?overTx()[0]:'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>
     <h3>しるし</h3><div class="ic">${TUNE.icons.map((n,i)=>`<button class="b" data-ic="${i}" title="${n}" aria-label="${n}">${iconSvg(i)}</button>`).join('')}</div>
     <h3>ことば</h3><div class="phs">${kinds.map(k=>`<div><small>${k}</small>${INIT.phrases.filter(p=>p.kind===k).map(p=>`<button class="b" data-ph="${p.id}">${esc(p.text)}</button>`).join('')}</div>`).join('')}</div>
     <p class="row end"><button class="b main" id="mk" disabled>${uic('flag')}標識を立てる</button></p></div></div>`;

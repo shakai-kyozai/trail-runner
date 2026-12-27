@@ -66,6 +66,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
         else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
         else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
       else if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
+      if(k==='prop_flora'&&NV&&(/[bf]/.test(vgSea('grass'))||vgSea('grass')==='y'&&Math.abs(NV.m.lat)>20)){k='prop_boulder';h*=.8}   // 花は、草が緑の季節だけ
       if(k&&k!=='prop_log')DECO.push({k,x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h})}
     for(const s of p.ice||[]){const x=s[1]+14;if(x<x1-10&&!near(x,avoid,50))DECO.push({k:'prop_ice',x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h:14+RD()*6})}}
   // 柱・道標・倒木・段の画像は、コースごとに決まった順でまぜる
