@@ -50,6 +50,9 @@ function vsPlayers(d){const p=(d&&d.p)||{};
 const pName=p=>p?(p.title?p.title+'・':'')+p.label:'登山者';
 const badge=p=>`<span class="vsb" style="background:${VSC.col[p.i%4]}">${LET[p.i%4]}</span>`;
 const pRow=(p,extra)=>`<div class="vsr">${badge(p)}<img src="${svgSrc(p.svg)}" alt=""><span class="vsn">${esc(p.label)}${p.title?'<br><small>'+esc(p.title)+'</small>':''}</span>${extra||''}</div>`;
+// 部屋の人の札：呼び名、その下に「あなた」「部屋の主」か称号、右に準備のしるし（せまい画面で4人ならんでも、呼び名が読めるようにする）
+const vsCard=p=>{const me=p.uid===VS.uid,sub=[me?'あなた':'',p.uid===VS.data.meta.host?'部屋の主':''].filter(Boolean).join('・')||p.title;
+  return `<div class="vsr${me?' me':''}" data-tip="${esc(pName(p))}">${badge(p)}<img src="${svgSrc(p.svg)}" alt=""><span class="vsn"><b>${esc(p.label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="${p.ready?'vsready':'vswait'}" role="img" aria-label="${p.ready?'準備ができた':'準備中'}">${p.ready?uic('check'):'準備中'}</span></div>`};
 function vsStatus(t){const s=$('#vsst');if(s)s.textContent=t||''}
 const lobbyPath=id=>'lobby/'+vsKey(VS.mtn.unitId)+'/'+id;
 
@@ -125,7 +128,7 @@ function vsRoomView(ps){const v=VS,max=R.maxPlayers||4,lv=vsLv(v.mtn),seed=Strin
   const clv=vsRoomLv();if(clv+seed!==v.curLv){if((v.curLv||v.host)&&(ps.find(p=>p.uid===v.uid)||{}).ready){v.ready=false;const b=$('#prdy');b.textContent='準備ができた';b.classList.remove('main');fb('PATCH','rooms/'+v.room+'/p/'+v.uid,{ready:false}).catch(()=>{})}v.curLv=clv+seed;const s=$('#vslv');if(s){s.innerHTML=levelRow(clv,v.rec,v.host);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lv;fb('PATCH','rooms/'+v.room+'/meta',{lv:n}).catch(e=>vsStatus(e.message));fb('PATCH',lobbyPath(v.room),{lv:n}).catch(()=>{})})}
     prepPanel($('#prep'),clv,seed,v.pack,p=>{v.pack=p});const lt=$('#vslt');if(lt)lt.textContent=P?`${(wRoute(M,P.rt)||{}).name||''}　レベル${clv}`:`レベル${clv}　${lvName(clv)}（${LEVELS[clv-1].name}）`;if(P)$('#vsmt').textContent=M.name}
   const list=ps.slice(0,max);$('#vsn').textContent=`${list.length}／${max}人　準備ができた人 ${list.filter(p=>p.ready).length}人`;
-  $('#vsmem').innerHTML=list.map(p=>pRow(p,'<span class="vsx">'+(p.ready?'<span class="vsready">✓ 準備ができた</span>':'<span class="small">準備中</span>')+'<span>'+(p.uid===v.uid?'<span class="tag">あなた</span>':'')+(p.uid===v.data.meta.host?'<span class="tag">部屋の主</span>':'')+'</span></span>')).join('');
+  $('#vsmem').innerHTML=list.map(p=>vsCard(p)).join('');$('#vsmem').classList.toggle('four',list.length>3);
   const g2=$('#go');if(g2&&!v.starting){g2.disabled=list.length<2;$('#gon').textContent=list.length<2?'2人以上そろうと出発できます。':list.every(p=>p.ready)?'全員の準備ができました。':'まだ準備中の人がいます。出発すると、ほかの人は入れません。'}}
 async function vsStart(){const v=VS,ps=vsPlayers(v.data).slice(0,R.maxPlayers||4);if(ps.length<2)return;v.starting=1;vsStatus('問題を受け取っています…');
   let qs;try{qs=await call('gameQuestions',v.mtn.unitId,R.questionsPerClimb,vsRoomLv())}catch(e){v.starting=0;vsStatus(String(e&&e.message||e));return}
