@@ -149,13 +149,19 @@ function dirtTex(im,k){if(!im)return null;const key=k+'|'+(im.src||'').length+'|
   const w=im.naturalWidth||im.width||100,h=im.naturalHeight||im.height||120,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);x.globalCompositeOperation='source-atop';
   let s=hashStr(k+w+'x'+h);const rr=()=>{s=(s*1103515245+12345)>>>0;return s/4294967296};
   if(k==='wet'){x.fillStyle='rgba(18,30,46,.55)';x.fillRect(0,0,w,h)}
+  else if(k==='snowF'||k==='snowS'){x.fillStyle=k==='snowF'?'#fbfdff':'#b4c9dc';x.fillRect(0,0,w,h)}
   else{const col=k==='mud'?['rgba(92,64,36,','rgba(70,48,28,','rgba(118,86,52,']:['rgba(246,249,252,','rgba(226,234,244,','rgba(255,255,255,'];
     for(let i=0;i<(w*h)/90;i++){const cx=rr()*w,cy=rr()*h,rad=(k==='mud'?1.5:2)+rr()*(k==='mud'?7:9)*(w/100);x.fillStyle=col[i%3]+(.55+rr()*.45)+')';x.beginPath();x.ellipse(cx,cy,rad,rad*(.6+rr()*.6),rr()*3,0,7);x.fill()}
     if(k==='mud'){for(let i=0;i<(w*h)/400;i++){x.fillStyle='rgba(60,40,22,.8)';x.beginPath();x.arc(rr()*w,rr()*h,.8+rr()*1.6,0,7);x.fill()}}}
   DIRTC[key]={im,c};return c}
 let DIRTK=null;
+// 雪（描画の絵）：くつ・ひざ・肩・ヘルメットなどに、かたまりでつく。体を全部白くぬると、りんかくが消えて、雪の上で見えなくなるため
+function drawSnowOn(o){const P=BF&&BF.P;if(!P||S.dead)return;const R0=BF.R0,h=P.head,Q=[],top=-o.h/PS,a=P.tilt+P.lean*.35,c=Math.cos(a),s=Math.sin(a),A=(x,y,rx,ry,q)=>{const f=(o.a-q)*5;if(f>0&&y-P.bob>top)Q.push([x,y-P.bob,rx*(.6+.4*Math.min(1,f)),ry*(.6+.4*Math.min(1,f))])},H=(x,y,rx,ry,q)=>A(h[0]+x*c-y*s,h[1]+x*s+y*c,rx,ry,q);
+  for(const k of ['l','r']){const l=k==='l'?0:1,L=P['L'+k],M=P['A'+k];A(L[2]+(l?2:-2),L[3]+2.5,8,4.6,.02+l*.04);A((L[0]+L[2])/2+(l?2:-2),(L[1]+L[3])/2,4.2,3.4,.16+l*.1);A(L[0]+(l?-2:2),L[1]-1,4,3.2,.52-l*.1);A(M[4]+(l?1:-1),M[5]-2.5,7.5,4.2,.3+l*.06);A(M[0],M[1]-1.5,4.4,3.4,.66-l*.08)}
+  H(-11,-19,9,5.2,.42);H(6,-24.500,8.500,4.2,.36);H(19,-12,4.6,4.2,.74);A(P.hipX-6,P.hipY-12,4.6,3.2,.58);A(P.hipX+8,P.hipY-5,3.8,2.8,.8);if(!Q.length)return;
+  for(const [k,col,dy] of [['snowS','#b4c9dc',1.5],['snowF','#fbfdff',0]]){G.save();W();G.translate(R0.x,R0.y);G.rotate(R0.a);G.scale(PS,PS);G.beginPath();for(const [x,y,rx,ry] of Q){G.moveTo(x+rx,y+dy);G.ellipse(x,y+dy,rx,ry,0,0,7)}G.clip();W();DIRTK={k,col};try{drawChar()}finally{DIRTK=null}G.restore()}}
 function drawDirt(){if(!S||!CH||!ready()||(S.dead&&S.dead.off&&Object.keys(S.dead.off).length))return;const b=CH.base.position,fy=b.y+6;
-  for(const k of ['wet','mud','snow']){const o=DRT[k];if(o.a<.03||o.h<2)continue;
+  for(const k of ['wet','mud','snow']){const o=DRT[k];if(o.a<.03||o.h<2)continue;if(k==='snow'&&isFlat()){drawSnowOn(o);continue}
     for(const [dh,ka] of [[0,.45],[5,.75]]){G.save();W();G.beginPath();G.rect(b.x-90,fy-o.h+dh,180,o.h+60);G.clip();G.globalAlpha=Math.min(1,o.a)*ka;
     DIRTK={k,col:k==='wet'?'rgba(18,30,46,.5)':k==='mud'?'#5e4126':'#f2f6fa'};try{drawChar()}finally{DIRTK=null}G.restore()}}}
 /* ---- 山小屋へ運ぶ物資：転んだり、落ちかけたりすると、1つ落とす ---- */

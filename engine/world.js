@@ -72,8 +72,10 @@ function wLit(G,x,y,s){if(s.z<=.01)return 0;const a=wSamp(G,G.sx,x,y),b=wSamp(G,
 function wTemp(m,mon,z){const c=m.clim;if(m.top){const f=(z-c.z)/(m.h-c.z);return wMix(c.t[mon],m.top[mon],f)}return c.t[mon]-(z-c.z)*(m.lap||.006)}
 // 1日の中の変化（午後2時ごろがいちばん高い）
 const wDay=(m,z,h)=>(m.dry?7:4.5)*(1-.5*wCl(z/6000,0,1))*Math.cos((h-14)/12*Math.PI);
-// 雪がつもっている高さ（m）：この3か月の気温で、雪がとけずに残る高さ。氷河（万年雪）の下のはしより上は、いつも雪と氷
-function wSnow(m,mon){const s=m._s||(m._s=[]);if(s[mon]!=null)return s[mon];const t=z=>.5*wTemp(m,mon,z)+.32*wTemp(m,(mon+11)%12,z)+.18*wTemp(m,(mon+10)%12,z)+(m.dryT||0);let lo=0,hi=9000;if(t(hi)>0)return s[mon]=9999;if(t(lo)<0)return s[mon]=0;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(t(c)>0)lo=c;else hi=c}return s[mon]=Math.round(hi/50)*50}
+// 雪がつもっている高さ（m）：山の表に snow があればその数。なければ、この3か月の気温で、雪がとけずに残る高さ
+function wSnow(m,mon){if(m.snow)return m.snow[mon];const s=m._s||(m._s=[]);if(s[mon]!=null)return s[mon];const t=z=>.5*wTemp(m,mon,z)+.32*wTemp(m,(mon+11)%12,z)+.18*wTemp(m,(mon+10)%12,z);let lo=0,hi=9000;if(t(hi)>0)return s[mon]=9999;if(t(lo)<0)return s[mon]=0;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(t(c)>0)lo=c;else hi=c}return s[mon]=Math.round(hi/50)*50}
+// 斜面の向きが r＝［はじめ, おわり］（度、時計まわり）の中か。a・b は wSlope と同じ（東・南へ下るかたむき）。氷河の残る向き（山の表の gasp）をしらべるのに使う
+const wGasp=(r,a,b)=>{if(!r)return true;const d=(Math.atan2(a,-b)*180/Math.PI+360)%360;return r[0]<=r[1]?d>=r[0]&&d<=r[1]:d>=r[0]||d<=r[1]};
 const wZero=(m,mon,dT)=>{let lo=-2000,hi=9500;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(wTemp(m,mon,c)+(dT||0)>0)lo=c;else hi=c}return Math.round(hi/50)*50};
 /* ---- 風：風上に高い山があると弱く（風下）、尾根と高い所で強い ---- */
 // 16の方角ごとに、風のあたり方（倍率）の表をつくっておく。d＝風がふいてくる方角

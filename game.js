@@ -241,7 +241,8 @@ everest:{w:86.74714,e:87.07286,s:27.94840,n:28.15160,u:3,m:4891,d:"!H)KMNOPSalgg
 
 /* ===== 世界の山の表（先生が書きかえる表） =====
    k＝山のしるし（標高の表 engine/wdem.js と同じ名前）　name＝名前　area＝場所　h＝標高（m）　lat・lon＝緯度・経度　belt＝山のなりたち
-   tree＝森林限界（これより高い所には、高い木が生えない。m）　glac＝氷河の下のはし（m。氷河のない山は 99999）　dry＝1 は乾燥した山　dryT＝雪の線の直し（℃）
+   tree＝森林限界（これより高い所には、高い木が生えない。m）　mead＝草や低い木が生える、いちばん高い所（m。書かない山は、森林限界から山頂までの3割の高さ）　glac＝氷河の下のはし（m。氷河のない山は 99999）　gasp＝氷河が残っている斜面の向き［はじめ, おわり］（度。時計まわり。書かない山は、どの向きにもある）　dry＝1 は乾燥した山
+   snow＝1〜12月の、雪のさかい目の高さ（m。9999 は雪なし）。雨季と乾季で雪の量が変わる、かわいた山だけに書く（書かない山は、気温から計算する。資料にない月はゲームの数）
    clim＝ふもとの町の気候。n＝町の名前、z＝標高、t＝1〜12月の平均気温（℃）、p＝1〜12月の降水量（mm）　top＝山頂の1〜12月の平均気温（資料がある山だけ）
    wind＝1〜12月の、山頂の風の［ふいてくる方角（度。北0・東90・南180・西270）, 強さ（m/s）］（ゲームの数。季節ごとの向きと強さの特ちょうは資料による）
    moist＝1〜12月の、雨や雪をもたらす しめった風の方角　side＝1 は、風上と風下で雨の多さが大きくちがう山　wetK＝山での雨の多さ（ふもとの町の何倍か）
@@ -272,7 +273,7 @@ const WMT=[
   ['kiyo','inar','zfr',{n:'稲荷山コース',w:'r',d:'日当たりのよい尾根の道です。'}],['inar','top','frf',{w:'r'}],['hika','tsur','fxz',{n:'いろはの森',w:'v'}]],
  s:['京王電鉄「高尾山 登山コース」','気象庁 平年値（八王子、1991〜2020年）','ウォーカープラス（高尾山の紅葉の時期と木）']},
 
-{k:'kosci',name:'コジオスコ山',area:'オーストラリア',h:2228,lat:-36.456,lon:148.264,belt:'グレートディバイディング山脈（古期造山帯）',tree:1850,glac:99999,
+{k:'kosci',name:'コジオスコ山',area:'オーストラリア',h:2228,lat:-36.456,lon:148.264,belt:'グレートディバイディング山脈（古期造山帯）',tree:1850,mead:2228,glac:99999,
  f:['オーストラリア大陸でいちばん高い山です。古い時代にできた山脈なので、長い間にけずられて、なだらかな形をしています。','南半球にあるので、日本の冬が夏にあたります。'],
  veg:[['gum',1]],grass:'gggyybbbbssg',
  va:220,ve:.95,vd:4,vx:1.9,rug:.5,pal:{r:[158,150,138],s:[196,186,152],m:[158,170,104]},
@@ -307,7 +308,7 @@ const WMT=[
   ['mi6','uma','saz',{n:'宝永火口',d:'宝永の噴火の火口を横切ります。'}],['uma','go7','zs']],
  s:['山梨県「令和8年度の富士登山について」','環境省・BE-PAL（各ルートの標高と時間）','気象庁 平年値（富士山・河口湖・御殿場、1991〜2020年）','ウォーカープラス（富士山五合目の紅葉の時期と木）']},
 
-{k:'yari',name:'槍ヶ岳',area:'日本・長野県と岐阜県',h:3180,lat:36.342,lon:137.648,belt:'飛騨山脈（環太平洋造山帯）',tree:2500,glac:99999,
+{k:'yari',name:'槍ヶ岳',area:'日本・長野県と岐阜県',h:3180,lat:36.342,lon:137.648,belt:'飛騨山脈（環太平洋造山帯）',tree:2500,mead:2950,glac:99999,
  f:['やりの先のようにとがった岩の山です。氷河が四方から山をけずって、この形になりました。','4本の尾根が、東西南北から山頂に集まっています。'],
  veg:[['pine',.48],['larch',.26],['birch',.26]],leaf:'bbbbssgggyfb',grass:'bbbbssggyyfb',
  va:315,ve:.75,vd:2.4,vx:1.35,spire:[130,190],pal:{r:[140,136,132],s:[178,170,156]},
@@ -328,7 +329,8 @@ const WMT=[
   ['shin','kaga','fvzx',{n:'西鎌尾根',w:'v'}],['kaga','sugo','mrz'],['sugo','senj','myrs',{w:'r',d:'風にさらされる、長い尾根です。'}],['senj','kata','yks',{w:'r',lv:3}],['yari','senj','zsz',{n:'千丈乗越'}]],
  s:['YAMA HACK「槍ヶ岳」','気象庁 平年値（松本・高山、1991〜2020年）','林野庁 中部森林管理局（上高地の黄葉の時期）']},
 
-{k:'kili',name:'キリマンジャロ山',area:'タンザニア',h:5895,lat:-3.076,lon:37.353,belt:'アフリカ大地溝帯の近くの火山',tree:3000,glac:5500,dry:1,dryT:3.5,lap:.0066,
+{k:'kili',name:'キリマンジャロ山',area:'タンザニア',h:5895,lat:-3.076,lon:37.353,belt:'アフリカ大地溝帯の近くの火山',tree:3000,glac:5300,gasp:[160,20],dry:1,lap:.0066,
+ snow:[5300,5300,5000,4800,4900,5700,9999,9999,9999,5700,4900,5200],
  f:['アフリカ大陸でいちばん高い山です。赤道の近くにありますが、山頂には氷河が残っています。','ふもとの熱帯雨林から、草原、砂漠のような荒れ地、氷へと、登るにつれて景色が変わります。'],
  veg:[['broad',1]],grass:'yyggggyyyygg',high:['sene',2800,4000,'nale'],
  va:345,vd:4.6,vx:1.7,rug:.4,pal:{s:[178,152,122],r:[128,110,96]},
@@ -339,11 +341,11 @@ const WMT=[
   mach:{n:'マチャメ門',t:'gate',la:-3.1748,lo:37.2374,h:1800,r:'マチャメルート',lv:3,d:'雨の多い南西の熱帯雨林から登ります。登ったり下ったりして、空気のうすさに体をならせます。'},macc:{n:'マチャメ・キャンプ',t:'camp',la:-3.0979,lo:37.2682,h:2820},shir:{n:'シラ・キャンプ',t:'camp',la:-3.0696,lo:37.2772,h:3850},lava:{n:'ラバ・タワー',t:'pass',la:-3.0672,lo:37.325,h:4600},barr:{n:'バランコ・キャンプ',t:'camp',la:-3.0962,lo:37.3297,h:3900},bara:{n:'バラフ・キャンプ',t:'camp',la:-3.0981,lo:37.3791,h:4670},stel:{n:'ステラ・ポイント',t:'pass',la:-3.0796,lo:37.3622,h:5739},
   arro:{n:'アロー氷河',t:'camp',la:-3.0742,lo:37.3365,h:4850},
   nale:{n:'ナレムル門',t:'gate',la:-2.9721,lo:37.4997,h:2020,r:'ロンガイルート',lv:2,d:'雨の少ない北側から登ります。雨季でも、南側よりぬれにくい道です。'},simb:{n:'シンバ・キャンプ',t:'camp',la:-2.993,lo:37.4608,h:2625},cave:{n:'第三洞窟',t:'camp',la:-3.0389,lo:37.4084,h:3870},scho:{n:'スクール小屋',t:'hut',la:-3.0624,lo:37.384,h:4750},top:{n:'ウフル・ピーク',t:'top',la:-3.0769,lo:37.3529,h:5895}},
- edges:[['mara','mand','fxf'],['mand','horo','fmxm'],['horo','kibo','msas',{d:'2つの火山の間の、砂漠のような荒れ地です。'}],['kibo','gilm','azaz',{lv:3}],['gilm','top','nys',{d:'火口のふちを、氷河を見ながら歩きます。'}],
-  ['mach','macc','fxfz',{w:'r'}],['macc','shir','frm',{w:'r'}],['shir','lava','ssr'],['lava','barr','dsx',{d:'いったんくだって、体を空気のうすさにならします。'}],['barr','bara','bwszs',{d:'バランコの壁を、手を使って登ります。'}],['bara','stel','zsaz'],['stel','top','nsy'],
-  ['lava','arro','rs',{n:'ウェスタン・ブリーチ',lv:4,d:'落石の多い急な岩の道です。2024年からは公式には閉じられています。'}],['arro','top','iwrWn',{lv:4,d:'落石の多い急な岩の道です。2024年からは公式には閉じられています。'}],
+ edges:[['mara','mand','fxf'],['mand','horo','fmxm'],['horo','kibo','msas',{d:'2つの火山の間の、砂漠のような荒れ地です。'}],['kibo','gilm','azaz',{lv:3}],['gilm','top','sys',{d:'火口のふちを、氷河を見ながら歩きます。'}],
+  ['mach','macc','fxfz',{w:'r'}],['macc','shir','frm',{w:'r'}],['shir','lava','ssr'],['lava','barr','dsx',{d:'いったんくだって、体を空気のうすさにならします。'}],['barr','bara','bwszs',{d:'バランコの壁を、手を使って登ります。'}],['bara','stel','zsaz'],['stel','top','asy'],
+  ['lava','arro','rs',{n:'ウェスタン・ブリーチ',lv:4,d:'落石の多い急な岩の道です。2024年からは公式には閉じられています。'}],['arro','top','iwrWa',{lv:4,d:'落石の多い急な岩の道です。2024年からは公式には閉じられています。'}],
   ['nale','simb','fmf'],['simb','cave','mrm'],['cave','scho','sas'],['scho','gilm','zazs',{lv:3}]],
- s:['Wikipedia「Mount Kilimanjaro climbing routes」「Moshi」','Climb Kilimanjaro Guide（門とキャンプの標高）','Altezza Travel（ジャイアントセネシオのはえている高さ）']},
+ s:['Wikipedia「Mount Kilimanjaro climbing routes」「Moshi」','Climb Kilimanjaro Guide（門とキャンプの標高）','Altezza Travel（ジャイアントセネシオのはえている高さ、雪の多い月と少ない月）']},
 
 {k:'elbrus',name:'エルブルス山',area:'ロシア',h:5642,lat:43.35,lon:42.445,belt:'カフカス山脈（アルプス・ヒマラヤ造山帯の火山）',tree:2400,glac:3600,
  f:['カフカス山脈にある火山で、ヨーロッパでいちばん高い山とされることが多い山です。','2つの山頂があり、西の山頂が21mだけ高くなっています。大きな氷河におおわれています。'],
@@ -376,7 +378,8 @@ const WMT=[
   ['abru','furg','sgr',{n:'フルッゲン稜',lv:5}],['furg','top','wyWwW',{w:'r',lv:5,d:'もっともむずかしい尾根です。上のほうは、おおいかぶさる岩です。'}]],
  s:['Wikipedia「Matterhorn」「Zermatt」（スイス気象局の平年値）','ツェルマット観光局（森林限界と木）']},
 
-{k:'aconc',name:'アコンカグア山',area:'アルゼンチン',h:6961,lat:-32.653,lon:-70.011,belt:'アンデス山脈（環太平洋造山帯）',tree:0,glac:4900,dry:1,dryT:4,
+{k:'aconc',name:'アコンカグア山',area:'アルゼンチン',h:6961,lat:-32.653,lon:-70.011,belt:'アンデス山脈（環太平洋造山帯）',tree:0,mead:3800,glac:4900,gasp:[20,215],dry:1,
+ snow:[6200,6700,6500,5600,4800,4200,3800,3800,4000,4400,4900,5600],
  f:['南アメリカ大陸でいちばん高い山です。アジアの外では、世界でいちばん高い山です。','雨の少ない地域なので木は生えていません。太平洋からふく西風が、とても強くなります。'],
  grass:'yyyfffffffyy',
  va:350,vd:3.6,vx:1.35,pal:{r:[150,112,90],s:[198,164,128]},
@@ -386,9 +389,9 @@ const WMT=[
  nodes:{orco:{n:'オルコネス',t:'gate',la:-32.811,lo:-69.942,h:2950,r:'オルコネス谷',lv:3,d:'南の谷から北西へ回りこんで登ります。'},conf:{n:'コンフルエンシア',t:'camp',la:-32.7566,lo:-69.9737,h:3380},mula:{n:'プラサ・デ・ムラス',t:'camp',la:-32.6494,lo:-70.0566,h:4370},nido:{n:'ニド・デ・コンドレス',t:'camp',la:-32.637,lo:-70.029,h:5570},cole:{n:'コレラ・キャンプ',t:'camp',la:-32.6373,lo:-70.0176,h:5970},inde:{n:'インデペンデンシア',t:'pass',la:-32.6464,lo:-70.0144,h:6350},
   fran:{n:'プラサ・フランシア',t:'camp',la:-32.693,lo:-69.9765,h:4200},
   casa:{n:'カサ・デ・ピエドラ',t:'gate',la:-32.638,lo:-69.842,h:3240,r:'バカス谷',lv:4,d:'東の谷から、氷河の下をめざします。西風のかげになります。'},arge:{n:'プラサ・アルヘンティーナ',t:'camp',la:-32.6482,lo:-69.9377,h:4200},pola:{n:'ポーランド氷河の下',t:'camp',la:-32.6429,lo:-69.995,h:5850},top:{n:'アコンカグア山',t:'top',la:-32.6536,lo:-70.0113,h:6961}},
- edges:[['orco','conf','sxs',{w:'v'}],['conf','mula','vsxz',{n:'ノーマルルート',w:'v'}],['mula','nido','zszs'],['nido','cole','srn'],['cole','inde','zni'],['inde','top','isasr',{d:'強い西風のふきぬける横道のあと、石のくずれる急な谷を登ります。'}],
+ edges:[['orco','conf','sxs',{w:'v'}],['conf','mula','vsxz',{n:'ノーマルルート',w:'v'}],['mula','nido','zszs'],['nido','cole','srs'],['cole','inde','zsz'],['inde','top','sasir',{d:'強い西風のふきぬける横道のあと、石のくずれる急な谷を登ります。谷には、こおった雪が残ることがあります。'}],
   ['conf','fran','vsr',{n:'南壁',w:'v',lv:5}],['fran','top','iWiWWi',{lv:5,d:'氷と岩の、高さ3000m近い壁です。南半球では、南向きの壁に日が当たりません。'}],
-  ['casa','arge','sxsx',{w:'v'}],['arge','pola','zsgn',{lv:4}],['pola','inde','nsn',{n:'ノーマルルートへ横切る'}],['pola','top','giwin',{n:'ポーランド氷河',lv:5,d:'急な氷河を、まっすぐ登ります。'}]],
+  ['casa','arge','sxsx',{w:'v'}],['arge','pola','zsgn',{lv:4}],['pola','inde','sns',{n:'ノーマルルートへ横切る'}],['pola','top','giwin',{n:'ポーランド氷河',lv:5,d:'急な氷河を、まっすぐ登ります。'}]],
  s:['Wikipedia「Aconcagua」「Puente del Inca」','SummitPost（キャンプの標高）']},
 
 {k:'aoraki',name:'アオラキ／クック山',area:'ニュージーランド',h:3724,lat:-43.595,lon:170.142,belt:'南アルプス山脈（環太平洋造山帯）',tree:1250,glac:1000,
@@ -431,7 +434,8 @@ const WMT=[
  edges:[['base','low','gng',{w:'v'}],['low','high','iziz',{n:'固定ロープの斜面',d:'かたむき40度の雪の斜面に、ロープがかけてあります。'}],['high','top','nginy'],['low','good','ghi',{n:'2006年までの道',lv:5,d:'となりの山の氷がくずれてくるので、今は使われていません。'}],['good','top','gniny',{lv:5}],['low','top','iWiWin',{n:'西壁',lv:5,d:'西の壁を、まっすぐ登ります。'}]],
  s:['ExplorersWeb「Mount Vinson: A Climber’s Guide」','Wikipedia「Vinson Massif」','標高：REMA（Polar Geospatial Center）']},
 
-{k:'everest',name:'エベレスト山',area:'ネパールと中国',h:8849,lat:27.988,lon:86.925,belt:'ヒマラヤ山脈（アルプス・ヒマラヤ造山帯）',tree:4000,glac:5200,
+{k:'everest',name:'エベレスト山',area:'ネパールと中国',h:8849,lat:27.988,lon:86.925,belt:'ヒマラヤ山脈（アルプス・ヒマラヤ造山帯）',tree:4000,mead:5000,glac:5200,
+ snow:[5950,6000,5950,5900,5900,5700,5500,5500,5600,5700,5800,5900],
  f:['世界でいちばん高い山です。チベットの言葉でチョモランマ、ネパールの言葉でサガルマータといいます。','冬は、山頂にジェット気流という強い西風が当たります。夏はモンスーンで雪が多くふります。その間の5月に、風の弱い日があります。'],
  grass:'bbbbbsggyfbb',
  va:25,vd:3,vx:1.3,pal:{r:[112,106,108],s:[168,158,146]},
@@ -442,7 +446,7 @@ const WMT=[
   nbc:{n:'北のベースキャンプ',t:'gate',la:28.141,lo:86.851,h:5150,r:'北稜（チベットがわ）',lv:5,d:'北から登ります。氷の滝はありませんが、風の強い長い尾根が続きます。'},imid:{n:'中間キャンプ',t:'camp',la:28.0914,lo:86.895,h:5800},abc:{n:'前進ベースキャンプ',t:'camp',la:28.0302,lo:86.9408,h:6400},ncol:{n:'ノースコル',t:'camp',la:28.0119,lo:86.9354,h:7020},n3:{n:'8300mのキャンプ',t:'camp',la:27.9979,lo:86.9353,h:8300},step:{n:'第2ステップ',t:'pass',la:27.9915,lo:86.93,h:8610},top:{n:'エベレスト山',t:'top',la:27.9881,lo:86.925,h:8849}},
  edges:[['sbc','c1','hgh',{w:'v',d:'クンブ氷瀑です。氷のかたまりがくずれる前の、朝早くに通ります。'}],['c1','c2','gn',{w:'v'}],['c2','c3','nibi',{d:'ローツェ・フェースです。かたむき40〜50度の、かたい氷の壁です。'}],['c3','scol','iwn'],['scol','balc','ini'],['balc','ssum','yri',{w:'r'}],['ssum','top','ywyn',{w:'r',d:'両側が切れ落ちた尾根と、ヒラリー・ステップの岩の段です。'}],
   ['nbc','imid','vsx',{w:'v'}],['imid','abc','sgs',{w:'v'}],['abc','ncol','gbi',{d:'クレバスのある、急な雪の壁です。'}],['ncol','n3','nysr',{w:'r',d:'西風のふきつける、長い尾根です。'}],['n3','step','rwyk',{w:'r',d:'第1ステップと第2ステップの岩の段です。第2ステップには、はしごがあります。'}],['step','top','ykniy',{w:'r'}]],
- s:['Alan Arnette（南東稜・北稜のキャンプ）','Wikipedia「Mount Everest」「Namche Bazaar」','Moore ほか（2021年、ERA5 による山頂の気温と風）']}
+ s:['Alan Arnette（南東稜・北稜のキャンプ）','Wikipedia「Mount Everest」「Namche Bazaar」','Moore ほか（2021年、ERA5 による山頂の気温と風）','Mauri Pelto「From a Glacier’s Perspective」・NASA Earth Observatory（氷河の雪の線の高さ、2017〜2025年）']}
 ];
 
 /* 世界地図の陸の形（Natural Earth 110m・日本は50m、パブリックドメイン。はじめの1行は南極大陸）。1つの陸＝「経度×10, 緯度×10, そこからの差, …」 */
@@ -858,8 +862,10 @@ function wLit(G,x,y,s){if(s.z<=.01)return 0;const a=wSamp(G,G.sx,x,y),b=wSamp(G,
 function wTemp(m,mon,z){const c=m.clim;if(m.top){const f=(z-c.z)/(m.h-c.z);return wMix(c.t[mon],m.top[mon],f)}return c.t[mon]-(z-c.z)*(m.lap||.006)}
 // 1日の中の変化（午後2時ごろがいちばん高い）
 const wDay=(m,z,h)=>(m.dry?7:4.5)*(1-.5*wCl(z/6000,0,1))*Math.cos((h-14)/12*Math.PI);
-// 雪がつもっている高さ（m）：この3か月の気温で、雪がとけずに残る高さ。氷河（万年雪）の下のはしより上は、いつも雪と氷
-function wSnow(m,mon){const s=m._s||(m._s=[]);if(s[mon]!=null)return s[mon];const t=z=>.5*wTemp(m,mon,z)+.32*wTemp(m,(mon+11)%12,z)+.18*wTemp(m,(mon+10)%12,z)+(m.dryT||0);let lo=0,hi=9000;if(t(hi)>0)return s[mon]=9999;if(t(lo)<0)return s[mon]=0;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(t(c)>0)lo=c;else hi=c}return s[mon]=Math.round(hi/50)*50}
+// 雪がつもっている高さ（m）：山の表に snow があればその数。なければ、この3か月の気温で、雪がとけずに残る高さ
+function wSnow(m,mon){if(m.snow)return m.snow[mon];const s=m._s||(m._s=[]);if(s[mon]!=null)return s[mon];const t=z=>.5*wTemp(m,mon,z)+.32*wTemp(m,(mon+11)%12,z)+.18*wTemp(m,(mon+10)%12,z);let lo=0,hi=9000;if(t(hi)>0)return s[mon]=9999;if(t(lo)<0)return s[mon]=0;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(t(c)>0)lo=c;else hi=c}return s[mon]=Math.round(hi/50)*50}
+// 斜面の向きが r＝［はじめ, おわり］（度、時計まわり）の中か。a・b は wSlope と同じ（東・南へ下るかたむき）。氷河の残る向き（山の表の gasp）をしらべるのに使う
+const wGasp=(r,a,b)=>{if(!r)return true;const d=(Math.atan2(a,-b)*180/Math.PI+360)%360;return r[0]<=r[1]?d>=r[0]&&d<=r[1]:d>=r[0]||d<=r[1]};
 const wZero=(m,mon,dT)=>{let lo=-2000,hi=9500;for(let i=0;i<24;i++){const c=(lo+hi)/2;if(wTemp(m,mon,c)+(dT||0)>0)lo=c;else hi=c}return Math.round(hi/50)*50};
 /* ---- 風：風上に高い山があると弱く（風下）、尾根と高い所で強い ---- */
 // 16の方角ごとに、風のあたり方（倍率）の表をつくっておく。d＝風がふいてくる方角
@@ -1011,8 +1017,8 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
    deep:()=>{setG({river:Object.assign({},GEN[lv].river,{deep:1,rise:0})});B.river();setG();after(200,280)},wall1:()=>{B.wall(false,{h:118});after()},wall2:()=>{B.wall(false,{h:232});after()},
    snow:()=>tr(250,380,{},{steepsn:1}),ice:()=>tr(280,380,{ice:1}),glac:()=>tr(240,380,{flat:1}),down:()=>tr(230,340,{down:1})};
   // 地帯：雪の線・森林限界と、道のようすの字で決める
-  const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c);snow=sn;wood=tree;
-    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry&&!wet?'meadow':'forest'):c==='m'||c==='v'||c==='x'?'meadow':z>m.tree+(m.h-m.tree)*.5||!m.tree?'scree':'meadow';
+  const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c),bare=z>nvMead(m);snow=sn;wood=tree;
+    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry&&!wet?'meadow':'forest'):bare?'scree':'meadow';
     if(c==='f'&&!sn)zk=tree?'forest':'meadow';B.zone=zk;B.snow=sn};
   const lz=(L,f)=>{const v=cl(f,0,1)*LEGN,i=Math.min(LEGN-1,v|0);return L.pts[i][2]+(L.pts[i+1][2]-L.pts[i][2])*(v-i)};
   const flatAt=(len,o,q)=>{last=B.trail(1,len,Object.assign({zone:zk,flat:1,flat2:1,logs:0},o));return tag(q)};
@@ -1049,9 +1055,11 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
   B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry&&!wet?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:P.prac?0:GEN[lv].branch});
   B.seed(P.rn+'|br');for(const p of C.plats)if(p.wood==null){p.wood=nvAltY(C,(p.pts[0][1]+p.pts[p.pts.length-1][1])/2)<m.tree;p.ch=p.ch||''}
   // 山はだの色の、さかい目（標高 → y）
-  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):m.tree?'meadow':'scree';cuts.push([1e4,base]);
-  if(m.tree>z0&&m.tree<Q.sn)add(m.tree,'meadow');const md=Math.max(m.tree,z0)+(m.h-Math.max(m.tree,z0))*(m.tree?.3:0);if(md<Q.sn&&m.tree<m.h)add(md,/a/.test(R.legs.map(l=>l.k).join(''))?'sand':'scree');if(Q.sn>z0&&Q.sn<m.h)add(Q.sn,'snow');C.cuts=cuts;C.treeY=Q.sn<m.tree&&z0<m.tree||z0<m.tree?yOf(Math.min(m.tree,m.h)):null;
+  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],md=nvMead(m),bz=/a/.test(R.legs.map(l=>l.k).join(''))?'sand':'scree',base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):z0<md?'meadow':bz;cuts.push([1e4,base]);
+  if(m.tree>z0&&m.tree<Q.sn)add(m.tree,'meadow');if(md>z0&&md<Q.sn)add(md,bz);C.vegT=yOf(md);if(Q.sn>z0&&Q.sn<m.h)add(Q.sn,'snow');C.cuts=cuts;C.treeY=Q.sn<m.tree&&z0<m.tree||z0<m.tree?yOf(Math.min(m.tree,m.h)):null;
   return last}
+// 草や低い木が生える、いちばん高い所（m）：山の表の mead。なければ、森林限界から山頂までの3割
+const nvMead=m=>m.mead!=null?m.mead:m.tree?m.tree+(m.h-m.tree)*.3:0;
 // y → 標高、標高 → y（区間のさかい目の表 C.ya を、まっすぐつなぐ）
 function nvAltY(C,y){const a=C.ya;if(y>=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(y>=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(y-a[i-1][0])/((a[i][0]-a[i-1][0])||1);return a[a.length-1][1]}
 function nvYAlt(C,z){const a=C.ya;if(z<=a[0][1])return a[0][0]+60;for(let i=1;i<a.length;i++)if(z<=a[i][1]&&z>=a[i-1][1])return a[i-1][0]+(a[i][0]-a[i-1][0])*(z-a[i-1][1])/((a[i][1]-a[i-1][1])||1);return a[a.length-1][0]}
@@ -1907,13 +1915,19 @@ function dirtTex(im,k){if(!im)return null;const key=k+'|'+(im.src||'').length+'|
   const w=im.naturalWidth||im.width||100,h=im.naturalHeight||im.height||120,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);x.globalCompositeOperation='source-atop';
   let s=hashStr(k+w+'x'+h);const rr=()=>{s=(s*1103515245+12345)>>>0;return s/4294967296};
   if(k==='wet'){x.fillStyle='rgba(18,30,46,.55)';x.fillRect(0,0,w,h)}
+  else if(k==='snowF'||k==='snowS'){x.fillStyle=k==='snowF'?'#fbfdff':'#b4c9dc';x.fillRect(0,0,w,h)}
   else{const col=k==='mud'?['rgba(92,64,36,','rgba(70,48,28,','rgba(118,86,52,']:['rgba(246,249,252,','rgba(226,234,244,','rgba(255,255,255,'];
     for(let i=0;i<(w*h)/90;i++){const cx=rr()*w,cy=rr()*h,rad=(k==='mud'?1.5:2)+rr()*(k==='mud'?7:9)*(w/100);x.fillStyle=col[i%3]+(.55+rr()*.45)+')';x.beginPath();x.ellipse(cx,cy,rad,rad*(.6+rr()*.6),rr()*3,0,7);x.fill()}
     if(k==='mud'){for(let i=0;i<(w*h)/400;i++){x.fillStyle='rgba(60,40,22,.8)';x.beginPath();x.arc(rr()*w,rr()*h,.8+rr()*1.6,0,7);x.fill()}}}
   DIRTC[key]={im,c};return c}
 let DIRTK=null;
+// 雪（描画の絵）：くつ・ひざ・肩・ヘルメットなどに、かたまりでつく。体を全部白くぬると、りんかくが消えて、雪の上で見えなくなるため
+function drawSnowOn(o){const P=BF&&BF.P;if(!P||S.dead)return;const R0=BF.R0,h=P.head,Q=[],top=-o.h/PS,a=P.tilt+P.lean*.35,c=Math.cos(a),s=Math.sin(a),A=(x,y,rx,ry,q)=>{const f=(o.a-q)*5;if(f>0&&y-P.bob>top)Q.push([x,y-P.bob,rx*(.6+.4*Math.min(1,f)),ry*(.6+.4*Math.min(1,f))])},H=(x,y,rx,ry,q)=>A(h[0]+x*c-y*s,h[1]+x*s+y*c,rx,ry,q);
+  for(const k of ['l','r']){const l=k==='l'?0:1,L=P['L'+k],M=P['A'+k];A(L[2]+(l?2:-2),L[3]+2.5,8,4.6,.02+l*.04);A((L[0]+L[2])/2+(l?2:-2),(L[1]+L[3])/2,4.2,3.4,.16+l*.1);A(L[0]+(l?-2:2),L[1]-1,4,3.2,.52-l*.1);A(M[4]+(l?1:-1),M[5]-2.5,7.5,4.2,.3+l*.06);A(M[0],M[1]-1.5,4.4,3.4,.66-l*.08)}
+  H(-11,-19,9,5.2,.42);H(6,-24.500,8.500,4.2,.36);H(19,-12,4.6,4.2,.74);A(P.hipX-6,P.hipY-12,4.6,3.2,.58);A(P.hipX+8,P.hipY-5,3.8,2.8,.8);if(!Q.length)return;
+  for(const [k,col,dy] of [['snowS','#b4c9dc',1.5],['snowF','#fbfdff',0]]){G.save();W();G.translate(R0.x,R0.y);G.rotate(R0.a);G.scale(PS,PS);G.beginPath();for(const [x,y,rx,ry] of Q){G.moveTo(x+rx,y+dy);G.ellipse(x,y+dy,rx,ry,0,0,7)}G.clip();W();DIRTK={k,col};try{drawChar()}finally{DIRTK=null}G.restore()}}
 function drawDirt(){if(!S||!CH||!ready()||(S.dead&&S.dead.off&&Object.keys(S.dead.off).length))return;const b=CH.base.position,fy=b.y+6;
-  for(const k of ['wet','mud','snow']){const o=DRT[k];if(o.a<.03||o.h<2)continue;
+  for(const k of ['wet','mud','snow']){const o=DRT[k];if(o.a<.03||o.h<2)continue;if(k==='snow'&&isFlat()){drawSnowOn(o);continue}
     for(const [dh,ka] of [[0,.45],[5,.75]]){G.save();W();G.beginPath();G.rect(b.x-90,fy-o.h+dh,180,o.h+60);G.clip();G.globalAlpha=Math.min(1,o.a)*ka;
     DIRTK={k,col:k==='wet'?'rgba(18,30,46,.5)':k==='mud'?'#5e4126':'#f2f6fa'};try{drawChar()}finally{DIRTK=null}G.restore()}}}
 /* ---- 山小屋へ運ぶ物資：転んだり、落ちかけたりすると、1つ落とす ---- */
@@ -2860,9 +2874,9 @@ const nbMix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),nbC=(a,k)=>k==null?`
 function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;c.height=NBH;const x=c.getContext('2d'),G0=E.G,cw=G0.cw/1000,N=NBW/6,B=11,m=E.m,sn=E.Q.sn,hz=[205,221,231];
   const P=m.pal||{r:[140,128,112],m:[132,150,96]},rock=P.r,mead=vgMead(P.m||[132,150,96],E),wood=vgFar(E),rnd=(m.veg||[]).reduce((a,q)=>a+(/broad|decid|birch|gum/.test(q[0])?q[1]:0),0),snow=[240,246,250];
   // 近い所（1km より手前）は、足もとの山はだにかくれるのでかかない
-  const d0=1,D=[];for(let d=Math.max(WNX,WNY)*cw;d>d0;d/=1.055)D.push(d);D.push(d0);const bn=D.length/B,A=[];for(let b=0;b<B;b++)A.push({a:new Float32Array(N).fill(-9),h:new Float32Array(N),d:new Float32Array(N),s:new Float32Array(N)});
+  const d0=1,D=[];for(let d=Math.max(WNX,WNY)*cw;d>d0;d/=1.055)D.push(d);D.push(d0);const bn=D.length/B,A=[];for(let b=0;b<B;b++)A.push({a:new Float32Array(N).fill(-9),h:new Float32Array(N),d:new Float32Array(N),s:new Float32Array(N),g:new Uint8Array(N)});
   for(let i=0;i<N;i++){const az=i/N*6.2832,dx=Math.sin(az)/cw,dy=-Math.cos(az)/cw,lx=-Math.cos(az),ly=-Math.sin(az);   // (lx,ly)＝画面の左から来る光
-    for(let k=0;k<D.length;k++){const d=D[k],X=gx+dx*d,Y=gy+dy*d;if(X<1||Y<1||X>WNX-2||Y>WNY-2)continue;const h=wHt(G0,X,Y),a=(h-z)/1000/d-d/12742,b=Math.min(B-1,(k/bn)|0),o=A[b];if(a>o.a[i]){o.a[i]=a;o.h[i]=h;o.d[i]=d;o.s[i]=(wSamp(G0,G0.sx,X,Y)*lx+wSamp(G0,G0.sy,X,Y)*ly)}}}
+    for(let k=0;k<D.length;k++){const d=D[k],X=gx+dx*d,Y=gy+dy*d;if(X<1||Y<1||X>WNX-2||Y>WNY-2)continue;const h=wHt(G0,X,Y),a=(h-z)/1000/d-d/12742,b=Math.min(B-1,(k/bn)|0),o=A[b];if(a>o.a[i]){const p=wSamp(G0,G0.sx,X,Y),r=wSamp(G0,G0.sy,X,Y);o.a[i]=a;o.h[i]=h;o.d[i]=d;o.s[i]=p*lx+r*ly;o.g[i]=h>m.glac&&p*p+r*r<.385&&wGasp(m.gasp,p,r)?1:0}}}
   // いちばん遠く：標高の表の外の、低い山なみ（かすんだ線）
   x.lineJoin='round';{const r=rng(hashStr(m.k+'far'));x.fillStyle=nbC(nbMix(hz,[150,178,198],.45));x.beginPath();x.moveTo(0,NBH);const f=Array.from({length:7},()=>[2+Math.floor(r()*17),r()*7,r()]);for(let X=0;X<=NBW;X+=8){let v=0;for(const q of f)v+=Math.sin(X/NBW*6.2832*q[0]+q[1])*q[2];x.lineTo(X,NBY-nbF(-Math.min(.3,z/1000/90))-9-v*4.5)}x.lineTo(NBW,NBH);x.fill()}
   const w=NBW/N,jag=(i,b)=>(hh(i*1.7+b*31)-.5);
@@ -2879,6 +2893,8 @@ function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;
       path();x.fillStyle=nbC(nbMix(nbMix(base,rock,mh>m.tree?.45:.1),hz,hk));x.fill();x.save();path();x.clip();
       // 岩の色：森林限界より上　雪：雪の線より上
       for(const [lim,col] of [[m.tree<9000?m.tree:1e5,nbMix(mead,rock,.6)],[sn,snow]]){if(lim>=8800)continue;x.fillStyle=nbC(nbMix(col,hz,hk*(col===snow?.55:1)));strip(q=>hs(q)<=lim?0:Math.min(NBH,NBY-nbF((lim-z)/1000/ds(q)-ds(q)/12742)-ys[q]+jag(q%N,b+7)*(12+20*f)-1),.9)}
+      // 氷河：雪の線より下でも、ゆるい斜面に残っている氷
+      if(m.glac<sn){x.fillStyle=nbC(nbMix([206,226,238],hz,hk*.55));strip(q=>o.g[q%N]&&hs(q)<=sn?(10+16*f)*(.6+hh((q%N)*2.9+b)*.7):0,.9)}
       // 光の当たらない面：左から光がさしているとして、右を向いた面を暗くする
       x.fillStyle=nbC(nbMix([38,56,74],hz,hk*.8),.24+.1*f);strip(q=>ss(q)>-.12?0:(18+36*f)*Math.min(1.6,-ss(q)*1.7)*(.7+hh((q%N)*5.1+b)*.62),.9);
       x.fillStyle=nbC([255,255,255],.13);strip(q=>ss(q)<.3?0:4+hh((q%N)*3.3+b)*10*(1+f),.5);
@@ -3057,15 +3073,17 @@ function wchDraw(x,cx,cy,r,o){const A=h=>((h%12)+12)%12/12*Math.PI*2-Math.PI/2,I
   x.fillStyle='#171c1b';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(0,0,60,0,7);x.fill();x.stroke();
   if(o.a!=null){const n=Math.min(11.99,o.b-o.a);x.lineCap='butt';x.strokeStyle='rgba(240,138,60,.85)';x.lineWidth=8;x.beginPath();x.arc(0,0,55,A(o.a),A(o.a)+n/12*Math.PI*2);x.stroke();x.lineCap='round'}
   for(let i=0;i<60;i++){const a=i*Math.PI/30,b=i%5===0;x.strokeStyle=b?'#f4efe0':'rgba(244,239,224,.45)';x.lineWidth=b?2.6:1.1;x.beginPath();x.moveTo(Math.cos(a)*(b?50:53),Math.sin(a)*(b?50:53));x.lineTo(Math.cos(a)*57,Math.sin(a)*57);x.stroke()}
-  x.fillStyle='#f4efe0';x.font=UIF(13);for(const i of o.alt!=null?[12,1,2,3,9,10,11]:[12,1,2,3,4,5,6,7,8,9,10,11]){const a=i/6*Math.PI-Math.PI/2;x.fillText(i,Math.cos(a)*41,Math.sin(a)*41+1)}
+  x.fillStyle='#f4efe0';x.font=UIF(13);for(let i=1;i<=12;i++){const a=i/6*Math.PI-Math.PI/2;x.fillText(i,Math.cos(a)*41,Math.sin(a)*41+1)}
   // 日の出・日の入りの印
   if(o.ss>o.sr&&o.ss<24)for(const [h,c] of [[o.ss,'#ff9d52'],[o.sr,'#ffd35c']]){if(o.only&&h===o.sr)continue;const a=A(h);x.save();x.translate(Math.cos(a)*56,Math.sin(a)*56);x.rotate(a+Math.PI/2);x.fillStyle=c;x.strokeStyle=INK;x.lineWidth=1.6;x.beginPath();x.arc(0,2,6,Math.PI,0);x.closePath();x.fill();x.stroke();x.restore()}
-  // 午前・午後のしるしと、標高
-  const h=((o.h%24)+24)%24,nt=o.ss>o.sr?h<o.sr||h>o.ss:o.ss!==24&&o.sr===o.ss;x.font=UIF(o.alt!=null?11:9.500,0);x.fillStyle='#c9cdbb';if(o.alt!=null)x.fillText(h<12?'午前':'午後',0,-21);else x.fillText(h<12?'午前':'午後',h%12>.4&&h%12<5.6?-21:21,1);
+  // 午前・午後のしるし（短い針と反対のがわ）
+  const h=((o.h%24)+24)%24,nt=o.ss>o.sr?h<o.sr||h>o.ss:o.ss!==24&&o.sr===o.ss;x.font=UIF(9.500,0);x.fillStyle='#c9cdbb';if(o.alt==null)x.fillText(h<12?'午前':'午後',h%12>.4&&h%12<5.6?-21:21,1);
   // 針
   const hd=(a,l,w,c,t)=>{x.strokeStyle=INK;x.lineWidth=w+3.4;x.beginPath();x.moveTo(-Math.cos(a)*(t||6),-Math.sin(a)*(t||6));x.lineTo(Math.cos(a)*l,Math.sin(a)*l);x.stroke();x.strokeStyle=c;x.lineWidth=w;x.stroke()};hd(A(h),29,5.4,o.warn?'#ff8a66':'#f7f2e2');hd((h%1)*Math.PI*2-Math.PI/2,46,3.6,o.warn?'#ff8a66':'#f7f2e2',9);x.fillStyle='#e8792f';x.strokeStyle=INK;x.lineWidth=1.8;x.beginPath();x.arc(0,0,4.6,0,7);x.fill();x.stroke();
-  // 標高の小窓（針でかくれないように、針の上にかく）
-  if(o.alt!=null){const t=altS(o.alt),w=t.length>4?78:62;x.fillStyle='#0b0f0e';x.strokeStyle='#8f9a8a';x.lineWidth=1.8;x.beginPath();x.roundRect(-w/2,9,w,25,5);x.fill();x.stroke();x.font=UIF(21);x.fillStyle='#fff';x.fillText(t,-7,22.500);x.font=UIF(12);x.fillStyle='#d9ddcb';x.fillText('m',w/2-9,24.500)}
+  // 標高の小窓：外の輪の切れ目（いちばん下）に置く。文字ばんの外なので、針をかくさない。気圧の矢印（o.baro：−1 下がる・0・1 上がる）も、ここに出す
+  if(o.alt!=null){const Y=h%12>3&&h%12<9?-22:23,n=h<12?'午前':'午後';x.font=UIF(11.500);x.strokeStyle='#171c1b';x.lineWidth=4.5;x.strokeText(n,0,Y);x.fillStyle='#dfe2cf';x.fillText(n,0,Y);
+    const t=altS(o.alt),bw=o.baro==null?0:18,w=(t.length>4?92:72)+bw,X=-w/2;x.strokeStyle=INK;x.lineWidth=7;x.beginPath();x.roundRect(X,63,w,28,7);x.stroke();x.fillStyle='#0b0f0e';x.strokeStyle='#9aa595';x.lineWidth=2.6;x.fill();x.stroke();x.font=UIF(22.500);x.fillStyle='#fff';x.fillText(t,X+(w-bw)/2-6.500,78);x.font=UIF(13);x.fillStyle='#d9ddcb';x.fillText('m',X+w-bw-8.500,80.500);
+    if(bw){const b=o.baro;x.save();x.translate(X+w-12,77);x.fillStyle=b<0?'#ff8a4a':b>0?'#8fd3f2':'#8d9488';x.beginPath();if(b){x.scale(1,b);x.moveTo(0,-8);x.lineTo(7.500,5);x.lineTo(-7.500,5)}else x.roundRect(-6.500,-2,13,4,2);x.closePath();x.fill();x.restore()}}
   // ガラスの光
   x.fillStyle='rgba(255,255,255,.09)';x.beginPath();x.ellipse(-16,-24,36,20,-.6,0,7);x.fill();if(nt){x.fillStyle='rgba(120,220,170,.08)';x.beginPath();x.arc(0,0,59,0,7);x.fill()}
   x.restore()}
@@ -3135,13 +3153,11 @@ function dhArm(x,o){const S0=(w,c)=>{x.lineWidth=w;x.strokeStyle=c;x.stroke()};x
   x.restore()}
 function dhWatch(){const v=DV,I=dhInfo(),B=dhW(),k=dhEase(v.z),big=k>.02,R0=B.r*(1+k*.6),bx=B.x+k*84,by=B.y+k*(INM.touch?70:-66),rem=I.end-I.h,warn=rem<(NV?1:.6),mk=(C.marks||[]).filter(q=>q.t==='hut'||q.t==='camp').map(q=>[q.rx/ROUTE_LEN,q.t]);if(!NV)for(const h of C.huts||[]){const l=C.legs.find(q=>q.p===h.p);if(l)mk.push([(l.s+Math.abs(h.x-l.a))/ROUTE_LEN,'hut'])}mk.push([1,'top']);
   const sn=NV?NV.snow>.12:0,rn=NV?NV.rain>.12:LV.rain>0,col=S.eq.rain?RAINC:RC.arm,w=(big?520:330),h=big?290:212,ox=big?206:152,oy=big?146:106,sc=big?Math.round(R0/62*20)/20:B.r/62,key=[Math.floor(I.h*60),Math.round(I.alt),v.baro,warn?1:0,sn?1:0,rn?Math.floor(T*3)%9:0,col,sc,C.seed].join();
-  const c=dhCv(big?'wL':'wS',w,h,key,x=>{x.translate(ox,oy);x.scale(sc,sc);dhArm(x,{col,snow:sn});x.rotate(-.05);wchDraw(x,0,0,62,{h:I.h,sr:I.sr,ss:I.ss,a:I.h,b:Math.min(I.h+11.9,I.end),alt:Math.round(I.alt),f:I.f,mk,warn,only:1});
-    // 気圧の矢印（標高の下）
-    if(NV){const b=v.baro;x.save();x.translate(0,34);x.strokeStyle=DHI;x.lineWidth=1.6;x.fillStyle=b<0?'#ff8a4a':b>0?'#8fd3f2':'#8d9488';x.beginPath();if(b){x.scale(1,-b);x.moveTo(0,-6.500);x.lineTo(6.500,3.500);x.lineTo(-6.500,3.500)}else x.roundRect(-6,-1.800,12,3.600,1.6);x.closePath();x.fill();x.stroke();x.restore()}
+  const c=dhCv(big?'wL':'wS',w,h,key,x=>{x.translate(ox,oy);x.scale(sc,sc);dhArm(x,{col,snow:sn});x.rotate(-.05);wchDraw(x,0,0,62,{h:I.h,sr:I.sr,ss:I.ss,a:I.h,b:Math.min(I.h+11.9,I.end),alt:Math.round(I.alt),f:I.f,mk,warn,only:1,baro:NV?v.baro:null});
     if(rn||sn)for(let i=0;i<9;i++){const q=(i*2.4)%6.28,r=14+i*5.2;x.fillStyle=sn?'rgba(255,255,255,.85)':'rgba(190,226,246,.6)';x.strokeStyle='rgba(20,40,60,.35)';x.lineWidth=.8;x.beginPath();x.ellipse(Math.cos(q)*r,Math.sin(q)*r,2.2+i%3*.8,2.8+i%2,0,0,7);x.fill();x.stroke()}});
   if(warn&&!big){G.fillStyle=`rgba(255,96,58,${.16+.12*Math.sin(T*6)})`;G.beginPath();G.arc(bx,by,R0+15,0,7);G.fill()}
   if(big){const q=R0/62/sc;G.drawImage(c,bx-ox*q,by-oy*q,w*q,h*q);if(k>.5)dhNoteT(I,k,by-R0)}else G.drawImage(c,bx-ox,by-oy,w,h);
-  if(!big){dhWind(16,INM.touch?by+R0+18:by-R0-34);if(!INM.touch&&v.lab>-6&&NV){G.globalAlpha=wCl(v.lab+6,0,1);dhKey('T',bx+R0+10,by-R0-1,20);G.globalAlpha=1}}}
+  if(!big){dhWind(16,INM.touch?by+R0+27:by-R0-34);if(!INM.touch&&v.lab>-6&&NV){G.globalAlpha=wCl(v.lab+6,0,1);dhKey('T',bx+R0+10,by-R0-1,20);G.globalAlpha=1}}}
 // キーの札（小さい）
 function dhKey(k,x,y,s,on){G.fillStyle=on?UI.or:'#fffdf5';G.strokeStyle=DHI;G.lineWidth=1.8;G.beginPath();G.roundRect(x,y,s,s,s*.22);G.fill();G.stroke();G.fillStyle=on?'#fff':DHI;G.font=UIF(s*.66);const a=G.textAlign;G.textAlign='center';G.fillText(k,x+s/2,y+s*.74);G.textAlign=a}
 // 風：そでに結んだリボンが、ふいている向きへなびく
@@ -3153,12 +3169,12 @@ function dhWind(x,y){const n=dhWl();G.save();dhRib(G,x+30,y+6,30,DV.wv,dhWc(n));
 function dhPack(){if(!NV||!dhOn()||S.dead||!BF||!BF.R0)return;const R0=BF.R0,B=BF.P&&BF.P.back,d=B?0:(BF.tn>0?-1:BF.tn<0?1:-(S.face||1)),lx=B?13:d*17,ly=-60,c=Math.cos(R0.a),s=Math.sin(R0.a),n=dhWl(),vx=CH.base.velocity.x;W();dhRibW(R0.x+(lx*c-ly*s)*PS,R0.y+(lx*s+ly*c)*PS,17,wCl(DV.wv*1.15-vx*.12,-1.2,1.2),n?dhWc(n):'#e2452a')}
 function dhRibW(X,Y,L,v,c){const g0=G;G.save();G.translate(X,Y);G.scale(.5,.5);dhRib(G,0,0,L*2,v,c);G.restore();G=g0}
 // 大きく見たときの、そでにはさんだ紙
-function dhNoteT(I,k,top){const E=NV,W1=352,rows=[];if(E){const b=DV.baro,eta=nvEta(),rr=I.end-eta,n16=wDir8(E.w?E.w.wd:0);
+function dhNoteT(I,k,top){const E=NV,nr=LW<1200,W1=nr?340:352,rows=[];if(E){const b=DV.baro,eta=nvEta(),rr=I.end-eta,n16=wDir8(E.w?E.w.wd:0);
     rows.push(['temp','気温',`${Math.round(E.T)} ℃`,E.feel<E.T-3?`体には ${Math.round(E.feel)} ℃`:'']);rows.push(['wind','風',`${n16}から ${Math.round(E.wind)} m/s`,'']);rows.push(['cloud','気圧',b<0?'下がっている':b>0?'上がっている':'変わらない',b<0?'くずれる前ぶれ':b>0?'よくなる前ぶれ':'',b<0?'#b0341c':'']);
     rows.push(['flag','山頂に着く見こみ',dhHm(eta),'',rr<0?'#b0341c':'']);rows.push(['sun','日の入り',I.ss>=24?'しずまない':I.ss<=I.sr?'出ない':dhHm(I.ss),'']);rows.push(['clock','行動の終わり',dhHm(I.end),`あと ${dhHr(I.end-I.h)}`,rr<0?'#b0341c':'']);
     if(E.m.h>NVT.air.z0)rows.push(['lung','体がなれた高さ',`${altS(Math.round(S.acc/10)*10)} m`,S.acc<E.z-150?`いまは ${altS(Math.round(E.z/10)*10)} m`:'']);rows.push(['pit','支点',`${S.pit||0} 本`,''])}
   else rows.push(['mt','標高',`${altS(Math.round(I.alt))} m`,''],['clock','のこり時間',`${Math.floor((S.limit-S.t)/60)} 分`,'']);
-  const h=22+rows.length*26+(E?26:0),y=INM.touch?top+230:Math.max(10,top-h-26),x=20;G.save();G.globalAlpha=dhEase((k-.5)*2);G.translate(x+W1/2,y+h/2);G.rotate(-.012);G.translate(-W1/2,-h/2);dhPaper(G,0,0,W1,h);
+  const h=22+rows.length*26+(E?26:0),y=INM.touch?top+256:Math.max(10,top-h-26),x=nr?9:20;G.save();G.globalAlpha=dhEase((k-.5)*2);G.translate(x+W1/2,y+h/2);G.rotate(-.012);G.translate(-W1/2,-h/2);dhPaper(G,0,0,W1,h);
   let yy=26;for(const [ic,t,v2,x2,c] of rows){dhIc(ic,20,yy-5,16,'#6a5a40');G.textAlign='left';G.font=UIF(13.500,0);G.fillStyle='#5a4a34';G.fillText(t,34,yy);G.font=UIF(16);G.fillStyle=c||'#22180d';const w=G.measureText(v2).width,x3=x2?150:150;G.fillText(v2,x3,yy+.5);if(x2){G.font=UIF(12,0);G.fillStyle=c||'#5a4a34';G.fillText(x2,x3+w+8,yy)}yy+=26}
   if(E){dhIc('temp',20,yy-5,16,'#6a5a40');G.font=UIF(13.500,0);G.fillStyle='#5a4a34';G.fillText('体のあたたかさ',34,yy);G.fillStyle='#d9cba4';G.strokeStyle='#22180d';G.lineWidth=1.6;G.beginPath();G.roundRect(150,yy-13,150,13,6);G.fill();G.stroke();const f=S.warm/100;G.fillStyle=S.warm<38?'#3f7fb6':'#d98a2c';G.beginPath();G.roundRect(151.500,yy-11.500,Math.max(4,147*f),10,5);G.fill()}
   G.restore()}
@@ -3206,7 +3222,7 @@ function dhBelt(){if(typeof quickWhere!=='function'||S.bag)return;const can=S.mo
     if(!tch)dhTags(x,bw-20,8,tags)});
   G.drawImage(c,X0b,Y0b,W1,H1);
   // 指で遊ぶときは、右下にボタンがあるので、荷札は腕時計の下にさげる
-  if(tch&&tags.length){const t=dhCv('tags',150,tags.length*24+6,tags.join(),x=>dhTags(x,14,3,tags));G.drawImage(t,8,dhW().y+dhW().r+50,150,tags.length*24+6)}
+  if(tch&&tags.length&&DV.z<.05){const t=dhCv('tags',150,tags.length*24+6,tags.join(),x=>dhTags(x,14,3,tags));G.drawImage(t,8,dhW().y+dhW().r+60,150,tags.length*24+6)}
   // リュックから取り出している途中
   if(S.dig){const i=Lk.indexOf(S.dig.k),f=Math.min(1,S.dig.t/QUICK.pack);if(i>=0){const X=DB.x+i*(DB.w+DB.gap)+DB.w/2,Y=LH-H1+51;G.lineCap='round';G.strokeStyle=DHI;G.lineWidth=8;G.beginPath();G.arc(X,Y,25,0,7);G.stroke();G.strokeStyle='#ffd25a';G.lineWidth=4.6;G.beginPath();G.arc(X,Y,25,-Math.PI/2,-Math.PI/2+Math.PI*2*f);G.stroke()}}}
 /* ---- 知らせ：手帳の切れはし（文と、キーの札） ---- */
@@ -3273,19 +3289,22 @@ function dhMap(){const v=DV,M=v.map||v.mapL,E=NV;if(!M||!E||!E.q)return;const R0
     x.font=UIF(12.500,0);x.fillStyle='#7a6a4c';x.textAlign='right';x.fillText(INM.touch?'紙をさわると、しまいます':'Q か、歩き出すと、しまいます',W1-14,H1-17);x.textAlign='left';
     // この先の行程
     const X=R0.mw+30,w=W1-X-14,A=M.Q.A,L=M.Q.R.legs,li=q.g.li;x.font=UIF(16);x.fillStyle='#7a2a12';x.fillText('この先',X,32);x.font=UIF(13,0);x.fillStyle='#5a4a34';x.textAlign='right';x.fillText('着く見こみ',X+w,32);x.textAlign='left';x.strokeStyle='#7a2a12';x.lineWidth=2;x.beginPath();x.moveTo(X,39);x.lineTo(X+w,39);x.stroke();
-    const S1=L.map((l,i)=>i).filter(i=>i>=li),mxr=Math.floor((H1-60)/64);let show=S1;if(S1.length>mxr)show=[...S1.slice(0,mxr-1),S1[S1.length-1]];let y=46;for(const i of show){const l=L[i],a=A.filter(z=>z.li===i&&z.h>=E.h-.05),z=a[a.length-1];if(!z)continue;const Ws=a.reduce((r,o)=>({w:Math.max(r.w,o.w.wind),r:Math.max(r.r,o.w.rain),t:Math.max(r.t,o.w.thun),k:Math.max(r.k,o.rock),v:Math.max(r.v,o.ava),c:r.c+o.w.cloud/a.length,s:r.s||o.w.snow}),{w:0,r:0,t:0,k:0,v:0,c:0,s:false}),hz=[];
+    const S1=L.map((l,i)=>i).filter(i=>i>=li),mxr=Math.floor((H1-60)/64);let show=S1;if(S1.length>mxr)show=[...S1.slice(0,mxr-1),S1[S1.length-1]];let y=46;const hs={};for(const i of show){const l=L[i],a=A.filter(z=>z.li===i&&z.h>=E.h-.05),z=a[a.length-1];if(!z)continue;const Ws=a.reduce((r,o)=>({w:Math.max(r.w,o.w.wind),r:Math.max(r.r,o.w.rain),t:Math.max(r.t,o.w.thun),k:Math.max(r.k,o.rock),v:Math.max(r.v,o.ava),c:r.c+o.w.cloud/a.length,s:r.s||o.w.snow}),{w:0,r:0,t:0,k:0,v:0,c:0,s:false}),hz=[];
       if(Ws.t>.3)hz.push(['bolt','雷',Ws.t>.6?2:1]);if(Ws.k>.34)hz.push(['rockf','落石',Ws.k>.55?2:1]);if(Ws.v>.36)hz.push(['ava','雪崩',Ws.v>.58?2:1]);
-      const late=z.h>E.P.st+S.limit/E.sph,wx=Ws.t>.3?'bolt':Ws.r>.12?Ws.s?'snow':'rain':Ws.c>.6?'cloud':'sun',tp=l.B.t;x.save();x.translate(X+9,y+15);mapNode(x,0,0,tp==='top'?'top':tp,0,.8);x.restore();x.fillStyle='#22180d';{const n=l.B.n.length>10?l.B.n.slice(0,9)+'…':l.B.n;x.font=UIF(15);const nw=x.measureText(n).width,av=w-22-50;if(nw>av)x.font=UIF(Math.max(10.500,15*av/nw));x.fillText(n,X+22,y+20)}x.font=UIF(16);x.textAlign='right';x.fillStyle=late?'#b0241a':'#22180d';x.fillText(dhHm(z.h),X+w,y+20);x.textAlign='left';
-      x.font=UIF(12.500,0);x.fillStyle='#5a4a34';x.fillText(`${altS(Math.round(l.B.h))} m`,X+22,y+39);let hx=X+92;icC(x,wx,hx,y+34.500,17,wx==='bolt'?'#b0341c':wx==='sun'?'#c07a12':'#2f6f9e',2.2);icC(x,'wind',hx+21,y+34.500,16,Ws.w>13?'#b0341c':Ws.w>8?'#c26a14':'#5a6a5a',2.2);x.fillStyle=Ws.w>13?'#b0341c':'#3a2a16';x.font=UIF(12.500);x.fillText(`${Math.round(Ws.w)}m/s`,hx+31,y+39);hx+=70;
-      for(const [ic,t,lv] of hz.filter(h=>h[0]!=='bolt').slice(0,2)){x.fillStyle=lv>1?'#c8321f':'#e2a33a';x.strokeStyle='#22180d';x.lineWidth=1.4;x.beginPath();x.arc(hx,y+34.500,9,0,7);x.fill();x.stroke();icC(x,ic,hx,y+34.500,13,lv>1?'#fff':'#22180d',2.4);hx+=21}
+      const late=z.h>E.P.st+S.limit/E.sph,wx=Ws.t>.3?'bolt':Ws.r>.12?Ws.s?'snow':'rain':Ws.c>.6?'cloud':'sun',tp=l.B.t;x.save();x.translate(X+9,y+15);mapNode(x,0,0,tp==='top'?'top':tp,0,.8);x.restore();x.fillStyle='#22180d';{const n=l.B.n.length>10?l.B.n.slice(0,9)+'…':l.B.n;x.font=UIF(16);const tw=x.measureText(dhHm(z.h)).width;x.font=UIF(15);const nw=x.measureText(n).width,av=w-22-tw-9;if(nw>av)x.font=UIF(Math.max(10.500,15*av/nw));x.fillText(n,X+22,y+20)}x.font=UIF(16);x.textAlign='right';x.fillStyle=late?'#b0241a':'#22180d';x.fillText(dhHm(z.h),X+w,y+20);x.textAlign='left';
+      x.font=UIF(12.500,0);x.fillStyle='#5a4a34';x.fillText(`${altS(Math.round(l.B.h))}m`,X+22,y+39);let hx=X+86;icC(x,wx,hx,y+34.500,17,wx==='bolt'?'#b0341c':wx==='sun'?'#c07a12':'#2f6f9e',2.2);icC(x,'wind',hx+19,y+34.500,16,Ws.w>13?'#b0341c':Ws.w>8?'#c26a14':'#5a6a5a',2.2);x.fillStyle=Ws.w>13?'#b0341c':'#3a2a16';x.font=UIF(12.500);{const t=''+Math.round(Ws.w);x.fillText(t,hx+27,y+39);const q=x.measureText(t).width;x.font=UIF(10.500,0);x.fillText('m/s',hx+27.500+q,y+39)}
+      const hq=hz.filter(h=>h[0]!=='bolt').slice(0,2);hx=X+w-9-(hq.length-1)*19;for(const [ic,t,lv] of hq){hs[ic]=t;x.fillStyle=lv>1?'#c8321f':'#e2a33a';x.strokeStyle='#22180d';x.lineWidth=1.4;x.beginPath();x.arc(hx,y+34.500,8.6,0,7);x.fill();x.stroke();icC(x,ic,hx,y+34.500,12.500,lv>1?'#fff':'#22180d',2.4);hx+=19}
       x.font=UIF(11.500,0);x.fillStyle='#7a5a34';const kd=[...new Set([...l.k])].map(z2=>typeof RKN==='undefined'?'':RKN[z2]).filter(Boolean).slice(0,4).join('・');x.fillText(kd.length>17?kd.slice(0,16)+'…':kd,X+22,y+54);x.strokeStyle='rgba(120,92,50,.35)';x.lineWidth=1;x.beginPath();x.moveTo(X,y+61.500);x.lineTo(X+w,y+61.500);x.stroke();y+=64}
+    M.ry=Math.min(H1-50,Math.max(H1*.7,y+40));   // 右手は、行程の字をかくさない高さ
+    // しるしの読み方（この先に、落石か雪崩があるときだけ）
+    if(Object.keys(hs).length&&y<H1-52){let hx=X+8;const hy=H1-41;for(const k in hs){x.fillStyle='#e2a33a';x.strokeStyle='#22180d';x.lineWidth=1.3;x.beginPath();x.arc(hx,hy,7.4,0,7);x.fill();x.stroke();icC(x,k,hx,hy,11,'#22180d',2.4);x.font=UIF(12,0);x.fillStyle='#3a2a16';x.fillText(hs[k],hx+11,hy+4.500);hx+=51}x.fillStyle='#b0241a';x.fillText('赤＝多い',hx-7,hy+4.500)}
     })}
-  const X=R0.x,Y=R0.y+(1-e)*(H1+80)+Math.sin(T*1.6)*1.6;G.save();G.translate(X+W1/2,Y+H1/2);G.rotate(-.008+Math.sin(T*1.1)*.0025);G.translate(-W1/2,-H1/2);for(const s of [-1,1])dhMapArm(s<0?0:W1,H1*.7,s);G.drawImage(c,-8,-6,W1+20,H1+20);
+  const X=R0.x,Y=R0.y+(1-e)*(H1+80)+Math.sin(T*1.6)*1.6;G.save();G.translate(X+W1/2,Y+H1/2);G.rotate(-.008+Math.sin(T*1.1)*.0025);G.translate(-W1/2,-H1/2);const hy=s=>s<0?H1*.7:M.ry||H1*.7;for(const s of [-1,1])dhMapArm(s<0?0:W1,hy(s),s);G.drawImage(c,-8,-6,W1+20,H1+20);
   // 紙をおさえる親指（手ぶくろ）。手とそでは、紙の後ろ（dhMapArm）
-  for(const s of [-1,1]){G.save();G.translate(s<0?0:W1,H1*.7);G.scale(-s,1);G.rotate(-.5);G.lineJoin='round';G.fillStyle='#5b656c';G.strokeStyle=DHI;G.lineWidth=4;G.beginPath();G.moveTo(-26,-13);G.bezierCurveTo(-6,-19,18,-17,34,-14);G.bezierCurveTo(52,-10,52,12,34,14);G.bezierCurveTo(14,17,-8,18,-26,15);G.fill();G.beginPath();G.moveTo(-26,-13);G.bezierCurveTo(-6,-19,18,-17,34,-14);G.bezierCurveTo(52,-10,52,12,34,14);G.bezierCurveTo(14,17,-8,18,-26,15);G.stroke();G.fillStyle='rgba(255,255,255,.2)';G.beginPath();G.ellipse(16,-9,18,3.6,.06,0,7);G.fill();G.strokeStyle='rgba(15,18,20,.6)';G.lineWidth=2.2;G.beginPath();G.moveTo(12,-15);G.quadraticCurveTo(17,-1,11,15);G.stroke();G.restore()}
+  for(const s of [-1,1]){G.save();G.translate(s<0?0:W1,hy(s));G.scale(-s,1);G.rotate(-.5);G.lineJoin='round';G.fillStyle='#5b656c';G.strokeStyle=DHI;G.lineWidth=4;G.beginPath();G.moveTo(-26,-13);G.bezierCurveTo(-6,-19,18,-17,34,-14);G.bezierCurveTo(52,-10,52,12,34,14);G.bezierCurveTo(14,17,-8,18,-26,15);G.fill();G.beginPath();G.moveTo(-26,-13);G.bezierCurveTo(-6,-19,18,-17,34,-14);G.bezierCurveTo(52,-10,52,12,34,14);G.bezierCurveTo(14,17,-8,18,-26,15);G.stroke();G.fillStyle='rgba(255,255,255,.2)';G.beginPath();G.ellipse(16,-9,18,3.6,.06,0,7);G.fill();G.strokeStyle='rgba(15,18,20,.6)';G.lineWidth=2.2;G.beginPath();G.moveTo(12,-15);G.quadraticCurveTo(17,-1,11,15);G.stroke();G.restore()}
   G.restore()}
 /* ---- まとめ（hud.js の drawHud から） ---- */
-function dhDraw(ask){dhTick();if(NV)dhFrost();if(VS)drawRoute();dhWatch();if(ask)return;dhBody();dhGust();dhBelt();if(DV.mp>.01)dhMap();drawGustWarn();if(S.bag)return;if(INM.touch)drawHands();dhHands();dhTitle();const bd=drawBoardText();if(!bd&&S.state==='run'&&!DV.map){const m=hudMsg();if(m)dhNote(m.p,LW/2,dhBtm()-46,m.w);else DV.nk=''}}
+function dhDraw(ask){dhTick();if(NV)dhFrost();if(VS)drawRoute();if(!ask)dhBody();dhWatch();if(ask)return;dhGust();dhBelt();if(DV.mp>.01)dhMap();drawGustWarn();if(S.bag)return;if(INM.touch)drawHands();dhHands();dhTitle();const bd=drawBoardText();if(!bd&&S.state==='run'&&!DV.map){const m=hudMsg();if(m)dhNote(m.p,LW/2,dhBtm()-46,m.w);else DV.nk=''}}
 
 /* ===== 登り方と危険の絵（描画） =====
    計算は engine/alp.js。ここでは、手がかり・岩壁のようす・くさりとはしご・支点とロープ・落石の影・なだれの通り道・雷の前ぶれをかく。
@@ -3504,6 +3523,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
   for(let i=0;i<260;i++){const e=ENV[Math.floor(RD()*ENV.length)],y=e[1]+16+RD()*Math.max(60,Math.min(900,300-e[1])),zk=zoneAt(y);let k=null;
     if(zk==='rock'||zk==='meadow'){const q=RD();k=q<.45?'prop_haimatsu':q<.7?'prop_flora':'prop_boulder'}else if(zk==='scree')k=RD()<.3?'prop_haimatsu':'prop_boulder';else if(zk==='sand')k=RD()<.4?'prop_boulder':null;else if(zk==='snow'||(zk==='ridge'&&C.snow))k=RD()<.5?'prop_ice':'prop_boulder_snow';else if(zk==='ridge')k='prop_boulder';
     if(NV&&NV.high&&zk==='meadow'&&i%3===0){const z=nvAltY(C,y);if(z>NV.high[1]&&z<NV.high[2])k='prop_'+NV.high[0]}
+    if(C.vegT!=null&&y<C.vegT&&(k==='prop_haimatsu'||k==='prop_flora'))k=RD()<.5?'prop_boulder':null;   // 草や低い木が育たない高さ
     if(k)BACKD.push({k,x:e[0],y,v:Math.floor(RD()*99),f:RD()<.5,h:(k==='prop_haimatsu'?16:k==='prop_ice'?13:k==='prop_sene'?36:12)*(.7+RD()*.6)})}
   BACKD.sort((a,b)=>a.y-b.y);
   // 登山道のわきに置く物（道の後ろ側）
@@ -3522,7 +3542,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
         else if(sn){if(r<.14){k='prop_ice';h=13+RD()*8}else if(r<.32){k='prop_boulder_snow';h=13+RD()*8}else if(r<.44){k='prop_pole';h=44+RD()*10}}
         else if(zk==='meadow'&&NV&&NV.high&&r<.36&&nvAltY(C,surf(p,x))>NV.high[1]&&nvAltY(C,surf(p,x))<NV.high[2]){k='prop_'+NV.high[0];h=62+RD()*46}
         else if(zk==='meadow'){if(r<.24){k='prop_haimatsu';h=17+RD()*8}else if(r<.46){k='prop_flora';h=12+RD()*5}else if(r<.56){k='prop_boulder';h=12+RD()*9}}
-        else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
+        else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>C.vegT){k='prop_haimatsu';h=16+RD()*7}else if(r<.54&&surf(p,x)>C.vegT){k='prop_flora';h=11+RD()*4}}
         else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
       else if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
       if(k==='prop_flora'&&NV&&(/[bf]/.test(vgSea('grass'))||vgSea('grass')==='y'&&Math.abs(NV.m.lat)>20)){k='prop_boulder';h*=.8}   // 花は、草が緑の季節だけ
@@ -4541,7 +4561,7 @@ const HELPT=[['動き','boot',[['walk','歩く','← →','走る（ダッシュ
   ['危険','warn',[['rockf','落石','日が当たって氷がとけると、岩が落ちやすくなります。小石が落ちてきたら、道では影の外へ動き、岩壁では ↓ で岩に体をよせます。'],['wall','岩壁の手がかり','ぬれた石はすべり、ひびの入った石はくずれます。大きい石では、スタミナが回復します。'],['ava','雪崩','雪の急な斜面で起こります。割れる音がしたら、雪の通り道の外へ走って出ます。'],['bolt','雷','尾根や山頂で落ちます。髪の毛がさか立ったら、すぐに ↓ でしゃがみます。'],['temp','寒さ','ぬれて風に当たると、体が早く冷えます。冷えるほど、使えるスタミナがへります。'],['lung','うすい空気','高い所では、スタミナの回復がおそくなります。山小屋で休むと、体が高さになれます。']]],
   ['山のきまり','book',[['book','問題','ミスをすると、その単元の問題が出ます。正しく答えると命拾いし、まちがえると滑落します。'],['house','山小屋','入り口の前で止まると入れます。休む・この先の道をえらび直す・引き返すことができます。'],['star','お守り','道ばたに残る登山者のそばを通ると、受け取れます。まちがい1回の身代わりになります。'],['clock','時間','日がくれるまでに山頂に着きます。問題に答えている間も、時間は進みます。'],['pack','道具','アイゼン＝凍った斜面　酸素＝うすい空気　ピッケル＝雪と氷　ストック＝坂道　ライト＝夜　雨具＝雨・雪の冷え'],['river','川','浅い川は、止まらずに歩いてわたります。雨の日や午後は、水かさが増えます。']]]];
 // 道具の絵（<canvas data-tl="map">）
-function tlDraw(r){r.querySelectorAll('canvas[data-tl]').forEach(c=>{const x=c.getContext('2d'),k=c.dataset.tl;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);if(k==='watch'){wchDraw(x,0,0,c.width*.44,{h:9.4,sr:5,ss:18.5,a:9.4,b:16,alt:2450,f:.45,mk:[[.35,'hut'],[1,'top']],only:1});return}x.scale(c.width/56,c.width/56);tlPic(x,k)})}
+function tlDraw(r){r.querySelectorAll('canvas[data-tl]').forEach(c=>{const x=c.getContext('2d'),k=c.dataset.tl;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);if(k==='watch'){wchDraw(x,0,-c.width*.03,c.width*.41,{h:9.4,sr:5,ss:18.5,a:9.4,b:16,alt:2450,f:.45,mk:[[.35,'hut'],[1,'top']],only:1,baro:0});return}x.scale(c.width/56,c.width/56);tlPic(x,k)})}
 function helpOpen(){let pg=0;const d=modal('','xl'),c=d.firstChild;const paint=()=>{const [t,ic,L]=HELPT[pg],p=pg<2;
     c.innerHTML=`<h2>操作のしかた</h2><div class="htabs">${HELPT.map(([n,i],k)=>`<button data-hp="${k}" class="${k===pg?'on':''}">${uic(i)}${n}</button>`).join('')}</div><div class="hbd"><div class="hgrid${p?'':' g2'}">${L.map((q,i)=>p?`<div class="hc">${q[0].startsWith('tl:')?`<canvas class="tl" data-tl="${q[0].slice(3)}" width="150" height="150"></canvas>`:`<canvas data-fig="${q[0]}" data-o="${i*.7}" data-eq='${JSON.stringify({hand:pg===0&&i===0?'pole':'',rain:pg===1})}' width="150" height="150"></canvas>`}<div><b>${q[1]}</b><span class="ks">${q[2].split(' ').map(z=>z==='〜'?'〜':ukey(z)).join('')}</span><small>${tchTx(q[3])}</small></div></div>`:`<div class="hc">${uic(q[0])}<div><b>${q[1]}</b><small>${tchTx(q[2])}</small></div></div>`).join('')}</div></div><p class="row end"><button class="b main" data-esc data-af id="hpok">閉じる</button></p>`;
     $('#hpok').onclick=modalClose;tlDraw(c);c.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{pg=+b.dataset.hp;paint();const n=c.querySelector(`[data-hp="${pg}"]`);if(n)n.focus({preventScroll:true})})};paint()}
@@ -4643,7 +4663,7 @@ function mapBase(m,V,w,h,mon,q){const key=['b',m.k,w|0,h|0,mon,q||1,V.x.toFixed(
   // 色とかげ：高さの帯の色に、北西からの光のかげを3段でつける
   const sn=mon==null?9999:wSnow(m,mon),nx=Math.min(520,Math.round(w*.7)),ny=Math.round(nx*V.h/V.w),F=mapFine(G,V,nx,ny),im=new ImageData(nx,ny),D=im.data,cw=G.cw*V.w/(nx-1),wob=(i,j)=>Math.sin(i*.31+Math.sin(j*.17)*2)*18+Math.sin(j*.23+i*.05)*14;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*nx+i,z=F[a],l=F[j*nx+Math.max(0,i-1)],r=F[j*nx+Math.min(nx-1,i+1)],u=F[Math.max(0,j-1)*nx+i],b=F[Math.min(ny-1,j+1)*nx+i],gx=(l-r)/(2*cw),gy=(u-b)/(2*cw),k=1.35,nn=1/Math.sqrt(1+(gx*gx+gy*gy)*k*k),lt=(-gx*k*.58-gy*k*.58+.57)*nn,sl=Math.sqrt(gx*gx+gy*gy);
-    const s=lt>.72?1.05:lt>.5?1:lt>.27?.9:lt>.05?.8:.7,zz=z+wob(i,j)*(G.mx-G.mn)/1700,gl=zz>m.glac&&sl<.62;let C=zz>sn?(sl>1.15?[205,203,200]:[246,248,248]):gl?[218,232,239]:zz<m.tree*.8?[190,204,154]:zz<m.tree?[207,212,166]:sl>1.05?[206,189,160]:[231,217,184];
+    const s=lt>.72?1.05:lt>.5?1:lt>.27?.9:lt>.05?.8:.7,zz=z+wob(i,j)*(G.mx-G.mn)/1700,gl=zz>m.glac&&sl<.62&&wGasp(m.gasp,gx,gy);let C=zz>sn?(sl>1.15?[205,203,200]:[246,248,248]):gl?[218,232,239]:zz<m.tree*.8?[190,204,154]:zz<m.tree?[207,212,166]:sl>1.05?[206,189,160]:[231,217,184];
     D[a*4]=C[0]*s;D[a*4+1]=C[1]*s;D[a*4+2]=C[2]*(s<1?s*1.03:s);D[a*4+3]=255}
   const t=mpCv(nx,ny);t.getContext('2d').putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(t,0,0,w,h);
   // 川（平らな所でまっすぐにならないように、マスごとに少しずらしてかく）
@@ -4652,11 +4672,11 @@ function mapBase(m,V,w,h,mon,q){const key=['b',m.k,w|0,h|0,mon,q||1,V.x.toFixed(
   // 等高線（氷河の上は青）
   const st=mpStep(G.mx-G.mn),N2=Math.min(300,Math.round(V.w*2)),M2=Math.round(N2*V.h/V.w),E=mapFine(G,V,N2,M2),kx=w/(N2-1),ky=h/(M2-1),P=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
   for(let j=0;j<M2-1;j++)for(let i=0;i<N2-1;i++){const a=E[j*N2+i],b=E[j*N2+i+1],d=E[(j+1)*N2+i+1],e=E[(j+1)*N2+i],lo=Math.min(a,b,d,e),hi=Math.max(a,b,d,e);for(let L=Math.ceil(lo/st)*st;L<=hi;L+=st){const p=[];const f=(u,v,x0,y0,x1,y1)=>{if((u<L)!==(v<L)){const t=(L-u)/(v-u);p.push((i+x0+(x1-x0)*t)*kx,(j+y0+(y1-y0)*t)*ky)}};
-      f(a,b,0,0,1,0);f(b,d,1,0,1,1);f(d,e,1,1,0,1);f(e,a,0,1,0,0);if(p.length<4)continue;const q0=P[(L%(st*5)===0?1:0)+(L>Math.min(sn,m.glac)?2:0)];q0.moveTo(p[0],p[1]);q0.lineTo(p[2],p[3]);if(p.length>=8){q0.moveTo(p[4],p[5]);q0.lineTo(p[6],p[7])}}}
+      f(a,b,0,0,1,0);f(b,d,1,0,1,1);f(d,e,1,1,0,1);f(e,a,0,1,0,0);if(p.length<4)continue;const q0=P[(L%(st*5)===0?1:0)+(L>(m.gasp?sn:Math.min(sn,m.glac))?2:0)];q0.moveTo(p[0],p[1]);q0.lineTo(p[2],p[3]);if(p.length>=8){q0.moveTo(p[4],p[5]);q0.lineTo(p[6],p[7])}}}
   g.lineCap='round';g.globalAlpha=.62;g.strokeStyle=MPX.line;g.lineWidth=.75;g.stroke(P[0]);g.strokeStyle='#6f9bb5';g.stroke(P[2]);g.globalAlpha=.95;g.strokeStyle=MPX.idx;g.lineWidth=1.5;g.stroke(P[1]);g.strokeStyle='#3f7898';g.stroke(P[3]);g.globalAlpha=1;
   // 太い等高線の数字
   {const fs=Math.max(9,Math.min(12,w/62));g.font=`${fs}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';const U=[];for(let c0=1;c0<8;c0++){const i=Math.round(N2*c0/8+(c0%2?7:-5));for(let j=2;j<M2-2;j++){const a=E[j*N2+i],b=E[(j+1)*N2+i],L=Math.round((a+b)/2/(st*5))*st*5;if((a<L)===(b<L))continue;const x=i*kx,y=(j+(L-a)/(b-a))*ky;if(x<24||x>w-24||y<12||y>h-12||U.some(o=>Math.abs(o[0]-x)<w*.1&&Math.abs(o[1]-y)<h*.09))continue;
-      const e=E[j*N2+i+2]-E[j*N2+i-2],an=Math.atan2(-(b-a)*0+-(e)/4*kx/ky*0,1);U.push([x,y]);g.save();g.translate(x,y);g.lineWidth=3.2;g.strokeStyle='rgba(239,229,202,.92)';g.strokeText(L,0,0);g.fillStyle=L>Math.min(sn,m.glac)?'#2f6684':MPX.idx;g.fillText(L,0,0);g.restore()}}}
+      const e=E[j*N2+i+2]-E[j*N2+i-2],an=Math.atan2(-(b-a)*0+-(e)/4*kx/ky*0,1);U.push([x,y]);g.save();g.translate(x,y);g.lineWidth=3.2;g.strokeStyle='rgba(239,229,202,.92)';g.strokeText(L,0,0);g.fillStyle=L>(m.gasp?sn:Math.min(sn,m.glac))?'#2f6684':MPX.idx;g.fillText(L,0,0);g.restore()}}}
   // 紙の感じ：ふちのよごれと、折り目
   g.globalCompositeOperation='multiply';const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.4,w/2,h/2,Math.max(w,h)*.68);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(214,196,158,1)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   for(const f of [1/4,1/2,3/4]){const l=g.createLinearGradient(w*f-7,0,w*f+7,0);l.addColorStop(0,'rgba(255,255,255,1)');l.addColorStop(.5,'rgba(205,188,152,1)');l.addColorStop(.52,'rgba(250,246,236,1)');l.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=l;g.fillRect(w*f-7,0,14,h)}
@@ -4744,8 +4764,8 @@ function*mtViewG(k,o){o=o||{};const m=wM(k),w=Math.round(o.w||640),h=Math.round(
     for(let n=0;n<n9&&s<dist+far;n++,s=s*st1+G.cw*st2){const X=px+dx*s/G.cw,Y=py+dy*s/G.cw;if(X<0||Y<0||X>WNX-1||Y>WNY-1){if(!first)break;continue}const fx=Math.min(W-1.01,X*q),fy=Math.min(HH-1.01,Y*q),u=fx|0,v=fy|0,e0=v*W+u,uu=fx-u,vv=fy-v,bl=A=>(A[e0]*(1-uu)+A[e0+1]*uu)*(1-vv)+(A[e0+W]*(1-uu)+A[e0+W+1]*uu)*vv,z=bl(N.Z),y=hz-(z-pz)*ex/s*foc;if(first){first=0;bot[i]=Math.min(h,y)}if(y>=yt)continue;
       const gx=bl(N.gx)*ex,gy=bl(N.gy)*ex,nn=1/Math.sqrt(1+gx*gx+gy*gy),lt=(gx*lx+gy*ly+lz)*nn,sm=Math.sqrt(gx*gx+gy*gy)/ex,zz=z+(vwNoise(X*.5,Y*.5)-.5)*H*.07,f=wCl((s-dist*.5)/(dist*2.4),0,1)*fog,y0=Math.max(0,Math.ceil(y)),y1=Math.min(h-1,Math.ceil(yt)-1);
       // 1つ前の点が見えていれば、そのあいだの明るさ・かたむき・高さを、画素ごとにならして塗り分ける（色のさかいが、段々にならない）
-      const li=n-n0===1&&yt>y,dl=li?lt0-lt:0,ds=li?sm0-sm:0,dz=li?zz0-zz:0;n0=n;for(let p=y0;p<=y1;p++){const t=li?wCl((p-y)/(yt-y),0,1):0,L=lt+dl*t,M=sm+ds*t,Zp=zz+dz*t,b=.66+.17*wCl((L-.34)*50+.5,0,1)+.17*wCl((L-.62)*50+.5,0,1)+.09*wCl((L-.86)*50+.5,0,1);
-        const cl=Zp>m.glac&&M<.8?pal.g:Zp<m.tree*.88&&M<1.6?pal.f:Zp<m.tree&&M<1.1?pal.m:M>.8?pal.r:pal.s,k=wCl((Zp-sn)/sb0+.5,0,1)*wCl((1.5-M)*20+.5,0,1),cd=b<1?Math.min(1,(1-b)/.17)*(cl===pal.g?1:k):0;   // cd＝雪と氷のかげは、青くする
+      const gf=wGasp(m.gasp,gx,gy),li=n-n0===1&&yt>y,dl=li?lt0-lt:0,ds=li?sm0-sm:0,dz=li?zz0-zz:0;n0=n;for(let p=y0;p<=y1;p++){const t=li?wCl((p-y)/(yt-y),0,1):0,L=lt+dl*t,M=sm+ds*t,Zp=zz+dz*t,b=.66+.17*wCl((L-.34)*50+.5,0,1)+.17*wCl((L-.62)*50+.5,0,1)+.09*wCl((L-.86)*50+.5,0,1);
+        const cl=gf&&Zp>m.glac&&M<.8?pal.g:Zp<m.tree*.88&&M<1.6?pal.f:Zp<m.tree&&M<1.1?pal.m:M>.8?pal.r:pal.s,k=wCl((Zp-sn)/sb0+.5,0,1)*wCl((1.5-M)*20+.5,0,1),cd=b<1?Math.min(1,(1-b)/.17)*(cl===pal.g?1:k):0;   // cd＝雪と氷のかげは、青くする
         const r=(cl[0]+(pal.n[0]-cl[0])*k)*b*(1+.02*cd),g1=(cl[1]+(pal.n[1]-cl[1])*k)*b*(1+.09*cd),b1=(cl[2]+(pal.n[2]-cl[2])*k)*Math.min(Math.max(b,1.02),b*(1+.2*cd)),e=(p*w+i)*4;D[e]=r+(fc[0]-r)*f;D[e+1]=g1+(fc[1]-g1)*f;D[e+2]=b1+(fc[2]-b1)*f;D[e+3]=255}
       lt0=lt;sm0=sm;zz0=zz;
       if(zl>0&&yt<bot[i]-2&&s-zl>G.cw*1.6+s*.04&&yt<h)Ei.push([yt,zl,f]);yt=y;zl=s}
@@ -5093,11 +5113,11 @@ function dsStep(i,foc){PLN.step=i;ui.querySelectorAll('[data-st]').forEach(b=>{c
   $('#plgo').innerHTML=[`次へ：どこから登るか`,`次へ：何時に出発するか`,VS?`${uic('users')}${VS.room?'この作戦に変える':'この作戦で部屋を作る'}`:`${uic('pack')}この作戦で支度をする`][i];dsBook();if(foc){const a=$('#plgo');a.focus({preventScroll:true})}}
 // 手帳の中身
 function dsBook(){const el=$('#nbb');if(!el)return;const P=PLN.P,m=wM(P.k),D=dsLay(),W1=D.nw-62,ds=wDays(m,P.mon,P.sd),fd=document.activeElement&&document.activeElement.dataset||{},keep=['mo','dy','rt','dt','gd'].map(k=>fd[k]!=null?`[data-${k}="${fd[k]}"]`:'').find(Boolean),sc=el.scrollTop,ch=108;
-  if(PLN.step===0){el.innerHTML=`<p class="lead">月で気温と雪が、日で天気が変わります。</p><canvas id="clg" style="width:${W1}px;height:${ch}px" role="img" aria-label="雨温図"></canvas><div class="mo2">${[...Array(12)].map((_,i)=>`<button data-mo="${i}" class="${i===P.mon?'on':''}" ${pnRts(m,i).length?'':'disabled'} aria-label="${i+1}月　${PSE[m.season[i]][0]}" style="--c:${PSE[pnRts(m,i).length?m.season[i]:-9][1]}">${i+1}</button>`).join('')}</div><p class="sne"><b style="background:${PSE[m.season[P.mon]][1]}">${P.mon+1}月</b><span>${PSE[m.season[P.mon]][0].replace('登る季節ではありません','季節はずれ').replace('とてもきびしい月です','きびしい')}</span><i>${uic('snow',15)}${(z=>z>m.h?'雪はなし':z<=pnQ().A[0].z?'歩きはじめから雪':pnN(z)+'m より上')(wSnow(m,P.mon))}</i></p>
+  if(PLN.step===0){el.innerHTML=`<p class="lead">月で気温と雪が、日で天気が変わります。</p><canvas id="clg" style="width:${W1}px;height:${ch}px" role="img" aria-label="雨温図"></canvas><div class="mo2">${[...Array(12)].map((_,i)=>`<button data-mo="${i}" class="${i===P.mon?'on':''}" ${pnRts(m,i).length?'':'disabled'} aria-label="${i+1}月　${PSE[m.season[i]][0]}" style="--c:${PSE[pnRts(m,i).length?m.season[i]:-9][1]}">${i+1}</button>`).join('')}</div><p class="sne"><b style="background:${PSE[m.season[P.mon]][1]}">${P.mon+1}月</b><span>${PSE[m.season[P.mon]][0].replace('登る季節ではありません','季節はずれ').replace('とてもきびしい月です','きびしい')}</span><i>${uic('snow',15)}${(z=>z>m.h?(m.glac<m.h?'氷河だけ':'雪はなし'):z<=pnQ().A[0].z?'歩きはじめから雪':pnN(z)+'m より上')(wSnow(m,P.mon))}</i></p>
      <h3>登る日の天気（3日のうちから）</h3>${ds.map((d,i)=>`<button class="dcd${i===P.day?' on':''}" data-dy="${i}" aria-pressed="${i===P.day}"><span class="dic ${d.ic}">${uic(DAYIC[d.ic],30)}</span><span><b>${i+1}日目　${d.n}</b><small>${d.t}</small><em>${uic('wind',16)}山頂の風　${wDir8(d.wd)}から ${Math.round(d.ws*w12(d.X.w,10))}m/s</em></span></button>`).join('')}`;
    const q=$('#clg'),d=KS*1.3;q.width=W1*d;q.height=ch*d;const x=q.getContext('2d');x.scale(d,d);climG(x,0,2,W1,ch-2,m,P.mon);
    el.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{P.mon=+b.dataset.mo;const rs=pnRts(m,P.mon);if(!rs.some(r=>r.key===P.rt))P.rt=rs[0].key;dsBook();dsLgd();pnDirty()});el.querySelectorAll('[data-dy]').forEach(b=>b.onclick=()=>{P.day=+b.dataset.dy;dsBook();dsLgd();pnDirty()})}
-  else if(PLN.step===1){const rs=pnRts(m,P.mon),cp=wCp(wStd(m));el.innerHTML=`<p class="lead">地形図の道をえらびます。登山口の高さ・斜面の向き・道のようすがちがいます。</p>${rs.map(r=>{const g0=m.nodes[r.p[0]],on=r.key===P.rt,fa=wFace(m,r),lv=wLevel(m,r.key,P.mon),hu=r.p.filter(n=>m.nodes[n].t==='hut').length,ca=r.p.filter(n=>m.nodes[n].t==='camp').length;return `<button class="rtc${on?' on':''}" data-rt="${r.key}" aria-pressed="${on}"><span class="rt1"><b>${r.name}</b>${pips(lv)}</span><span class="rt2"><span>${uic('ht',15)}${pnN(g0.h)}m から ＋${pnN(r.up)}m</span><span>${uic('clock',15)}${pnHr(r.hr*cp)}</span><span><svg class="cps" viewBox="0 0 24 24" style="transform:rotate(${fa}deg)"><path d="M12 2l5 12-5-3-5 3z"/></svg>${wDir8(fa)}向き</span>${hu?`<span>${uic('house',15)}${hu}</span>`:''}${ca?`<span>${uic('tent',15)}${ca}</span>`:''}</span>${on?`<small class="rtd">${g0.d||''}</small><span class="rtk">${rtKinds(r)}</span>`:''}</button>`}).join('')}`;
+  else if(PLN.step===1){const rs=pnRts(m,P.mon),cp=wCp(wStd(m));el.innerHTML=`<p class="lead">地形図の道をえらびます。登山口の高さ・斜面の向き・道のようすがちがいます。</p>${rs.map(r=>{const g0=m.nodes[r.p[0]],on=r.key===P.rt,fa=wFace(m,r),lv=wLevel(m,r.key,P.mon),hu=r.p.filter(n=>m.nodes[n].t==='hut').length,ca=r.p.filter(n=>m.nodes[n].t==='camp').length;return `<button class="rtc${on?' on':''}" data-rt="${r.key}" aria-pressed="${on}"><span class="rt1"><b>${r.name}</b>${pips(lv)}</span><span class="rt2"><span>${uic('ht',15)}${pnN(g0.h)}m から ＋${pnN(r.up)}m</span><span>${uic('clock',15)}${pnHr(r.hr*cp)}</span><span><svg class="cps" viewBox="0 0 24 24" style="transform:rotate(${fa}deg)"><path d="M12 2l5 12-5-3-5 3z"/></svg>${wDir8(fa)}向き</span>${hu?`<span>${uic('house',15)}${hu}</span>`:''}${ca?`<span>${uic('tent',15)}${ca}</span>`:''}</span>${on?`<small class="rtd">${g0.d||''}</small><span class="rtk">${rtKinds(r,m,P.mon)}</span>`:''}</button>`}).join('')}`;
    el.querySelectorAll('[data-rt]').forEach(b=>{b.onclick=()=>{P.rt=b.dataset.rt;dsBook();pnDirty()};b.onmouseenter=()=>{PLN.hov=b.dataset.rt;pnDirty()};b.onmouseleave=()=>{PLN.hov=null;pnDirty()}})}
   else{const Q=pnQ(),hz=wHaz(Q),rr=Q.rest,wd=wDown(Q),wz=LW<1200?116:130;el.innerHTML=`<div class="wch"><canvas id="wcc" style="width:${wz}px;height:${wz}px"></canvas><div class="dtb"><small>出発</small><b>${pnH(P.st)}</b><span><button class="b s" data-dt="-1" aria-label="30分早く">−30分</button><button class="b s" data-dt="1" aria-label="30分おそく">＋30分</button></span></div></div>
      <dl class="eta"><div><dt>${uic('sun',18)}日の出・日の入り</dt><dd>${Q.sr===0&&Q.ss===24?'日がしずみません':Q.sr===Q.ss?'日がのぼりません':pnH(Q.sr)+'・'+pnH(Q.ss)}</dd></div><div class="${rr<0?'ng':rr<wd?'wa':''}"><dt>${uic('flag',18)}山頂に着く見こみ</dt><dd>${pnH(Q.eta)}</dd></div><div class="${rr<0?'ng':rr<wd?'wa':''}"><dt>${uic('clock',18)}日の入りまでの余り</dt><dd>${rr<0?'まにあいません':pnHr(rr)}</dd></div><div><dt>${uic('down',18)}山頂からの下り</dt><dd>約${pnHr(wd)}</dd></div></dl>
@@ -5108,13 +5128,15 @@ function dsBook(){const el=$('#nbb');if(!el)return;const P=PLN.P,m=wM(P.k),D=dsL
 function dsSt(v,q){const P=PLN.P;v=wCl(Math.round(v*4)/4,0,20);if(v===P.st)return;sndSyn('tick',.5);P.st=v;PLN.hr=v;if(PLN.step===2)dsBook();dsLgd();pnDirty()}
 // 道のようす（道の字 → 名前）
 const RKN={f:'樹林',m:'草原',v:'谷',z:'つづら折り',s:'ガレ場',a:'火山の砂',r:'岩場',w:'岩壁',W:'大岩壁',k:'くさり・はしご',b:'一枚岩',n:'雪',i:'氷',g:'氷河',h:'氷の滝',y:'やせ尾根',x:'川'};
-function rtKinds(r){const c={};for(const L of r.legs)for(const q of L.k)if(RKN[q])c[q]=(c[q]||0)+L.hr/L.k.length;return Object.keys(c).sort((a,b)=>'WhibwkgynrxsazvmfW'.indexOf(a)-'WhibwkgynrxsazvmfW'.indexOf(b)).map(q=>`<i class="k${'wWbhiyg'.includes(q)?' h':''}">${RKN[q]}</i>`).join('')}
+// 雪のさかい目より上は、地面（ガレ場・砂・草原）のかわりに「雪」と出す
+function rtKinds(r,m,mon){const c={},sn=wSnow(m,mon);for(const L of r.legs)[...L.k].forEach((q,i)=>{if(!RKN[q])return;const u=L.pts[Math.round(LEGN*(i+.5)/L.k.length)][2]>sn,h=L.hr/L.k.length;if(u&&!'ghi'.includes(q))c.n=(c.n||0)+h;if(q!=='n'&&!(u&&'sam'.includes(q))||q==='n'&&!u)c[q]=(c[q]||0)+h});return Object.keys(c).sort((a,b)=>'WhibwkgynrxsazvmfW'.indexOf(a)-'WhibwkgynrxsazvmfW'.indexOf(b)).map(q=>`<i class="k${'wWbhiyg'.includes(q)?' h':''}">${RKN[q]}</i>`).join('')}
 // いちばん大きい危険について、どの図を見ればよいかを教える（答えは言わない）
 const PNTIP={rock:'こおっていた岩は、日が当たってゆるむと落ちてきます。「日なた」の図で、岩場に日が当たる時刻を見てください。',ava:'ふったばかりの雪や、日が当たってゆるんだ雪は、急な斜面でなだれになります。「日なた」の図を見て、雪の斜面を早いうちに通ります。',thun:'夏の午後は、尾根に雷が落ちます。昼までに山頂に着けるように、早く出発します。',wind:'風は、ふいてくる側の斜面と尾根で強く、反対側で弱くなります。「風」の図で、緑の所を通る道をさがします。',cold:'気温は、100m 登るごとに約0.6℃下がります。風が強いと、もっと寒く感じます。「気温と雪」の図を見てください。',
   dark:'暗い間は足もとが見えません。日の出のころに出発するか、ヘッドランプを持ちます。',rain:'しめった風が山に当たる側で、雨や雪がふります。反対側は晴れることがあります。「雨と雲」の図を見てください。',thin:'高い所ほど空気がうすく、つかれやすくなります。途中の山小屋やキャンプで休むと、体がなれます。',rest:'日の入りまでに山頂に着かないと、それ以上登れません。出発を早くするか、近い登山口をえらびます。',down:'山頂に着いたあと、明るいうちに下りる時間が足りません。出発を早くするか、近い登山口をえらびます。',ok:'大きな危険の少ない作戦です。それでも、山の天気は予報どおりとはかぎりません。'};
 function pnTip(Q){if(Q.rest<0)return PNTIP.rest;if(Q.rest<wDown(Q)*.8)return PNTIP.down;const h=wHaz(Q).filter(q=>q.v>=2&&q.k!=='thin').sort((a,b)=>b.v-a.v)[0]||wHaz(Q).filter(q=>q.v>=2)[0];return PNTIP[h?h.k:'ok']}
 // 計画の時刻 h に、道のどこにいるか
-function pnAt(Q,h){const A=Q.A;if(h<=A[0].h)return A[0];for(let i=1;i<A.length;i++)if(A[i].h>=h){const a=A[i-1],b=A[i],f=(h-a.h)/((b.h-a.h)||1);return Object.assign({},f<.5?a:b,{h,x:wMix(a.x,b.x,f),y:wMix(a.y,b.y,f),z:wMix(a.z,b.z,f)})}return A[A.length-1]}
+// 山小屋で休んでいる間（PLN.camp.rest）は、時刻だけが進み、いる所は小屋のまま
+function pnAt(Q,h){const A=Q.A,rs=PLN.camp&&PLN.camp.rest;if(rs&&h>rs.h0)return Object.assign({},pnAt(Q,rs.h0),{h});if(h<=A[0].h)return A[0];for(let i=1;i<A.length;i++)if(A[i].h>=h){const a=A[i-1],b=A[i],f=(h-a.h)/((b.h-a.h)||1);return Object.assign({},f<.5?a:b,{h,x:wMix(a.x,b.x,f),y:wMix(a.y,b.y,f),z:wMix(a.z,b.z,f)})}return A[A.length-1]}
 function dsDraw(dt){const D=dsLay(),P=PLN.P,m=wM(P.k),Q=pnQ(),M=D.map,at=pnAt(Q,PLN.hr);dkSheet(g,M.x-8,M.y-8,M.w+16,M.h+16);PLN.mv=mapDraw(g,m,M,{P,V:PLN.camp?PLN.camp.V(M.w/M.h):null,tr:PLN.camp&&PLN.camp.tr,ly:PLN.ly,hr:PLN.hr,rt:P.rt,hov:PLN.hov,at:[at.x,at.y],T:PLN.T,A:PLN.A,dt,q:KS,rz:[[4,4,dsLgw(),32]],fs:LW<1200?11.500:12.500});if(PLN.camp&&VS)vsMapDots(g,PLN.mv);
   if(PLN.gd)dsMapHz(Q);for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]])dkPin(g,M.x-1+a*(M.w+2),M.y-1+b*(M.h+2),'#c8321f');dsSide(D.sd,Q);dsTime(D.tm,Q)}
 // ガイドの印（地図の上）
@@ -5149,10 +5171,13 @@ function tmBase(R0,Q,P,o){o=o||{};const m=wM(P.k),{x0,w}=tmX(R0),h0=o.h0||0,h1=o
   const A=Q.A,z0=Math.min(o.z0==null?1e9:o.z0,...A.map(a=>a.z)),zr=m.h-z0,Y=z=>bot-4-(z-z0+zr*.06)/(zr*1.16)*(bot-top-8);for(const [z,t,c] of [[m.h,'山頂 '+pnN(m.h)+'m','#8c1f10'],[Q.sn,'雪のさかい目','#3f7898'],[m.tree,'森林限界','#4f7038']]){if(z<z0||z>m.h)continue;const y=Y(z);g.setLineDash([5,4]);g.strokeStyle=c;g.globalAlpha=.7;g.lineWidth=1.2;g.beginPath();g.moveTo(x0,y);g.lineTo(x0+w,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;mapTag(g,o.lb?x0+5:x0+w-4,y-7,t,{fs:10.500,al:o.lb?'left':'right',c,hl:'rgba(248,241,221,.9)'})}
   return{X,Y,x0,w,top,bot,z0,zr}}
 function dsTime(R0,Q){const P=PLN.P,{X,Y,x0,w,top,bot}=tmBase(R0,Q,P),A=Q.A;
+  // 山小屋では、いまより前は、じっさいに歩いた記録（S.trk）をかく。これからの分だけを、見通しでかく
+  const cp=PLN.camp,nw=cp?cp.now:-1,tk=cp&&S&&S.trk&&S.trk.length?S.trk.filter(p=>p[0]<=nw):null,cr=cp?A.filter(a=>a.li<=cp.h.li).pop():null,wk=tk?[...tk.map(p=>[p[0],p[1]]),[cp.rest?cp.rest.h0:nw,cr.z],[nw,cr.z]]:null;if(cp){g.save();g.beginPath();g.rect(X(nw),R0.y,R0.x+R0.w-X(nw),R0.h);g.clip()}
   g.save();g.beginPath();g.moveTo(X(A[0].h),bot);A.forEach(a=>g.lineTo(X(a.h),Y(a.z)));g.lineTo(X(A[A.length-1].h),bot);g.closePath();g.save();g.clip();let ai=0;for(const L of Q.R.legs){const n=L.k.length;for(let q=0;q<n;q++){const i0=ai+Math.floor(LEGN*q/n),i1=ai+Math.floor(LEGN*(q+1)/n),a=A[Math.min(i0,A.length-1)],b=A[Math.min(i1,A.length-1)];g.fillStyle=a.ice&&b.ice&&!'ghiwW'.includes(L.k[q])?TKC.n:TKC[L.k[q]]||'#a08a76';g.fillRect(X(a.h)-.5,top-20,X(b.h)-X(a.h)+1,bot-top+20)}ai+=LEGN}g.restore();g.restore();
   g.strokeStyle='#c8321f';g.lineWidth=3.4;g.lineJoin='round';g.beginPath();A.forEach((a,i)=>i?g.lineTo(X(a.h),Y(a.z)):g.moveTo(X(a.h),Y(a.z)));g.stroke();
   // 小屋・山頂
-  let hh=P.st;mapNode(g,X(A[0].h),Y(A[0].z),'gate',1,.9);Q.R.legs.forEach((L,i)=>{hh+=L.hr*Q.cp;const t=L.B.t;if(t!=='pass')mapNode(g,X(hh),Y(L.B.h),t,1,.85)});
+  if(cp){g.restore();if(wk){g.fillStyle='rgba(120,96,64,.3)';g.beginPath();g.moveTo(X(wk[0][0]),bot);wk.forEach(p=>g.lineTo(X(p[0]),Y(p[1])));g.lineTo(X(nw),bot);g.closePath();g.fill();g.strokeStyle='#1d5f8f';g.lineWidth=3.4;g.lineJoin='round';g.beginPath();wk.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();mapNode(g,X(wk[0][0]),Y(wk[0][1]),'gate',1,.9)}}
+  let hh=P.st;if(!cp)mapNode(g,X(A[0].h),Y(A[0].z),'gate',1,.9);Q.R.legs.forEach((L,i)=>{hh+=L.hr*Q.cp;const t=L.B.t;if(t!=='pass'&&(!cp||i>cp.h.li))mapNode(g,X(hh),Y(L.B.h),t,1,.85)});
   if(PLN.gd)for(const h of wHaz(Q)){if(!h.v||h.k==='thin')continue;const a=Q.A[h.at[h.at.length>>1]];if(!a)continue;const o={wind:-2,rain:-1,rock:0,ava:1,thun:2,cold:3,dark:-3}[h.k]||0;hzStamp(g,h,wCl(X(a.h)+o*20,x0+12,x0+w-12),Math.max(top+6,Y(a.z)-24),10)}
   // 山小屋では、ここまでの時間をぬりつぶし、いまの時刻と、行動できる終わりの時刻を出す
   if(PLN.camp){const nx=X(wCl(PLN.camp.now,0,24)),tx=X(wCl(NV.turn,0,24));g.fillStyle='rgba(74,58,38,.34)';g.fillRect(x0-1,R0.y+24,nx-x0+1,bot-R0.y-24);g.strokeStyle='#b0301f';g.lineWidth=2.4;g.setLineDash([6,4]);g.beginPath();g.moveTo(tx,bot);g.lineTo(tx,R0.y+66);g.stroke();g.setLineDash([]);mapTag(g,tx-6,R0.y+76,'行動の終わり',{fs:11,al:'right',b:1,c:'#b0301f'});g.strokeStyle='#22120b';g.lineWidth=2;g.beginPath();g.moveTo(nx,bot);g.lineTo(nx,R0.y+72);g.stroke();g.fillStyle='#1d5f8f';g.beginPath();g.roundRect(nx-22,R0.y+66,44,21,4);g.fill();g.stroke();g.fillStyle='#fff';g.font=UIF(12.500);g.textAlign='center';g.fillText('いま',nx,R0.y+77)}
@@ -5210,13 +5235,13 @@ function cpPaint(){const m=NV.m,D=dsLay(),h=CP.h,cm=h.kind==='camp';
 function cpBook(){const el=$('#nbb');if(!el||!CP)return;const s=S,E=NV,m=E.m,h=CP.h,Q=pnQ(),cap=stCap(),rr=E.turn-Q.eta,hi=m.h>NVT.air.z0,ac=Math.round(s.acc/10)*10,a2=Math.round((s.acc+Math.max(0,h.h-s.acc)*CPS.acc)/10)*10,sc=el.scrollTop,busy=!!CP.rest,cm=h.kind==='camp';
   const bar=(ic,t,v,c,x)=>`<div class="cbr">${uic(ic,17)}<span>${t}</span><i><em style="width:${Math.max(3,Math.round(v))}%;background:${c}"></em>${ic==='bolt'&&cap<99?`<u style="left:${cap}%"></u>`:''}</i><b>${x}</b></div>`;
   const nq=h.q&&!h.asked,GN={food:'食料',oxy:'酸素',charm:'お守り',wx:'くわしい天気'};
-  el.innerHTML=`<div class="cph"><canvas id="wcc" style="width:104px;height:104px"></canvas><div><small>いまの時刻</small><b>${pnH(E.h)}</b><dl class="eta"><div class="${rr<0?'ng':rr<1?'wa':''}"><dt>${uic('flag',16)}山頂に着く見こみ</dt><dd>${pnH(Q.eta)}</dd></div><div class="${rr<0?'ng':rr<1?'wa':''}"><dt>${uic('clock',16)}行動の終わり</dt><dd>${pnH(E.turn)}</dd></div></dl></div></div>
+  el.innerHTML=`<div class="cph"><canvas id="wcc" style="width:104px;height:104px"></canvas><div><small>いまの時刻</small><b id="cpt">${pnH(E.h)}</b><dl class="eta"><div class="${rr<0?'ng':rr<1?'wa':''}"><dt>${uic('flag',16)}山頂に着く見こみ</dt><dd>${pnH(Q.eta)}</dd></div><div class="${rr<0?'ng':rr<1?'wa':''}"><dt>${uic('clock',16)}行動の終わり</dt><dd>${pnH(E.turn)}</dd></div></dl></div></div>
     ${CP.msg?`<p class="cmsg">${CP.msg}</p>`:rr<0?'<p class="cmsg ng">このままでは、暗くなって動けなくなる前に、山頂に着けません。</p>':''}
     <div class="cbs">${bar('bolt','スタミナ',s.stam,s.stam<30?'#c8452c':'#5fa83c',Math.round(s.stam))}${bar('temp','あたたかさ',s.warm,s.warm<38?'#3f7fb6':'#d98a2c',Math.round(s.warm))}${hi?`<div class="cbr">${uic('lung',17)}<span>体がなれた高さ</span><b class="w">${pnN(ac)} m${ac<h.h-60?`<small>（ここは ${pnN(h.h)} m）</small>`:''}</b></div>`:''}</div>
     ${nq?`<button class="cbt" id="hutq" ${busy?'disabled':''}>${ukey(1)}${uic('book',24)}<span><b>問題に答えて、1つもらう</b><small>食料・${hi?'酸素・':''}お守り・くわしい天気から1つ。まちがえても滑落はしません。</small></span></button>`:h.gain?`<p class="cgn">${uic('check',18)}もらった物：${GN[h.gain]||''}</p>`:''}
     <button class="cbt" data-cp="rest" ${busy?'disabled':''}>${ukey(2)}${uic('clock',24)}<span><b>${CPS.rest}時間休む</b><small>スタミナとあたたかさがもどります。${hi&&a2>ac+40?`体が ${pnN(a2)} m の高さになれます。`:''}</small></span></button>
-    ${CP.rts.length>1?`<h3>${uic('map',18)}ここから先の道</h3>${CP.rts.map(r=>{const on=r.key===CP.rt,L=r.legs.slice(h.li+1),hr=L.reduce((a,l)=>a+l.hr,0)*E.cp,lv=wLevel(m,r.key,E.P.mon),to=[...new Set(L.map(l=>l.B.n))].slice(0,3).join(' → ');return`<button class="rtc${on?' on':''}" data-rt="${r.key}" aria-pressed="${on}" ${busy?'disabled':''}><span class="rt1"><b>${to}</b>${pips(lv)}</span><span class="rt2"><span>${uic('clock',15)}${pnHr(hr)}</span>${on?`<span class="rtk">${rtKinds({legs:L})}</span>`:''}</span></button>`}).join('')}`:''}
-    ${CP.rts.length>1?'':`<h3>${uic('map',18)}ここから先の道</h3><div class="rtk">${rtKinds({legs:E.R.legs.slice(h.li+1)})}</div><div class="tip3">${uic('book',20)}<span><b>${cm?'キャンプの仲間':'山小屋の人'}のことば</b>${cpTip(Q)}</span></div>`}
+    ${CP.rts.length>1?`<h3>${uic('map',18)}ここから先の道</h3>${CP.rts.map(r=>{const on=r.key===CP.rt,L=r.legs.slice(h.li+1),hr=L.reduce((a,l)=>a+l.hr,0)*E.cp,lv=wLevel(m,r.key,E.P.mon),to=[...new Set(L.map(l=>l.B.n))].slice(0,3).join(' → ');return`<button class="rtc${on?' on':''}" data-rt="${r.key}" aria-pressed="${on}" ${busy?'disabled':''}><span class="rt1"><b>${to}</b>${pips(lv)}</span><span class="rt2"><span>${uic('clock',15)}${pnHr(hr)}</span>${on?`<span class="rtk">${rtKinds({legs:L},E.m,E.P.mon)}</span>`:''}</span></button>`}).join('')}`:''}
+    ${CP.rts.length>1?'':`<h3>${uic('map',18)}ここから先の道</h3><div class="rtk">${rtKinds({legs:E.R.legs.slice(h.li+1)},E.m,E.P.mon)}</div><div class="tip3">${uic('book',20)}<span><b>${cm?'キャンプの仲間':'山小屋の人'}のことば</b>${cpTip(Q)}</span></div>`}
     ${VS?'':`<button class="cbt sm" data-cp="back" ${busy?'disabled':''}>${ukey(3)}${uic('again',20)}<span><b>ここで引き返す</b><small>無事に下山します。拾った物は失いません。</small></span></button>`}`;
   const go=$('#hutno');if(go){go.disabled=busy;go.innerHTML=busy?'休んでいます…':CP.rt!==E.P.rt?`${uic('flag')}この道に変えて出発する`:`${uic('flag')}出発する`}
   const c=$('#wcc'),d=KS*1.4;c.width=c.height=104*d;const x=c.getContext('2d');x.scale(d,d);wchDraw(x,52,52,48,{h:E.h,sr:Q.sr,ss:Q.ss,a:E.h,b:Math.min(E.h+11.9,Q.eta),only:1});
@@ -5227,8 +5252,10 @@ function cpTip(Q){const A=Q.A.filter(a=>a.li>CP.h.li);if(!A.length)return'';if(N
 function cpPick(k){if(!CP||CP.rest||!CP.rts.some(r=>r.key===k))return;CP.rt=k;CP.msg='';cpPlan();cpBook();pnDirty();sndSyn('tick',.5)}
 function cpAsk(){if(!CP||CP.rest||!CP.h.q||CP.h.asked)return;CP.h.asked=1;HQ={h:CP.h,q:CP.h.q,stage:'ask',left:R.timeLimit,done:false};hutAsk()}
 // 休む：1.4 秒で1時間進む
-function cpRest(){const s=S,E=NV;if(!CP||CP.rest)return;if(s.t+E.sph*CPS.rest>=s.limit-1){CP.msg='いま休むと、行動できる時間がなくなります。';cpBook();return}CP.rest={t:0,t0:s.t};CP.msg='';PLN.pt=null;cpBook();sndSyn('tick',.6)}
+function cpRest(){const s=S,E=NV;if(!CP||CP.rest)return;if(s.t+E.sph*CPS.rest>=s.limit-1){CP.msg='いま休むと、行動できる時間がなくなります。';cpBook();return}CP.rest={t:0,t0:s.t,h0:E.h,e0:pnQ().eta,b0:[s.stam,s.warm],b1:[stCap(),Math.min(100,s.warm+CPS.warm)]};CP.msg='';PLN.pt=null;cpBook();sndSyn('tick',.6)}
 function cpTick(dt){const q=CP&&CP.rest,s=S,E=NV;if(!q)return;q.t+=dt;const f=Math.min(1,q.t/1.4),e=f*f*(3-2*f);s.t=q.t0+E.sph*CPS.rest*e;E.h=E.P.st+s.t/E.sph;PLN.hr=E.h;CP.now=E.h;pnDirty();
+  // 時刻・着く見こみ・体のようすも、いっしょに進める
+  const tx=(k,v)=>{const n=ui.querySelector(k);if(n&&n.textContent!==v)n.textContent=v};tx('#cpt',pnH(E.h));tx('.cph .eta dd',pnH(q.e0+CPS.rest*e));ui.querySelectorAll('.cbs .cbr').forEach((n,i)=>{if(i>1)return;const v=q.b0[i]+(q.b1[i]-q.b0[i])*e,m=n.querySelector('em'),b=n.querySelector('b');m.style.width=Math.max(3,v)+'%';b.textContent=Math.round(v)});dsLgd();
   const c=$('#wcc');if(c){const x=c.getContext('2d'),Q=pnQ();x.clearRect(0,0,999,999);wchDraw(x,52,52,48,{h:E.h,sr:Q.sr,ss:Q.ss,a:E.h,b:Math.min(E.h+11.9,Q.eta),only:1})}
   if(f<1)return;CP.rest=null;E.w=null;s.acc+=Math.max(0,E.z-s.acc)*CPS.acc;s.warm=Math.min(100,s.warm+CPS.warm);s.wetb=0;s.hyp=0;s.dizzy=null;E.wg=wCl((E.wg||0)+(E.rain>.1?.4:-.3),0,1);nvTick(0);s.stam=stCap();s.toldLow=s.toldEmpty=0;s.rested=(s.rested||0)+1;
   CP.msg='休みました。スタミナと、体のあたたかさがもどりました。';cpPlan();cpBook();dsLgd()}

@@ -76,8 +76,8 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
    deep:()=>{setG({river:Object.assign({},GEN[lv].river,{deep:1,rise:0})});B.river();setG();after(200,280)},wall1:()=>{B.wall(false,{h:118});after()},wall2:()=>{B.wall(false,{h:232});after()},
    snow:()=>tr(250,380,{},{steepsn:1}),ice:()=>tr(280,380,{ice:1}),glac:()=>tr(240,380,{flat:1}),down:()=>tr(230,340,{down:1})};
   // 地帯：雪の線・森林限界と、道のようすの字で決める
-  const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c);snow=sn;wood=tree;
-    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry&&!wet?'meadow':'forest'):c==='m'||c==='v'||c==='x'?'meadow':z>m.tree+(m.h-m.tree)*.5||!m.tree?'scree':'meadow';
+  const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c),bare=z>nvMead(m);snow=sn;wood=tree;
+    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry&&!wet?'meadow':'forest'):bare?'scree':'meadow';
     if(c==='f'&&!sn)zk=tree?'forest':'meadow';B.zone=zk;B.snow=sn};
   const lz=(L,f)=>{const v=cl(f,0,1)*LEGN,i=Math.min(LEGN-1,v|0);return L.pts[i][2]+(L.pts[i+1][2]-L.pts[i][2])*(v-i)};
   const flatAt=(len,o,q)=>{last=B.trail(1,len,Object.assign({zone:zk,flat:1,flat2:1,logs:0},o));return tag(q)};
@@ -114,9 +114,11 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sp0:sph}=E,R
   B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry&&!wet?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:P.prac?0:GEN[lv].branch});
   B.seed(P.rn+'|br');for(const p of C.plats)if(p.wood==null){p.wood=nvAltY(C,(p.pts[0][1]+p.pts[p.pts.length-1][1])/2)<m.tree;p.ch=p.ch||''}
   // 山はだの色の、さかい目（標高 → y）
-  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):m.tree?'meadow':'scree';cuts.push([1e4,base]);
-  if(m.tree>z0&&m.tree<Q.sn)add(m.tree,'meadow');const md=Math.max(m.tree,z0)+(m.h-Math.max(m.tree,z0))*(m.tree?.3:0);if(md<Q.sn&&m.tree<m.h)add(md,/a/.test(R.legs.map(l=>l.k).join(''))?'sand':'scree');if(Q.sn>z0&&Q.sn<m.h)add(Q.sn,'snow');C.cuts=cuts;C.treeY=Q.sn<m.tree&&z0<m.tree||z0<m.tree?yOf(Math.min(m.tree,m.h)):null;
+  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],md=nvMead(m),bz=/a/.test(R.legs.map(l=>l.k).join(''))?'sand':'scree',base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):z0<md?'meadow':bz;cuts.push([1e4,base]);
+  if(m.tree>z0&&m.tree<Q.sn)add(m.tree,'meadow');if(md>z0&&md<Q.sn)add(md,bz);C.vegT=yOf(md);if(Q.sn>z0&&Q.sn<m.h)add(Q.sn,'snow');C.cuts=cuts;C.treeY=Q.sn<m.tree&&z0<m.tree||z0<m.tree?yOf(Math.min(m.tree,m.h)):null;
   return last}
+// 草や低い木が生える、いちばん高い所（m）：山の表の mead。なければ、森林限界から山頂までの3割
+const nvMead=m=>m.mead!=null?m.mead:m.tree?m.tree+(m.h-m.tree)*.3:0;
 // y → 標高、標高 → y（区間のさかい目の表 C.ya を、まっすぐつなぐ）
 function nvAltY(C,y){const a=C.ya;if(y>=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(y>=a[i][0])return a[i-1][1]+(a[i][1]-a[i-1][1])*(y-a[i-1][0])/((a[i][0]-a[i-1][0])||1);return a[a.length-1][1]}
 function nvYAlt(C,z){const a=C.ya;if(z<=a[0][1])return a[0][0]+60;for(let i=1;i<a.length;i++)if(z<=a[i][1]&&z>=a[i-1][1])return a[i-1][0]+(a[i][0]-a[i-1][0])*(z-a[i-1][1])/((a[i][1]-a[i-1][1])||1);return a[a.length-1][0]}

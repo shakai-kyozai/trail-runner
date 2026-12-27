@@ -24,7 +24,7 @@ function mapBase(m,V,w,h,mon,q){const key=['b',m.k,w|0,h|0,mon,q||1,V.x.toFixed(
   // 色とかげ：高さの帯の色に、北西からの光のかげを3段でつける
   const sn=mon==null?9999:wSnow(m,mon),nx=Math.min(520,Math.round(w*.7)),ny=Math.round(nx*V.h/V.w),F=mapFine(G,V,nx,ny),im=new ImageData(nx,ny),D=im.data,cw=G.cw*V.w/(nx-1),wob=(i,j)=>Math.sin(i*.31+Math.sin(j*.17)*2)*18+Math.sin(j*.23+i*.05)*14;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*nx+i,z=F[a],l=F[j*nx+Math.max(0,i-1)],r=F[j*nx+Math.min(nx-1,i+1)],u=F[Math.max(0,j-1)*nx+i],b=F[Math.min(ny-1,j+1)*nx+i],gx=(l-r)/(2*cw),gy=(u-b)/(2*cw),k=1.35,nn=1/Math.sqrt(1+(gx*gx+gy*gy)*k*k),lt=(-gx*k*.58-gy*k*.58+.57)*nn,sl=Math.sqrt(gx*gx+gy*gy);
-    const s=lt>.72?1.05:lt>.5?1:lt>.27?.9:lt>.05?.8:.7,zz=z+wob(i,j)*(G.mx-G.mn)/1700,gl=zz>m.glac&&sl<.62;let C=zz>sn?(sl>1.15?[205,203,200]:[246,248,248]):gl?[218,232,239]:zz<m.tree*.8?[190,204,154]:zz<m.tree?[207,212,166]:sl>1.05?[206,189,160]:[231,217,184];
+    const s=lt>.72?1.05:lt>.5?1:lt>.27?.9:lt>.05?.8:.7,zz=z+wob(i,j)*(G.mx-G.mn)/1700,gl=zz>m.glac&&sl<.62&&wGasp(m.gasp,gx,gy);let C=zz>sn?(sl>1.15?[205,203,200]:[246,248,248]):gl?[218,232,239]:zz<m.tree*.8?[190,204,154]:zz<m.tree?[207,212,166]:sl>1.05?[206,189,160]:[231,217,184];
     D[a*4]=C[0]*s;D[a*4+1]=C[1]*s;D[a*4+2]=C[2]*(s<1?s*1.03:s);D[a*4+3]=255}
   const t=mpCv(nx,ny);t.getContext('2d').putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(t,0,0,w,h);
   // 川（平らな所でまっすぐにならないように、マスごとに少しずらしてかく）
@@ -33,11 +33,11 @@ function mapBase(m,V,w,h,mon,q){const key=['b',m.k,w|0,h|0,mon,q||1,V.x.toFixed(
   // 等高線（氷河の上は青）
   const st=mpStep(G.mx-G.mn),N2=Math.min(300,Math.round(V.w*2)),M2=Math.round(N2*V.h/V.w),E=mapFine(G,V,N2,M2),kx=w/(N2-1),ky=h/(M2-1),P=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
   for(let j=0;j<M2-1;j++)for(let i=0;i<N2-1;i++){const a=E[j*N2+i],b=E[j*N2+i+1],d=E[(j+1)*N2+i+1],e=E[(j+1)*N2+i],lo=Math.min(a,b,d,e),hi=Math.max(a,b,d,e);for(let L=Math.ceil(lo/st)*st;L<=hi;L+=st){const p=[];const f=(u,v,x0,y0,x1,y1)=>{if((u<L)!==(v<L)){const t=(L-u)/(v-u);p.push((i+x0+(x1-x0)*t)*kx,(j+y0+(y1-y0)*t)*ky)}};
-      f(a,b,0,0,1,0);f(b,d,1,0,1,1);f(d,e,1,1,0,1);f(e,a,0,1,0,0);if(p.length<4)continue;const q0=P[(L%(st*5)===0?1:0)+(L>Math.min(sn,m.glac)?2:0)];q0.moveTo(p[0],p[1]);q0.lineTo(p[2],p[3]);if(p.length>=8){q0.moveTo(p[4],p[5]);q0.lineTo(p[6],p[7])}}}
+      f(a,b,0,0,1,0);f(b,d,1,0,1,1);f(d,e,1,1,0,1);f(e,a,0,1,0,0);if(p.length<4)continue;const q0=P[(L%(st*5)===0?1:0)+(L>(m.gasp?sn:Math.min(sn,m.glac))?2:0)];q0.moveTo(p[0],p[1]);q0.lineTo(p[2],p[3]);if(p.length>=8){q0.moveTo(p[4],p[5]);q0.lineTo(p[6],p[7])}}}
   g.lineCap='round';g.globalAlpha=.62;g.strokeStyle=MPX.line;g.lineWidth=.75;g.stroke(P[0]);g.strokeStyle='#6f9bb5';g.stroke(P[2]);g.globalAlpha=.95;g.strokeStyle=MPX.idx;g.lineWidth=1.5;g.stroke(P[1]);g.strokeStyle='#3f7898';g.stroke(P[3]);g.globalAlpha=1;
   // 太い等高線の数字
   {const fs=Math.max(9,Math.min(12,w/62));g.font=`${fs}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';const U=[];for(let c0=1;c0<8;c0++){const i=Math.round(N2*c0/8+(c0%2?7:-5));for(let j=2;j<M2-2;j++){const a=E[j*N2+i],b=E[(j+1)*N2+i],L=Math.round((a+b)/2/(st*5))*st*5;if((a<L)===(b<L))continue;const x=i*kx,y=(j+(L-a)/(b-a))*ky;if(x<24||x>w-24||y<12||y>h-12||U.some(o=>Math.abs(o[0]-x)<w*.1&&Math.abs(o[1]-y)<h*.09))continue;
-      const e=E[j*N2+i+2]-E[j*N2+i-2],an=Math.atan2(-(b-a)*0+-(e)/4*kx/ky*0,1);U.push([x,y]);g.save();g.translate(x,y);g.lineWidth=3.2;g.strokeStyle='rgba(239,229,202,.92)';g.strokeText(L,0,0);g.fillStyle=L>Math.min(sn,m.glac)?'#2f6684':MPX.idx;g.fillText(L,0,0);g.restore()}}}
+      const e=E[j*N2+i+2]-E[j*N2+i-2],an=Math.atan2(-(b-a)*0+-(e)/4*kx/ky*0,1);U.push([x,y]);g.save();g.translate(x,y);g.lineWidth=3.2;g.strokeStyle='rgba(239,229,202,.92)';g.strokeText(L,0,0);g.fillStyle=L>(m.gasp?sn:Math.min(sn,m.glac))?'#2f6684':MPX.idx;g.fillText(L,0,0);g.restore()}}}
   // 紙の感じ：ふちのよごれと、折り目
   g.globalCompositeOperation='multiply';const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.4,w/2,h/2,Math.max(w,h)*.68);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(214,196,158,1)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   for(const f of [1/4,1/2,3/4]){const l=g.createLinearGradient(w*f-7,0,w*f+7,0);l.addColorStop(0,'rgba(255,255,255,1)');l.addColorStop(.5,'rgba(205,188,152,1)');l.addColorStop(.52,'rgba(250,246,236,1)');l.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=l;g.fillRect(w*f-7,0,14,h)}

@@ -48,6 +48,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
   for(let i=0;i<260;i++){const e=ENV[Math.floor(RD()*ENV.length)],y=e[1]+16+RD()*Math.max(60,Math.min(900,300-e[1])),zk=zoneAt(y);let k=null;
     if(zk==='rock'||zk==='meadow'){const q=RD();k=q<.45?'prop_haimatsu':q<.7?'prop_flora':'prop_boulder'}else if(zk==='scree')k=RD()<.3?'prop_haimatsu':'prop_boulder';else if(zk==='sand')k=RD()<.4?'prop_boulder':null;else if(zk==='snow'||(zk==='ridge'&&C.snow))k=RD()<.5?'prop_ice':'prop_boulder_snow';else if(zk==='ridge')k='prop_boulder';
     if(NV&&NV.high&&zk==='meadow'&&i%3===0){const z=nvAltY(C,y);if(z>NV.high[1]&&z<NV.high[2])k='prop_'+NV.high[0]}
+    if(C.vegT!=null&&y<C.vegT&&(k==='prop_haimatsu'||k==='prop_flora'))k=RD()<.5?'prop_boulder':null;   // 草や低い木が育たない高さ
     if(k)BACKD.push({k,x:e[0],y,v:Math.floor(RD()*99),f:RD()<.5,h:(k==='prop_haimatsu'?16:k==='prop_ice'?13:k==='prop_sene'?36:12)*(.7+RD()*.6)})}
   BACKD.sort((a,b)=>a.y-b.y);
   // 登山道のわきに置く物（道の後ろ側）
@@ -66,7 +67,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
         else if(sn){if(r<.14){k='prop_ice';h=13+RD()*8}else if(r<.32){k='prop_boulder_snow';h=13+RD()*8}else if(r<.44){k='prop_pole';h=44+RD()*10}}
         else if(zk==='meadow'&&NV&&NV.high&&r<.36&&nvAltY(C,surf(p,x))>NV.high[1]&&nvAltY(C,surf(p,x))<NV.high[2]){k='prop_'+NV.high[0];h=62+RD()*46}
         else if(zk==='meadow'){if(r<.24){k='prop_haimatsu';h=17+RD()*8}else if(r<.46){k='prop_flora';h=12+RD()*5}else if(r<.56){k='prop_boulder';h=12+RD()*9}}
-        else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
+        else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>C.vegT){k='prop_haimatsu';h=16+RD()*7}else if(r<.54&&surf(p,x)>C.vegT){k='prop_flora';h=11+RD()*4}}
         else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
       else if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
       if(k==='prop_flora'&&NV&&(/[bf]/.test(vgSea('grass'))||vgSea('grass')==='y'&&Math.abs(NV.m.lat)>20)){k='prop_boulder';h*=.8}   // 花は、草が緑の季節だけ
