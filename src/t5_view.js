@@ -24,7 +24,7 @@ function*mtViewG(k,o){o=o||{};const m=wM(k),w=Math.round(o.w||640),h=Math.round(
   // 山頂が画面の上から sy の所に来るように、地平線の高さを決める
   const hz=h*(o.sy==null?.13:o.sy)+(m.h-pz)*ex/dist*foc,c=mpCv(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),D=im.data,pal=Object.assign({},VWP,m.pal||{}),sn=o.mon==null?m.glac:wSnow(m,o.mon),si=Math.sin(az),co=Math.cos(az);
   const sb0=H*.006,n9=o.fine?1800:900,st1=o.fine?1.003:1.006,st2=o.fine?.035:.07,la=az-1.95,lx=Math.sin(la)*.66,ly=-Math.cos(la)*.66,lz=.75,fog=o.fog==null?.5:o.fog,fc=o.fc||[200,221,233],far=Math.hypot(WNX,WNY)*G.cw,top=new Float32Array(w).fill(h),E=[],q=N.q,W=N.W,HH=N.H,bot=new Float32Array(w).fill(h);
-  for(let i=0;i<w;i++){if(!(i&15))yield;const a=(i-w/2)/foc,dx=si+co*a,dy=-co+si*a,Ei=[];E.push(Ei);let yt=h,zl=-1,s=o.at?G.cw*.5:dist*.3,first=1,n0=-9,lt0=0,sm0=0,zz0=0;
+  for(let i=0;i<w;i++){if(!(i&15))yield;const a=(i-w/2)/foc,dx=si+co*a,dy=-co+si*a,Ei=[];E.push(Ei);let yt=h,zl=-1,s=o.at?G.cw*.5:dist*(m.v0||.3),first=1,n0=-9,lt0=0,sm0=0,zz0=0;
     for(let n=0;n<n9&&s<dist+far;n++,s=s*st1+G.cw*st2){const X=px+dx*s/G.cw,Y=py+dy*s/G.cw;if(X<0||Y<0||X>WNX-1||Y>WNY-1){if(!first)break;continue}const fx=Math.min(W-1.01,X*q),fy=Math.min(HH-1.01,Y*q),u=fx|0,v=fy|0,e0=v*W+u,uu=fx-u,vv=fy-v,bl=A=>(A[e0]*(1-uu)+A[e0+1]*uu)*(1-vv)+(A[e0+W]*(1-uu)+A[e0+W+1]*uu)*vv,z=bl(N.Z),y=hz-(z-pz)*ex/s*foc;if(first){first=0;bot[i]=Math.min(h,y)}if(y>=yt)continue;
       const gx=bl(N.gx)*ex,gy=bl(N.gy)*ex,nn=1/Math.sqrt(1+gx*gx+gy*gy),lt=(gx*lx+gy*ly+lz)*nn,sm=Math.sqrt(gx*gx+gy*gy)/ex,zz=z+(vwNoise(X*.5,Y*.5)-.5)*H*.07,f=wCl((s-dist*.5)/(dist*2.4),0,1)*fog,y0=Math.max(0,Math.ceil(y)),y1=Math.min(h-1,Math.ceil(yt)-1);
       // 1つ前の点が見えていれば、そのあいだの明るさ・かたむき・高さを、画素ごとにならして塗り分ける（色のさかいが、段々にならない）

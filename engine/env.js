@@ -7,7 +7,7 @@
 /* ---- 先生が変えられる数 ---- */
 const NVT={
  par:[0,115,135,150,170,190],   // 標準の道を、ふつうに登ったときにかかる秒（道のむずかしさ 1〜5）
- min:85,max:290,                // 1つの道にかかる秒の、下限と上限（とても短い道・長い道は、この中におさめる）
+ min:85,max:230,                // 1つの道にかかる秒の、下限と上限（とても短い道・長い道は、この中におさめる）
  day:[190,500],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
  slack:1.2,                     // 時計のゆとり：大きいほど、時計がゆっくり進む（人は、道の見こみより2割くらい時間がかかる）
  after:1.5,                     // 日の入りのあと、何時間まで行動できるか
@@ -30,7 +30,7 @@ const NVK='WwhkbixgyrnsaZzvdmf';
 const NVN={f:'樹林帯',m:'草原',v:'谷の道',z:'つづら折り',s:'ガレ場',a:'火山の砂',r:'岩場',w:'岩壁',W:'大岩壁',k:'くさり場',b:'一枚岩',n:'雪の斜面',i:'氷の斜面',g:'氷河',h:'氷の滝',y:'やせ尾根',x:'川',d:'下り'};
 let NV=null;
 /* ---- 作戦の計算（コースと環境の両方で使う） ---- */
-function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*cp);const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
+function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*wCp(S0));const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
   // 天気の変わる時刻のずれ（空の雲・風・気圧の前ぶれを見て、読みなおす楽しみのため。よく晴れる日は、ずれない）
   const r=rng(hashStr(P.k+P.mon+P.day+P.sd+'slip')),off=Q.d.k==='high'||Q.d.k==='jet'?0:Math.round((r()*2-1)*NVT.slip*4)/4;
   const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph:sph*NVT.slack,sp0:sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0,high:m.high&&R.p[0]!==m.high[3]?m.high:null};

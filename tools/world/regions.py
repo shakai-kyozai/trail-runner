@@ -1,4 +1,4 @@
-# 世界の山の地図のはんい（緯度・経度・横の長さ km）。地図は 横 NX × 縦 NY のマスの高さの表にする
+# 世界の山の地図のはんい（緯度・経度・横の長さ km）。z＝タイルの細かさ、rema・cop＝1 は別の標高データを使う。地図は 横 NX × 縦 NY のマスの高さの表にする
 NX, NY = 176, 124
 REG = {
  'takao':  dict(lat=35.6262, lon=139.2560, km=5.0, z=14),
@@ -13,4 +13,14 @@ REG = {
  'denali': dict(lat=63.0700, lon=-150.9500, km=44.0, z=11),
  'vinson': dict(lat=-78.5250, lon=-85.7600, km=26.0, z=10, rema=1),
  'everest':dict(lat=28.0500, lon=86.9100, km=32.0, z=11),
+ 'asahi':  dict(lat=43.6870, lon=142.8900, km=18.0, cop=1),
+ 'yaku':   dict(lat=30.3400, lon=130.5135, km=17.5, cop=1),
+ 'yushan': dict(lat=23.5080, lon=120.9560, km=17.0, cop=1),
+ 'kinab':  dict(lat=6.0540, lon=116.5680, km=11.0, cop=1),
+ 'sinai':  dict(lat=28.5480, lon=33.9690, km=5.6, cop=1),
+ 'olym':   dict(lat=40.0800, lon=22.3760, km=14.0, cop=1),
+ 'nevis':  dict(lat=56.8118, lon=-5.0280, km=11.8, cop=1),
+ 'maunal': dict(lat=19.4600, lon=-155.5100, km=33.0, cop=1),
+ 'chimb':  dict(lat=-1.4620, lon=-78.8370, km=13.5, cop=1),
+ 'k2':     dict(lat=35.8920, lon=76.5080, km=20.6, cop=1),
 }

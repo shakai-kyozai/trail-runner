@@ -1,4 +1,4 @@
-# 標高のタイル（AWS の Terrain Tiles、terrarium 形式：高さ＝R*256+G+B/256-32768）をとってきて、山ごとの高さの表（m）を作る
+# 標高のタイル（AWS の Terrain Tiles、terrarium 形式：高さ＝R*256+G+B/256-32768）をとってきて、山ごとの高さの表（m）を作る。regions.py で cop=1 の山は Copernicus DEM、rema=1 の山は REMA を使う
 # 使い方：python3 tools/world/dem.py 作業フォルダ   （作業フォルダに <山>.npy を置く）
 import sys, os, math, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,8 +30,8 @@ def samp(M, X, Y):   # 双一次補間
     return (M[j, i] * (1 - u) + M[j, i + 1] * u) * (1 - v) + (M[j + 1, i] * (1 - u) + M[j + 1, i + 1] * u) * v
 def ll(k, a=.5, b=.5):   # 表のマスの中の点（a,b＝0〜1）の経度と緯度
     w, e, s, n = box(k); return w + (e - w) * (np.arange(NX) + a) / NX, n + (s - n) * (np.arange(NY) + b) / NY
-def table_rema(k, W):   # 南極は REMA（tools/world/rema.py）
-    import rema; A = np.zeros((NY, NX), 'f8'); K = 5
+def table_fn(k, W):   # 南極は REMA（rema.py）、cop=1 の山はコペルニクスの標高データ（cop.py）
+    import importlib; rema = importlib.import_module('rema' if REG[k].get('rema') else 'cop'); A = np.zeros((NY, NX), 'f8'); K = 5
     for a in range(K):
         for b in range(K):
             lon, lat = ll(k, (a + .5) / K, (b + .5) / K); gx, gy = np.meshgrid(lon, lat); A += rema.height(W, gy, gx)
@@ -50,4 +50,4 @@ def at(k, T, lat, lon):   # 地点の高さ（まわり1マスの最大と、そ
 if __name__ == '__main__':
     W = sys.argv[1]; T = W + '/tiles'; os.makedirs(T, exist_ok=True); ks = sys.argv[2:] or list(REG)
     for k in ks:
-        A = table_rema(k, W) if REG[k].get('rema') else (fetch(k, T), table(k, T))[1]; np.save(f'{W}/{k}.npy', A.astype('f4')); print(k, A.shape, 'min %.0f max %.0f' % (A.min(), A.max()), 'cell %.0f m' % (REG[k]['km'] * 1000 / NX))
+        A = table_fn(k, W) if REG[k].get('rema') or REG[k].get('cop') else (fetch(k, T), table(k, T))[1]; np.save(f'{W}/{k}.npy', A.astype('f4')); print(k, A.shape, 'min %.0f max %.0f' % (A.min(), A.max()), 'cell %.0f m' % (REG[k]['km'] * 1000 / NX))

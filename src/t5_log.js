@@ -8,8 +8,8 @@ let LOGB=(()=>{try{const v=JSON.parse(localStorage.getItem(LOGK)||'null');if(v&&
 const logOf=k=>LOGB.m[k]||null;
 function logSave(){lsSet(LOGK,JSON.stringify(LOGB))}
 /* ---- 先生が変えられる表 ---- */
-// 段位：［しるしの数, 名前］。しるし＝できた課題の数＋登頂した道の数（課題は36、道は50）
-const RNK=[[0,'見習い'],[2,'登山者'],[6,'ベテラン登山者'],[13,'山岳ガイド'],[24,'遠征隊員'],[38,'遠征隊長'],[60,'世界の山の案内人']];
+// 段位：［しるしの数, 名前］。しるし＝できた課題の数＋登頂した道の数（課題は66、道は86）
+const RNK=[[0,'見習い'],[2,'登山者'],[6,'ベテラン登山者'],[13,'山岳ガイド'],[24,'遠征隊員'],[38,'遠征隊長'],[60,'世界の山の案内人'],[105,'世界の山の名人']];
 // 七大陸最高峰：［山, 大陸］（登山の世界でよく使われる数え方。ヨーロッパの最高峰をモンブラン、オセアニアの最高峰をニューギニア島のプンチャック・ジャヤとする数え方もある）
 const WCT=[['everest','アジア'],['aconc','南アメリカ'],['denali','北アメリカ'],['kili','アフリカ'],['elbrus','ヨーロッパ'],['vinson','南極'],['kosci','オーストラリア']];
 // 課題：1「山頂に着く」、2「1問もまちがえずに山頂に着く」、3 は山ごとの課題［文, できたかを調べる式］。c＝{s 登山の記録, P 作戦, Q 見通し, L 記録帳のこの山, h 登頂の時刻}
@@ -25,7 +25,17 @@ const CHLG={
  aoraki:['日の出より前に出発し、雪崩にまきこまれずに山頂に着く',c=>c.P.st<c.Q.sr&&!(c.s.evs||[]).some(e=>e.ty==='avalanche')],
  vinson:['体のあたたかさを50より下げずに、山頂に着く',c=>c.s.wmn>=50],
  denali:['カシン稜かマルドロー氷河を通って、山頂に着く',c=>/-cass-|^muld-/.test(c.P.rt)],
- everest:['ネパールがわとチベットがわの、両方の道で山頂に着く',c=>['sbc','nbc'].every(g=>Object.keys(c.L.rt).some(r=>r.startsWith(g+'-')))]};
+ everest:['ネパールがわとチベットがわの、両方の道で山頂に着く',c=>['sbc','nbc'].every(g=>Object.keys(c.L.rt).some(r=>r.startsWith(g+'-')))],
+ asahi:['紅葉の始まる9月に、山頂に着く',c=>c.P.mon===8],
+ yaku:['縄文杉の横を通る道で、山頂に着く',c=>/-jomo-/.test(c.P.rt)],
+ yushan:['東埔温泉から、八通関を通って山頂に着く',c=>/^dong-/.test(c.P.rt)],
+ kinab:['コタブルドの道の岩壁を登って、山頂に着く',c=>/-kota-/.test(c.P.rt)],
+ sinai:['夜中に出発し、日の出の前後1時間のうちに、山頂に着く',c=>c.P.st<c.Q.sr-1&&Math.abs(c.h-c.Q.sr)<=1],
+ olym:['ムーサの高原を通って、山頂に着く',c=>/-muse-/.test(c.P.rt)],
+ nevis:['カーン・モーの弓形の尾根を通って、山頂に着く',c=>/-cmd-/.test(c.P.rt)],
+ maunal:['展望台かアイナポの森から、2000m以上の標高差を登って山頂に着く',c=>/^(look|ainp)-/.test(c.P.rt)],
+ chimb:['日の出の前に出発し、昼の12時より前に、山頂に着く',c=>c.P.st<c.Q.sr&&c.h<12],
+ k2:['ちがう2つの道で、山頂に着く',c=>Object.keys(c.L.rt).length>=2]};
 const chTx=(k,i)=>i===1?'山頂に着く':i===2?'1問もまちがえずに、山頂に着く':CHLG[k][0];
 // しるしの数と段位
 const logSc=()=>Object.values(LOGB.m).reduce((a,l)=>a+Object.keys(l.st).length+Object.keys(l.rt).length,0);
@@ -43,8 +53,9 @@ function logAdd(sum){const s=S,E=NV,m=E.m,k=m.k,P=E.P,L=LOGB.m[k]||(LOGB.m[k]={t
   const c={s,P:Object.assign({},P,{st:(s.P0||P).st}),Q:E.Q,L,h:E.h},ok=[1,s.log.every(l=>l.ok),CHLG[k][1](c)];for(let i=0;i<3;i++)if(ok[i]&&!L.st[i+1]){L.st[i+1]=1;if(i)nw.push(['check',`課題ができました：${chTx(k,i+1)}`])}
   const r1=rankOf(logSc());if(r1.i>r0.i)nw.push(['star',`段位が「${r1.n}」に上がりました`]);logSave();return nw}
 /* ================= 登頂スタンプ ================= */
-// 山の形：本物の標高の表（engine/wdem.js）から、山の絵と同じ方角（va）で見た高さの線を、左から41点で取り出した物（0〜z＝0〜35）
-const STSIL={takao:'037cfgghiklnrvxxwuuxzzzxvsppnmljihhfdddb8',kosci:'hijklmmklnprsspoptwzzxtqmlhcca98764332101',fuji:'9acdeghjlmoqstvxyxyyzyvtrpnljigeca9754310',yari:'03346adhknqsssuustwzyxspnmlkkllkjgfdb9766',kili:'01234556679acfimptvyzzxxxwwwvtroligdb9876',elbrus:'fghihhhijkllmnpruyzzzwwyxxuspmjhfc9764320',matter:'fffeddddcccddcdfilpvzwsomljihgfa865520000',aconc:'0012468acehjmpruwwxyzywutromkihhfffedccbb',aoraki:'0369cefegmptttuwxxxyzxtqoonnljihhkllnnoqr',denali:'89baaacegikmoprtuvwyzywurqpmjgdca88987400',vinson:'03569cdefghikmoqppqtzwrllkkkjklllnqrolhge',everest:'03677789aabcdfhknqswzwsqoljkmligfijihfffc'};
+// 山の形：本物の標高の表（engine/wdem.js）から、山の絵と同じ方角（va）で見た高さの線を、左から41点で取り出した物（0〜z＝0〜35。作り方 tools/world/sil.js）
+const STSIL={takao:'037cfgghiklnrvxxwuuxzzzxvsppnmljihhfdddb8',kosci:'hijklmmklnprsspoptwzzxtqmlhcca98764332101',fuji:'9acdeghjlmoqstvxyxyyzyvtrpnljigeca9754310',yari:'03346adhknqsssuustwzyxspnmlkkllkjgfdb9766',kili:'01234556679acfimptvyzzxxxwwwvtroligdb9876',elbrus:'fghihhhijkllmnpruyzzzwwyxxuspmjhfc9764320',matter:'fffeddddcccddcdfilpvzwsomljihgfa865520000',aconc:'0012468acehjmpruwwxyzywutromkihhfffedccbb',aoraki:'0369cefegmptttuwxxxyzxtqoonnljihhkllnnoqr',denali:'89baaacegikmoprtuvwyzywurqpmjgdca88987400',vinson:'03569cdefghikmoqppqtzwrllkkkjklllnqrolhge',everest:'03677789aabcdfhknqswzwsqoljkmligfijihfffc',
+ asahi:'234579begjlnpqrtuvxyzyxvtqomkigeca8764320',yaku:'000122357adimonlnqtxzxtqomkkjnqrromjfcabb',yushan:'aacdfjorttuutrrqrqswzxvuuutrqokhda7310000',kinab:'02579cefhjlnotwvwxxyzyyxvvuuuuvwwxxwwvuut',sinai:'011245799aacdfhjlnswzxuspmkigfeeb74210146',olym:'nqsspmkjkmoqrrssuwvvyvrpnkjlmoonppnkhea50',nevis:'013469cfilmmopprtvyzzzzyyxwvuuttsssssrpmj',maunal:'ppnllmmmmmnnnqsttuvxzzxvtsqonljifdb975420',chimb:'34678abceikmoqsuwxxyzzyxvtqmkigfca8643210',k2:'666542013468beilprtxzyvsqplkgeca999985433'};
 const STC={};
 // 1つのスタンプの絵（canvas）。R＝輪の半径、on＝押したか
 function stPic(k,R,on){const q=Math.max(1,KS*1.15),key=[k,R,on?1:0,q.toFixed(2)].join();if(STC[key])return STC[key];const m=wM(k),d=R*2.2,c=mpCv(d*q,d*q),x=c.getContext('2d'),r=rng(hashStr(k)+7),ink=on?'#b32a18':'rgba(98,80,52,.62)',P=[...STSIL[k]].map((v,i)=>[(i/40-.5)*1.5*R,.2*R-parseInt(v,36)/35*.6*R]);x.scale(q,q);x.translate(d/2,d/2);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle=x.fillStyle=ink;
@@ -93,7 +104,7 @@ function resPaint(){const s=S,E=NV,m=E.m,v=RSV,{sum,r,res,err}=v,D=rsLay(),wr=s.
   $('#again').onclick=()=>{back();showSelect()};$('#lgb').onclick=()=>logOpen(m.k,()=>{PLN.mode='res';resPaint()});const re=$('#re');if(re)re.onclick=()=>{const P1=Object.assign({},s.P0||E.P,{rt:E.P.rt,off:0}),u=INIT.mountains.find(q=>q.unitId===s.mtn.unitId)||s.mtn;back();PLN.u=u;PLN.P=P1;deskOpen()};const rv=$('#rv');if(rv)rv.onclick=()=>reviewOpen(wr.map(l=>l.q));
   v.an=0;pnDirty()}
 // 次におすすめする山：まだ登頂していない山のうち、いちばんやさしい山
-function pnNext(){const a=WMT.filter(m=>!(logOf(m.k)||{}).top).sort((a,b)=>wStd(a).lv-wStd(b).lv||a.h-b.h)[0];return a?`次は、まだ登頂していない${a.name}（${pnN(a.h)}m・${a.area}）に挑めます。`:'12の山すべてに登頂しました。道と月のしるしを集めます。'}
+function pnNext(){const a=WMT.filter(m=>!(logOf(m.k)||{}).top).sort((a,b)=>wStd(a).lv-wStd(b).lv||a.h-b.h)[0];return a?`次は、まだ登頂していない${a.name}（${pnN(a.h)}m・${a.area}）に挑めます。`:`${WMT.length}の山すべてに登頂しました。道と月のしるしを集めます。`}
 /* ---- 作戦の答え合わせ：同じ山・月・道で、3日×出発0〜14時の見通しをくらべる（ふつうの登山道では、夜中の出発はすすめない） ---- */
 function rsAns(){const s=S,E=NV,P0=Object.assign({},s.P0||E.P,{rt:E.P.rt,off:0}),v=RSV,A=v.ans={P0,me:null,best:null,n:0,all:[]};let i=0;
   const step=()=>{if(!RSV||RSV!==v)return;for(let q=0;q<4&&i<45;q++,i++){const P=Object.assign({},P0,{day:i/15|0,st:i%15}),Q=wPlan(P);A.all.push({P,v:wRisk(Q)+(E.R.lv<4&&P.st<3?3:0),r:Q.rest,Q})}if(i<45){setTimeout(step,30);return}
@@ -164,6 +175,6 @@ function logPage(){const k=LGV.k,m=wM(k),l=logOf(k)||{t:0,top:0,b:0,hi:0,rt:{},m
     <h3>道のしるし<b>${nr}<i>／${rs.length}</i></b></h3><div class="rtl">${rs.map(r=>{const o=l.rt[r.key];return`<div class="${o?'on':''}">${o?uic('flag',18):'<s></s>'}<span>${r.name}</span>${pips(r.lv)}<em>${o?`${o.n}回・最短 ${durT(o.h)}`:'まだ'}</em></div>`}).join('')}</div>
     <h3>月のしるし<b>${[...Array(12)].filter((_,i)=>l.mo>>i&1).length}<i>／12</i></b></h3><div class="mol12">${[...Array(12)].map((_,i)=>`<span class="${l.mo>>i&1?'on':''}" style="--c:${PSE[m.season[i]][1]}" data-tip="${i+1}月：${PSE[m.season[i]][0]}">${i+1}</span>`).join('')}</div>`;
   const c=$('#lgp'),q=Math.max(1,KS),W1=212,H1=142;c.width=Math.round(W1*q);c.height=Math.round(H1*q);setTimeout(()=>{if(!c.isConnected)return;c.getContext('2d').drawImage(mtView(k,{w:c.width,h:c.height,mon:7,sky:1}),0,0)},20)}
-// 世界地図の画面の下に置く、12の山の小さいスタンプの帯（おすと記録帳が開く）
+// 世界地図の画面の下に置く、全部の山の小さいスタンプの帯（おすと記録帳が開く）
 function logBand(x,y,w){const n=logSc(),r=rankOf(n);return`<button class="lgb" id="lgb" style="left:${x}px;top:${y}px;width:${w}px"><span class="lgt">${uic('book',24)}<span><b>登山の記録帳</b><small>${r.n}・七大陸最高峰 ${logSev()}／7</small></span></span><canvas id="lgbc"></canvas></button>`}
-function logBandDraw(){const c=$('#lgbc');if(!c)return;const w=c.clientWidth||c.offsetWidth,h=52,q=Math.max(1,KS*1.1),R=22;if(!w)return;c.width=Math.round(w*q);c.height=Math.round(h*q);const x=c.getContext('2d');x.scale(q,q);const st=Math.min(R*2.3,(w-R*2.2)/11);WMT.slice().sort((a,b)=>a.h-b.h).forEach((m,i)=>stPut(x,m.k,w-R*1.1-st*(11-i),h/2,R,{on:(logOf(m.k)||{}).top,rot:0}))}
+function logBandDraw(){const c=$('#lgbc');if(!c)return;const w=c.clientWidth||c.offsetWidth,n=WMT.length,h=52,q=Math.max(1,KS*1.1),R=Math.min(22,w/n*.49);if(!w)return;c.width=Math.round(w*q);c.height=Math.round(h*q);const x=c.getContext('2d');x.scale(q,q);const st=Math.min(R*2.3,(w-R*2.2)/(n-1));WMT.slice().sort((a,b)=>a.h-b.h).forEach((m,i)=>stPut(x,m.k,w-R*1.1-st*(n-1-i),h/2,R,{on:(logOf(m.k)||{}).top,rot:0}))}

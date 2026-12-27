@@ -25,10 +25,10 @@ function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;
       const X=q=>q*w,path=()=>{x.beginPath();x.moveTo(X(i),NBH);for(let q=i;q<j;q++)x.lineTo(X(q),ys[q]);x.lineTo(X(j-1),NBH);x.closePath()};
       // 尾根の線から下へ、つづいた面をぬる。dep(q)＝下へのびる長さ（0 以下＝ぬらない）
       const strip=(dep,wv)=>{x.beginPath();let a=-1;for(let q=i;q<=j;q++){const v=q<j?dep(q):0;if(v>0){if(a<0)a=q}else if(a>=0){const e=q-1;x.moveTo(X(a)-w*.8,ys[a]-3);for(let r=a;r<=e;r++)x.lineTo(X(r),ys[r]-3);x.lineTo(X(e)+w*.8,ys[e]-3);for(let r=e;r>=a;r--)x.lineTo(X(r)+(r%N?(hh(r*2.3+b)-.5)*w*wv:0),ys[r]+dep(r)*Math.min(1,a>0?(r-a+.6)/2.5:1,e<N?(e-r+.6)/2.5:1));x.closePath();a=-1}}x.fill()};
-      let mh=0;for(let q=i;q<j;q++)mh+=hs(q);mh/=j-i;const base=mh<m.tree&&m.tree<9000||m.tree>=9000?wood:mh<m.tree+(m.h-m.tree)*.35?mead:rock;
+      let mh=0;for(let q=i;q<j;q++)mh+=hs(q);mh/=j-i;const base=mh<m.tree&&m.tree<9000||m.tree>=9000?wood:mh<(m.tree||m.mead==null?m.tree+(m.h-m.tree)*.35:m.mead)?mead:rock;
       path();x.fillStyle=nbC(nbMix(nbMix(base,rock,mh>m.tree?.45:.1),hz,hk));x.fill();x.save();path();x.clip();
       // 岩の色：森林限界より上　雪：雪の線より上
-      for(const [lim,col] of [[m.tree<9000?m.tree:1e5,nbMix(mead,rock,.6)],[sn,snow]]){if(lim>=8800)continue;x.fillStyle=nbC(nbMix(col,hz,hk*(col===snow?.55:1)));strip(q=>hs(q)<=lim?0:Math.min(NBH,NBY-nbF((lim-z)/1000/ds(q)-ds(q)/12742)-ys[q]+jag(q%N,b+7)*(12+20*f)-1),.9)}
+      for(const [lim,col] of [[m.tree<9000?m.tree||m.mead||0:1e5,m.tree?nbMix(mead,rock,.6):rock],[sn,snow]]){if(lim>=8800)continue;x.fillStyle=nbC(nbMix(col,hz,hk*(col===snow?.55:1)));strip(q=>hs(q)<=lim?0:Math.min(NBH,NBY-nbF((lim-z)/1000/ds(q)-ds(q)/12742)-ys[q]+jag(q%N,b+7)*(12+20*f)-1),.9)}
       // 氷河：雪の線より下でも、ゆるい斜面に残っている氷
       if(m.glac<sn){x.fillStyle=nbC(nbMix([206,226,238],hz,hk*.55));strip(q=>o.g[q%N]&&hs(q)<=sn?(10+16*f)*(.6+hh((q%N)*2.9+b)*.7):0,.9)}
       // 光の当たらない面：左から光がさしているとして、右を向いた面を暗くする

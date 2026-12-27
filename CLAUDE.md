@@ -22,7 +22,7 @@
 - 名前の重なりは `python3 tests/names.py` で見る（`rng` だけは前からあるもの）。
 
 ## 世界の山（2026-12-28。`NV` があるとき＝作戦の山だけで働く）
-- 山の表 `engine/wdata.js`（`WMT`：12の山の目印・道・気候・季節・風。1行1つで読める）、標高 `engine/wdem.js`、世界地図の陸 `engine/wland.js`、計算 `engine/world.js`（天気 `wAt`・太陽 `wSun`・斜面 `wSlope`・かかる時間とレベル `wPlan`・作戦の番号 `wSeed`／`wParse`）。
+- 山の表 `engine/wdata.js`（`WMT`：22の山の目印・道・気候・季節・風。1行1つで読める）、標高 `engine/wdem.js`、世界地図の陸 `engine/wland.js`、計算 `engine/world.js`（天気 `wAt`・太陽 `wSun`・斜面 `wSlope`・かかる時間とレベル `wPlan`・作戦の番号 `wSeed`／`wParse`）。
 - 雪と草の高さ：雪のさかい目 `wSnow`（かわいた山は山の表の `snow` の12か月の数、ほかの山は気温から計算）、氷河の残る向き `gasp`、草が生えるいちばん高い所 `mead`（`nvMead`）。体につく雪は `engine/river.js` の `drawSnowOn`。
 - 作戦の番号（seed）＝`w1.山.月(0〜11).日(0〜2).出発×4.道の番号.天気の種.形の種`。みんなで登るときも、これだけを部屋に書く（新しい項目を足さない）。`w1` で始まらない seed は、前の作り方の山（`NV` は null）。
 - `engine/env.js` … 作戦から山道を作る `envCourse`、登っている間の環境 `nvTick`（天気・うすい空気・寒さ・暗さ）。先生が変えられる数は `NVT`（時計の進み方・練習の山の部品 `prac` など）と、道のようすの字と部品の表 `NVM`。
@@ -31,4 +31,5 @@
 - `src/t5_plan.js` 世界地図と作戦の机（`PLN`、資料の一覧 `PSRC`）／`t5_map.js` 地形図 `mapDraw`／`t5_view.js` 山の立体の絵／`t5_log.js` 結果の画面・記録帳（端末の `tr_log` だけに残す。個人の情報は入れない）・腕試し `CHLG`／`t5_camp.js` 山小屋とキャンプ（休む・道をえらび直す・引き返す）。
 - ソーシャルトレイルへ送る結果の項目は変えない。引き返したときは、時間切れと同じ形で送る。
 - つづら折りでは、同じ x に高さのちがう道が重なる。すき間は `gapAt(x,y,…)`、川は `waterAt(x)`（どちらも、いちばん近い高さの物を返す）でさがし、x だけでさがさない。
+- 山を足すとき：`tools/world/regions.py` に範囲 → `dem.py`（`cop=1` は Copernicus DEM、`cop.py`）→ `enc.py`（足した山だけ作り、ほかの山の行は残す）→ `wdata.js` の `WMT` → `src/t5_plan.js` の名前の向き `WMPL`・資料 `PSRC` → `src/t5_log.js` の課題 `CHLG`・スタンプの形 `STSIL`（`tools/world/sil.js`）→ `tests/tw.js 山 -1 1` で全部の道を登る。順番は最後に足す（作戦の番号と記録は、山のしるし `k` と道の番号で残るので、前からある山の道の並びを変えない）。
 - 試験：`tests/tw.js`（道を物理だけで登る。`PLAN=good` などでえらび方を変える）、`tests/tflow.js 山 月 日 出発 道`（世界地図から結果まで）、`tests/tprep.js`・`thut.js`（`PLAN=山,月,日,時刻`）。重い画面の試験は、同時に2つまで（自動の手がおくれて、時間切れになる）。

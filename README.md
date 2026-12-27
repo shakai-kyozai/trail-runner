@@ -76,6 +76,7 @@ node tests/tvs.js                # みんなで登る：Firebase のまね（tes
   - Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017.
   - New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved).
 - ビンソン山の標高：REMA（Reference Elevation Model of Antarctica。Polar Geospatial Center、CC BY 4.0）。
+- 旭岳・宮之浦岳・玉山・キナバル山・シナイ山・オリンポス山・ベン・ネビス山・マウナロア山・チンボラソ山・K2 の標高：Copernicus DEM GLO-30。© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - 世界地図の陸の形：Natural Earth（パブリックドメイン）。
 - 気温と降水量：気象庁の平年値（1991〜2020年）、NOAA の観測記録（GHCN）、各国の観測所の平年値。ビンソン山は、およその数です。
 - 登山道・植物・季節の事実を確かめた資料の一覧は、ゲームの世界地図の画面の［資料］と、`engine/wdata.js` の各山の `s` に書いてあります。風の強さや、落石・雪崩の起きやすさなどは「ゲームの数」です。
