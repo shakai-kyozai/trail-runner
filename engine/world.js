@@ -108,12 +108,12 @@ function wDays(m,mon,sd){const r=rng(hashStr(m.k+'|'+mon+'|'+sd)),P=wCl((m.clim.
 const dO=(d,h)=>h+(d.off||0),wWd=(d,h)=>(d.wd+(d.X.turn?d.X.turn*wCl((dO(d,h)-6)/12,0,1):0)+360)%360,wWs=(d,h)=>d.ws*w12(d.X.w,dO(d,h));
 // 作戦 P の日の天気（P.off があれば、くわしい天気を聞いたあと＝ずれを直した予報）
 const wDayOf=(m,P)=>{const d=wDays(m,P.mon,P.sd||'')[P.day||0];return P.off?Object.assign({},d,{off:P.off}):d};
-/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
-function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
+/* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・soft 岩や雪のゆるみ方（日が当たってから、4時間ほどかけてゆるむ。日が当たったばかりの朝は、まだかたい）・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
+function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),soft=lit*.2+(wLit(G,x,y,wSun(m.lat,mon,h-2))+wLit(G,x,y,wSun(m.lat,mon,h-4)))*(1-c*.85)*.4,ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
   const wind=wWs(d,h)*zf*ex;let rain=w12(d.X.r,ho)*(d.X.side?wCl((rf-.62)*1.5,0,1.25):wCl(.55+.5*rf,.3,1.2))*wCl(.5+m.clim.p[mon]*(m.wetK||1)/160,.45,1.15);if(rain<.06)rain=0;rain=wCl(rain,0,1);
   const T=wTemp(m,mon,z)+d.dT+wDay(m,z,h)+lit*4,thun=d.X.th&&ho>d.X.th[0]&&ho<d.X.th[1]&&z>m.h*.45?wCl((.35+.65*wCl(wSamp(G,G.tp,x,y)+.3,0,1)),0,1):0;
   const v=Math.max(1.3,wind),feel=13.12+.6215*T-11.37*Math.pow(v*3.6,.16)+.3965*T*Math.pow(v*3.6,.16);   // 風が強いほど寒く感じる温度（風冷え）
-  return{T,wind,wd,rain,snow:rain>0&&T<1.2,sun:lit,cloud:c,fog:d.X.side&&rain>.25||rain>.75?wCl(rain,0,1):0,thun,feel:Math.min(T,feel)-(rain>0&&T>=1.2?5*rain:0),sx:s}}
+  return{T,wind,wd,rain,snow:rain>0&&T<1.2,sun:lit,soft,cloud:c,fog:d.X.side&&rain>.25||rain>.75?wCl(rain,0,1):0,thun,feel:Math.min(T,feel)-(rain>0&&T>=1.2?5*rain:0),sx:s}}
 /* ---- 計画の見通し ----
    P＝{k 山, mon 月（0〜11）, day 天気の候補の番号, sd 種, st 出発の時刻, rt 道すじ（点の名前を「-」でつないだもの）}
    1日より長くかかる山は、1日ぶんにちぢめる（cp＝ちぢめる割合）。at＝区間ごと・点ごとの見通し */
@@ -122,8 +122,8 @@ function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d
   const [sr,ss]=wRise(m.lat,P.mon);
   R.legs.forEach((L,li)=>{const hs=L.hr*cp;for(let i=0;i<=LEGN;i++){if(i===0&&li)continue;const p=L.pts[i],t=h+hs*i/LEGN,w=wAt(m,G,d,P.mon,t,p[0],p[1],p[2]),sl=wSlope(G,p[0],p[1]),ice=p[2]>sn||(p[2]>m.glac&&/[nigh]/.test(L.k)),
       // 落石：日が当たって、こおった岩がゆるむとき（0℃をこえるころ）に多い
-      rock=/[rwWsbky]/.test(L.k)&&!(/[ng]/.test(L.k)&&ice)?wCl((sl.deg-22)/24,0,1)*(.3+.7*wCl(w.sun*1.6,0,1)*wCl(1-Math.abs(w.T-2)/9,.15,1)+(w.rain>.4?.3:0)):0,
-      ava=ice&&sl.deg>24?wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.sun*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(d,t)?.35:0)):0,thin=wCl((p[2]-2800)/5200,0,1);
+      rock=/[rwWsbky]/.test(L.k)&&!(/[ng]/.test(L.k)&&ice)?wCl((sl.deg-22)/24,0,1)*(.3+.7*wCl(w.soft*1.6,0,1)*wCl(1-Math.abs(w.T-2)/9,.15,1)+(w.rain>.4?.3:0)):0,
+      ava=ice&&sl.deg>24?wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.soft*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(d,t)?.35:0)):0,thin=wCl((p[2]-2800)/5200,0,1);
       A.push({li,i,s:s+L.km*i/LEGN,h:t,x:p[0],y:p[1],z:p[2],w,deg:sl.deg,asp:sl.asp,ice,rock:wCl(rock,0,1),ava:wCl(ava,0,1),thin});tot++;mW=Math.max(mW,w.wind);mT=Math.min(mT,w.T);mF=Math.min(mF,w.feel);if(w.rain>.12)wet++}
     h+=hs;s+=L.km});
   const dark=A.filter(a=>a.h<sr||a.h>ss).length/tot;
@@ -135,7 +135,10 @@ const WHZ=[{k:'wind',n:'強い風',ic:'wind',f:a=>a.w.wind,s:[9,14,20],ly:'wind'
  {k:'ava',n:'雪崩',ic:'ava',f:a=>a.ava,s:[.26,.44,.64],ly:'sun'},{k:'thun',n:'雷',ic:'bolt',f:a=>a.w.thun,s:[.15,.45,.75],ly:'rain'},{k:'dark',n:'暗さ',ic:'moon',f:(a,Q)=>a.h<Q.sr-.4||a.h>Q.ss+.3?1:0,s:[.02,.2,.5],mean:1},{k:'thin',n:'うすい空気',ic:'lung',f:a=>a.thin,s:[.1,.35,.62]}];
 function wHaz(Q){if(Q.hz)return Q.hz;return Q.hz=WHZ.map(z=>{const v=Q.A.map(a=>z.f(a,Q)),o=v.slice().sort((a,b)=>b-a),n=Math.max(1,Math.round(o.length*.1)),t=z.mean?v.reduce((a,b)=>a+b,0)/v.length:o.slice(0,n).reduce((a,b)=>a+b,0)/n,lv=t>=z.s[2]?3:t>=z.s[1]?2:t>=z.s[0]?1:0,at=[];v.forEach((q,i)=>{if(z.mean?q>0:q>=z.s[lv>1?1:0])at.push(i)});return{k:z.k,n:z.n,ic:z.ic,ly:z.ly,v:lv,t,at}})}
 // 作戦全体の危なさ（小さいほど安全）。日の入りまでに着けない作戦は、とても大きくなる
-const wRisk=Q=>wHaz(Q).reduce((a,h)=>a+(h.k==='thin'?0:h.v*h.v*(h.k==='thun'||h.k==='ava'?1.2:1)),0)+(Q.rest<0?20-Q.rest*4:Q.rest<1?4:0);
+// 暗さ：岩と氷のむずかしい道（レベル4・5）では、雪がかたくしまった夜明け前に出発するのがふつうなので、軽く数える。ふつうの登山道では、夜どおし歩く登山をすすめないので、そのまま数える
+const wRisk=Q=>wHaz(Q).reduce((a,h)=>a+(h.k==='thin'?0:h.v*h.v*(h.k==='thun'||h.k==='ava'?1.2:h.k==='dark'&&Q.R.lv>3?.3:1)),0)+(Q.rest<0?20-Q.rest*4:Q.rest<wDown(Q)?1+(wDown(Q)-Q.rest)*1.5:0);
+// 下りにかかる時間のめやす（登りの半分、長くて5時間）。山頂に着いたあと、明るいうちに下りる時間も残しておく
+const wDown=Q=>Math.min(5,(Q.eta-Q.A[0].h)*.5);
 // 標準の道（「おまかせ」で使う道。山の表の std）
 const wStd=m=>wRoute(m,m.std)||wRoutes(m)[0];
 /* レベル（1〜5）：道のむずかしさ＋季節のきびしさ（山の表の season：2・1＝そのまま、0＝＋1、-1＝＋2） */

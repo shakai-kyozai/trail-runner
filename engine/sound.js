@@ -27,7 +27,7 @@ function sndLoop(kind,vol,rate){if(!SND.ctx)return;let L=SND.loops[kind];const t
 function sndStopAll(){for(const k in SND.loops){const L=SND.loops[k];try{L.g.gain.setTargetAtTime(0,SND.ctx.currentTime,.3);L.s.stop(SND.ctx.currentTime+1.2)}catch(e){}delete SND.loops[k]}}
 // 山を登りはじめるときに、くり返す音（風など）の種類を選びなおす
 function sndNewClimb(){sndStopAll();for(const k in SNDLIST)SND.pick[k]=Math.floor(Math.random()*SNDLIST[k].length)}
-// 音のファイルがない音は、その場で作って鳴らす：thunder 雷・buzz 静電気・hammer 支点を打つ・whump 雪が動く・crack 石がはがれる・tick 時計・paper 紙をめくる・stamp はんこ
+// 音のファイルがない音は、その場で作って鳴らす：thunder 雷・buzz 静電気・hammer 支点を打つ・whump 雪が動く・crack 石がはがれる・tick 時計・paper 紙をめくる・stamp はんこ・shutter カメラのシャッター
 let SNOISE=null;
 function sndSyn(k,vol){if(!SND.ctx||!SND.on)return;const c=SND.ctx,t=c.currentTime,v=vol==null?1:vol;if(!SNOISE){SNOISE=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=SNOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const nz=(at,len,type,f0,f1,g0,q)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=SNOISE;f.type=type;f.Q.value=q||.8;f.frequency.setValueAtTime(f0,t+at);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+at+len);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(Math.max(.0002,g0*v),t+at+Math.min(.03,len*.2));g.gain.exponentialRampToValueAtTime(.0001,t+at+len);s.connect(f);f.connect(g);g.connect(SND.out);s.start(t+at,Math.random());s.stop(t+at+len+.05)},
@@ -39,7 +39,8 @@ function sndSyn(k,vol){if(!SND.ctx||!SND.on)return;const c=SND.ctx,t=c.currentTi
   else if(k==='crack'){for(const d of [0,.09,.21,.34])nz(d,.06,'bandpass',900+Math.random()*900,500,.34,2)}
   else if(k==='tick'){os(0,.03,'square',2600,1900,.035)}
   else if(k==='paper'){nz(0,.16,'highpass',2200,4200,.16);nz(.13,.2,'bandpass',3000,1700,.12,1)}
-  else if(k==='stamp'){os(0,.12,'sine',150,60,.7);nz(0,.09,'lowpass',900,200,.5)}}
+  else if(k==='stamp'){os(0,.12,'sine',150,60,.7);nz(0,.09,'lowpass',900,200,.5)}
+  else if(k==='shutter'){nz(0,.03,'bandpass',4200,2600,.5,2);os(0,.03,'square',900,300,.12);nz(.09,.05,'bandpass',3000,1500,.45,2);os(.09,.04,'square',600,200,.1)}}
 // 1こまごとに、ようすに合わせて環境音の大きさを変える
 function sndTick(){if(!SND.ctx)return;if(!S||!C){for(const k in SND.loops)sndLoop(k,0);return}
   const play=!S.dead&&S.state!=='done',calm=S.state&&S.state!=='run'&&S.state!=='fall'?.45:1,b=CH&&CH.base;

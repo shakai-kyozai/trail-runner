@@ -487,7 +487,9 @@ function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!f
 function hintTick(){const x=CH.base.position.x;for(const h of C.hints){const k=h.p+h.x;if(!shownHint[k]&&S.plat===h.p&&Math.abs(x-h.x)<22){shownHint[k]=1;toast(h.t,3.4)}}}
 // カメラの近さ（1＝世界の1が画面の1）。大きいほど登山者が大きく見え、見える先が短くなる
 const ZOOM={walk:1.75,climb:2.3,ask:2.15},TZ=()=>ZOOM.walk;
-function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;const climbing=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='drop'||S.mode==='ledge'||S.mode==='trav';
+function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;
+  // 山頂に着いたとき（世界の山）：カメラを引いて、まわりの山と空を見せる
+  if(S.cheer&&NV&&!S.practice){const k=1-Math.exp(-dt*1.7),z=Z+(1.3-Z)*k,q=.82;Z=z;cam.x+=(b.position.x-LW/Z*.5-cam.x)*k;cam.y+=(b.position.y-LH/Z*q-cam.y)*k;return}const climbing=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='drop'||S.mode==='ledge'||S.mode==='trav';
   if(climbing){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.62}else{tx=b.position.x-LW/Z*(dhOn()&&DV.map?.8:.5-.16*S.face);ty=b.position.y-LH/Z*.6}
   // 問題に答えている間は、登山者に近づいて、画面の下のほうに見せる（上は問題のカード）
   const ask=!S.dead&&(S.state==='event'||S.state==='quiz');if(ask){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.86}

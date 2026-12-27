@@ -27,7 +27,7 @@ function mtView(k,o){o=o||{};const m=wM(k),w=Math.round(o.w||640),h=Math.round(o
       if(zl>0&&yt<bot[i]-2&&s-zl>G.cw*1.6+s*.04&&yt<h)Ei.push([yt,zl,f]);yt=y;zl=s}
     top[i]=yt;Ei.push([yt,zl,0,1])}
   // 手前の切れ目は、もやにとけこませる
-  {const lim=h*.17;for(let i=0;i<w;i++){const b=bot[i];if(b>=h)continue;for(let p=Math.max(0,Math.floor(b-lim));p<h;p++){const e=(p*w+i)*4;if(!D[e+3])continue;const f=wCl((p-b+lim)/lim,0,1);D[e]+=(220-D[e])*f;D[e+1]+=(233-D[e+1])*f;D[e+2]+=(238-D[e+2])*f}}}
+  {const lim=h*.2,rr=Math.max(2,Math.round(w*.07)),mn=new Float32Array(w),sb=new Float32Array(w);for(let i=0;i<w;i++){let v=h+lim;for(let q=Math.max(0,i-rr);q<=Math.min(w-1,i+rr);q++)v=Math.min(v,bot[q]>=h?h+lim:bot[q]);mn[i]=v}for(let i=0;i<w;i++){let v=0,n=0;for(let q=i-rr;q<=i+rr;q++){v+=mn[wCl(q,0,w-1)];n++}sb[i]=v/n}for(let i=0;i<w;i++){const b=sb[i];for(let p=Math.max(0,Math.floor(b-lim));p<h;p++){const e=(p*w+i)*4;if(!D[e+3])continue;const f=wCl((p-b+lim)/lim,0,1);D[e]+=(220-D[e])*f;D[e+1]+=(233-D[e+1])*f;D[e+2]+=(238-D[e+2])*f}}}
   g.putImageData(im,0,0);
   // 山の形のふちの線：となりの列どうしで、奥行きの近いふちをつなぐ
   g.lineJoin='round';g.lineCap='round';const th=Math.max(1.1,w/420);for(let i=0;i<w-1;i++)for(const e of E[i]){if(e[0]>=h-1)continue;let b=null,bd=5+w/160;for(const e2 of E[i+1]){const d=Math.abs(e2[0]-e[0]);if(d<bd&&Math.abs(e2[1]-e[1])<e[1]*.3){bd=d;b=e2}}if(!b)continue;const sky=e[3]&&b[3];g.strokeStyle=sky?'#1d2328':`rgba(29,35,40,${.78*(1-e[2]*.9)})`;g.lineWidth=sky?th*1.5:th;g.beginPath();g.moveTo(i,e[0]);g.lineTo(i+1.2,b[0]);g.stroke()}
@@ -35,5 +35,11 @@ function mtView(k,o){o=o||{};const m=wM(k),w=Math.round(o.w||640),h=Math.round(o
   if(o.mist!==0){const gr=g.createLinearGradient(0,h*.62,0,h);gr.addColorStop(0,'rgba(220,233,238,0)');gr.addColorStop(1,`rgba(220,233,238,${o.mist==null?.85:o.mist})`);g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'}
   let R=c;if(o.sky){R=mpCv(w,h);const x=R.getContext('2d'),l=x.createLinearGradient(0,0,0,h),sk=o.sky===3?['#0e1830','#22375c','#4a6485']:o.sky===2?['#3b4f7d','#d9907c','#f6d5a2']:['#5fa3cf','#a9d3e8','#e4eff0'];l.addColorStop(0,sk[0]);l.addColorStop(.6,sk[1]);l.addColorStop(1,sk[2]);x.fillStyle=l;x.fillRect(0,0,w,h);x.drawImage(c,0,0)}
   R.sumX=w/2;R.sumY=hz-(m.h-pz)*ex/dist*foc;R.topY=top;VWC[key]=R;VWN.push(key);while(VWN.length>22)delete VWC[VWN.shift()];return R}
+// 見ばえのよいカメラの置き場所をさがす：手前の斜面で山がかくれない、はなれぐあい・高さ・向き（az から24度まで）をえらぶ。戻り値は mtView の {az,d,el}
+const VWQ={};function vwBest(k,az,as,sy){const K=[k,Math.round(az),as.toFixed(2),sy].join();if(VWQ[K])return VWQ[K];const m=wM(k),G=wLoad(k),t=wXY(G,m.nodes.top.la,m.nodes.top.lo),base=G.mn+(m.h-G.mn)*.06,H=m.h-base,ex=m.vx||1.25,w=44,h=w/as,foc=w/2/Math.tan(.4),far=Math.hypot(WNX,WNY)*G.cw,gz=(x,y)=>wHt(G,wCl(x,0,WNX-1),wCl(y,0,WNY-1));let best=null;
+  const go=(da,f,el)=>{const a0=(az+da)*Math.PI/180,si=Math.sin(a0),co=Math.cos(a0),dist=H*(m.vd||3.4)*f,px=t.x-si*dist/G.cw,py=t.y+co*dist/G.cw,pz=Math.max(base+H*el,gz(px,py)+H*.12),hz=h*sy+(m.h-pz)*ex/dist*foc,yS=h*sy;let cut=0,over=0,hid=0;
+    for(let i=0;i<w;i++){const a=(i-w/2)/foc,dx=si+co*a,dy=-co+si*a;let yt=h,s=dist*.3,fi=1;for(let n=0;n<260&&s<dist*2.2+far*.2;n++,s=s*1.022+G.cw*.2){const X=px+dx*s/G.cw,Y=py+dy*s/G.cw;if(X<0||Y<0||X>WNX-1||Y>WNY-1){if(!fi)break;continue}const y=hz-(wHt(G,X,Y)-pz)*ex/s*foc;if(fi){fi=0;cut+=Math.max(0,h*.93-y)}if(y<yt)yt=y}over+=Math.max(0,yS-1-yt);if(Math.abs(i-w/2)<1)hid+=Math.max(0,yS-yt)}
+    const v=cut/(w*h)*3+over/(w*h)*9+hid/h*4+Math.abs(da)*.004+Math.abs(Math.log(f))*.16+Math.max(0,el-.32)*.3;if(!best||v<best.v)best={v,az:az+da,d:(m.vd||3.4)*f,el}};
+  for(const da of [0,12,-12,24,-24]){for(const f of [1,.78,1.28,.6,1.6])for(const el of [.32,.52,.74,.95])go(da,f,el);if(best.v<.16)break}return VWQ[K]=best}
 // 登山口から見た方角（度）：登山口→山頂の向き
 function vwFace(m,rt){const G=wLoad(m.k),R=wRoute(m,rt)||wStd(m),a=wXY(G,m.nodes[R.p[0]].la,m.nodes[R.p[0]].lo),t=wXY(G,m.nodes.top.la,m.nodes.top.lo);return(Math.atan2(t.x-a.x,-(t.y-a.y))*180/Math.PI+360)%360}

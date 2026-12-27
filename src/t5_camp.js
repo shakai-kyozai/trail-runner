@@ -28,7 +28,7 @@ const cpWx=()=>{const o=NV.off,t=o?`${Math.abs(o)<1?`${Math.round(Math.abs(o)*60
 function cpPaint(){const m=NV.m,D=dsLay(),h=CP.h,cm=h.kind==='camp';
   ui.innerHTML=`<div class="scr plan desk camp"><header class="bar1"><h1>${uic(cm?'tent':'house',26)}${h.n}</h1><span class="sub"><b>${pnN(h.h)} m</b>　${m.name}　${NV.R.name}</span><span class="sp"></span><button class="b ic" data-set aria-label="設定">${uic('gear')}<span>設定</span></button><button class="b ic" data-help aria-label="操作のしかた">${uic('help')}<span>操作</span></button></header>
     <div class="lyt" style="left:${D.map.x+8}px;top:${D.map.y-34}px" role="tablist" aria-label="地図に重ねる物">${DLY.map(([k,t,i])=>`<button data-ly="${k}" role="tab">${uic(i,18)}${t}</button>`).join('')}</div>
-    <div class="hit" id="mphit" style="left:${D.map.x}px;top:${D.map.y}px;width:${D.map.w}px;height:${D.map.h}px"></div><div class="lgd" id="lgd" style="left:${D.map.x+D.map.w/2}px;top:${D.map.y+D.map.h-33}px"></div>
+    <div class="hit" id="mphit" style="left:${D.map.x}px;top:${D.map.y}px;width:${D.map.w}px;height:${D.map.h}px"></div><div class="lgd" id="lgd" style="left:${D.map.x+7}px;top:${D.map.y+7}px"></div>
     <div class="hit tm" id="tmhit" style="left:${D.tm.x}px;top:${D.tm.y}px;width:${D.tm.w}px;height:${D.tm.h}px"></div>
     <section class="nbk cpn" style="left:${D.nx}px;width:${D.nw}px"><div class="nbb" id="nbb"></div><footer><button class="b main" id="hutno" data-af data-esc></button></footer></section></div>`;
   wireTop();ui.querySelectorAll('[data-ly]').forEach(b=>b.onclick=()=>dsLy(b.dataset.ly));$('#hutno').onclick=cpGo;dsHits();dsLy(PLN.ly);cpBook();navRoot.t=performance.now()}
@@ -79,5 +79,5 @@ function reCourse(rt,h){const s=S,E0=NV,m=E0.m,P=Object.assign({},E0.P,{rt}),see
   for(const e of s.evs||[]){if(e.li==null)continue;const q=posAt(nvRx(e.li,e.f));e.x=q.x;e.y=surf(PL[q.plat],q.x)}
   s.rem=placeRem(s.marks0||[]);s.rem.forEach((r,i)=>{r.taken=!!tk[i]});buildScenery();cam.x=CH.base.position.x-LW/Z*.42;cam.y=CH.base.position.y-LH/Z*.6}
 // 机の絵をかく（engine/draw.js の draw から）。山小屋の中にいる間は、山の絵のかわりに机の絵を出す
-function cpDraw(){if(!CP||PLN.mode!=='camp')return false;const now=performance.now(),dt=Math.min(.1,(now-(CP.vt||now))/1000);if(!PLN.dirty&&CP.vk&&now-CP.vk<(PLN.ly==='wind'?33:90))return true;CP.vt=now;CP.vk=now;PLN.dirty=0;PLN.T+=dt;const G0=G;pnDraw(dt);G=G0;return true}
+function cpDraw(){if(S&&S.res&&RSV)return rsDraw();if(!CP||PLN.mode!=='camp')return false;const now=performance.now(),dt=Math.min(.1,(now-(CP.vt||now))/1000);if(!PLN.dirty&&CP.vk&&now-CP.vk<(PLN.ly==='wind'?33:90))return true;CP.vt=now;CP.vk=now;PLN.dirty=0;PLN.T+=dt;const G0=G;pnDraw(dt);G=G0;return true}
 addEventListener('keydown',e=>{if(!CP||!S||S.state!=='hut'||HQ||document.querySelector('#lay .modal'))return;const m=/^(Digit|Numpad)([1-3])$/.exec(e.code);if(!m)return;e.preventDefault();const b=m[2]==='1'?$('#hutq'):ui.querySelector(m[2]==='2'?'[data-cp=rest]':'[data-cp=back]');if(b&&!b.disabled)b.click()});

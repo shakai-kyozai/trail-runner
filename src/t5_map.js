@@ -5,7 +5,7 @@ const MPC={},MPN=[],MPX={ink:'#3a2f22',line:'#9a7444',idx:'#6d4a26',riv:'#3f7fa6
 const mpKeep=(k,v)=>{MPC[k]=v;MPN.push(k);while(MPN.length>26){const o=MPN.shift();if(MPN.indexOf(o)<0)delete MPC[o]}return v};
 // 地図のはんい：地点が全部入る大きさ（縦横の比 as）
 function mapBox(m,as){const G=wLoad(m.k);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n in m.nodes){const p=wXY(G,m.nodes[n].la,m.nodes[n].lo);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}
-  const mg=Math.max(9,(c-a)*.13);a-=mg;c+=mg;b-=mg*.95;d+=mg*.95;let w=c-a,h=d-b;if(w/h<as){const e=h*as-w;a-=e/2;c+=e/2}else{const e=w/as-h;b-=e/2;d+=e/2}w=c-a;h=d-b;const k=Math.min(1,(WNX-1)/w,(WNY-1)/h),mx=(a+c)/2,my=(b+d)/2;w*=k;h*=k;
+  const mg=Math.max(9,(c-a)*.13);a-=mg;c+=mg;b-=mg*.95;d+=mg*.95;let w=c-a,h=d-b;if(w/h<as){const e=h*as-w;a-=e/2;c+=e/2}else{const e=w/as-h;b-=e/2;d+=e/2}w=c-a;h=d-b;const k=Math.min(1,(WNX-1)/w,(WNY-1)/h),mx=(a+c)/2,my=(b+d)/2-h*.03;w*=k;h*=k;
   a=wCl(mx-w/2,0,WNX-1-w);b=wCl(my-h/2,0,WNY-1-h);return{x:a,y:b,w,h}}
 // その山の地点が全部入る、いちばん横長の比（標高の表のはんいをこえない）
 function mapAs(m){const G=wLoad(m.k);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n in m.nodes){const p=wXY(G,m.nodes[n].la,m.nodes[n].lo);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}const mg=Math.max(9,(c-a)*.13);return(WNX-1)/Math.min(WNY-1,d-b+mg*1.9)}
@@ -84,12 +84,13 @@ function mapDraw(g,m,R,o){const G=wLoad(m.k),V=o.V||mapBox(m,R.w/R.h),P=o.P||{},
   if(sel)for(const L of sel.legs){line(L);g.strokeStyle='rgba(255,250,236,.95)';g.lineWidth=7.5;g.stroke();g.strokeStyle=MPX.red;g.lineWidth=3.8;g.stroke()}
   if(o.tr&&o.tr.length>1){g.beginPath();o.tr.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.strokeStyle='#1d5f8f';g.lineWidth=4.4;g.stroke()}
   // 名前：えらんだ道の地点と山頂。重ならないように、右・左・上・下をためす
-  const U=[],lab=[];for(const n in m.nodes){const N=m.nodes[n],p=wXY(G,N.la,N.lo),x=X(p.x),y=Y(p.y),onn=nodeOn[n]||n==='top'||N.t==='gate';mapNode(g,x,y,N.t,onn,(onn?1.15:.8)*(o.ns||1));U.push([x-9,y-9,18,18]);lab.push([n,N,x,y,onn])}
+  const kmw=V.w*G.cw/1000,ku=[.5,1,2,5,10].find(k=>k/kmw>.12)||10,kl=ku/kmw*w,kx=Object.values(m.nodes).some(N=>{const p=wXY(G,N.la,N.lo);return X(p.x)<kl+76&&Y(p.y)>h-46})?w-kl-58:14;
+  const U=o.nk?[]:[[kx-6,h-31,kl+52,26],[w-44,10,40,56]],lab=[];if(o.rz)U.push(...o.rz);for(const n in m.nodes){const N=m.nodes[n],p=wXY(G,N.la,N.lo),x=X(p.x),y=Y(p.y),onn=nodeOn[n]||n==='top'||N.t==='gate';mapNode(g,x,y,N.t,onn,(onn?1.15:.8)*(o.ns||1));U.push([x-9,y-9,18,18]);lab.push([n,N,x,y,onn])}
   const fs=o.fs||12.5;lab.sort((a,b)=>(b[0]==='top')-(a[0]==='top')||(b[4]?1:0)-(a[4]?1:0));for(const [n,N,x,y,onn] of lab){if(!onn&&!o.all)continue;const s=N.n+(o.nh?'':' '+N.h+'m'),b=nodeOn[n]||n==='top';g.font=`${b?'bold ':''}${fs}px "BIZ UDPGothic",sans-serif`;const tw=g.measureText(s).width;let ok=null;
     for(const [dx,dy,al] of [[12,0,'left'],[-12,0,'right'],[0,-17,'center'],[0,18,'center'],[12,-13,'left'],[-12,-13,'right'],[12,13,'left'],[-12,13,'right']]){const bx=x+dx-(al==='left'?0:al==='right'?tw:tw/2),by=y+dy-fs*.6;if(bx<4||bx+tw>w-4||by<3||by+fs*1.2>h-3||U.some(u=>bx<u[0]+u[2]&&bx+tw>u[0]&&by<u[1]+u[3]&&by+fs*1.2>u[1]))continue;ok=[x+dx,y+dy,al,bx,by];break}
-    if(!ok)continue;U.push([ok[3],ok[4],tw,fs*1.2]);mapTag(g,ok[0],ok[1],s,{fs,al:ok[2],b,c:b?'#7c1d10':MPX.ink})}
+    if(!ok)continue;U.push([ok[3],ok[4],tw,fs*1.2,b?1.2:.7]);mapTag(g,ok[0],ok[1],s,{fs,al:ok[2],b,c:b?'#7c1d10':MPX.ink})}
   if(o.at){const x=X(o.at[0]),y=Y(o.at[1]),t=(o.T||0)%1.6/1.6;g.strokeStyle=`rgba(24,88,140,${1-t})`;g.lineWidth=3;g.beginPath();g.arc(x,y,7+t*18,0,7);g.stroke();g.fillStyle='#1d5f8f';g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.stroke()}
   // ちぢめ方と方位
-  if(!o.nk){const kmw=V.w*G.cw/1000,u=[.5,1,2,5,10].find(k=>k/kmw>.12)||10,l=u/kmw*w,bx=14,by=h-16;g.fillStyle='rgba(247,240,220,.86)';g.fillRect(bx-6,by-15,l+52,24);g.fillStyle=MPX.ink;g.fillRect(bx,by,l,3);g.fillRect(bx,by-5,2,8);g.fillRect(bx+l-2,by-5,2,8);mapTag(g,bx+l+7,by-1,u+'km',{fs:11.5});
+  if(!o.nk){const u=ku,l=kl,bx=kx,by=h-16;g.fillStyle='rgba(247,240,220,.86)';g.fillRect(bx-6,by-15,l+52,24);g.fillStyle=MPX.ink;g.fillRect(bx,by,l,3);g.fillRect(bx,by-5,2,8);g.fillRect(bx+l-2,by-5,2,8);mapTag(g,bx+l+7,by-1,u+'km',{fs:11.5});
     g.save();g.translate(w-24,30);g.fillStyle='rgba(247,240,220,.86)';g.beginPath();g.arc(0,0,18,0,7);g.fill();g.fillStyle=MPX.red;g.beginPath();g.moveTo(0,-14);g.lineTo(5,3);g.lineTo(0,0);g.lineTo(-5,3);g.closePath();g.fill();g.fillStyle=MPX.ink;g.beginPath();g.moveTo(0,0);g.lineTo(5,3);g.lineTo(0,13);g.lineTo(-5,3);g.closePath();g.fill();g.restore();mapTag(g,w-24,56,'北',{fs:12,al:'center',b:1})}
-  g.restore();return{V,X:x=>R.x+X(x),Y:y=>R.y+Y(y),inv:(px,py)=>[V.x+(px-R.x)/w*V.w,V.y+(py-R.y)/h*V.h]}}
+  g.restore();return{V,U,X:x=>R.x+X(x),Y:y=>R.y+Y(y),inv:(px,py)=>[V.x+(px-R.x)/w*V.w,V.y+(py-R.y)/h*V.h]}}

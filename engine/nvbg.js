@@ -68,7 +68,7 @@ function nvBg(){const E=NV,W0=cv.width,H0=cv.height,hy=LH*.5;nbBuild();G.setTran
   const nc=Math.round(1+cl*9);for(let i=0;i<nc;i++)cloud(i,i*347,28+(i*83)%200,.7+(i%3)*.4,.9*dk,wv*(1+.3*(i%3))*2.2);
   // 山なみ：いまいる区間の、手前と先の絵を重ねて入れかえる
   const li=q.g.li,f=q.f,t=wCl((f-.25)/.5,0,1),e=t*t*(3-2*t),lay=(c,a)=>{if(a<=.01)return;const w=Math.round(NBW*KS),o=((Math.round((NB.az/6.2832*NBW-LW/2+cam.x*Z*.045)*KS))%w+w)%w;G.globalAlpha=a;G.setTransform(1,0,0,1,0,0);for(let X=-o;X<LW*KS;X+=w)G.drawImage(c,X,Math.round((hy-NBY)*KS),w,Math.round(NBH*KS));G.setTransform(KS,0,0,KS,0,0);G.globalAlpha=1};
-  const a=nbImg(li),b=e>.01?nbImg(li+1):null;lay(a,1);if(b)lay(b,e);G.fillStyle=nbC(nbMix([205,221,231],[120,150,140],.12));G.fillRect(0,hy+NBH-NBY-1,LW,LH);
+  const a=nbImg(li),b=e>.01?nbImg(li+1):null;lay(a,1);if(b)lay(b,e);{const hz=nbMix([205,221,231],[120,150,140],.12),y1=hy+NBH-NBY-1,h1=130,l=G.createLinearGradient(0,y1-h1,0,y1);l.addColorStop(0,nbC(hz,0));l.addColorStop(.6,nbC(hz,.72));l.addColorStop(1,nbC(hz));G.fillStyle=l;G.fillRect(0,y1-h1,LW,h1+1);G.fillStyle=nbC(hz);G.fillRect(0,y1,LW,LH)}
   // 雷雲・本降りの雲：空の上のほうを、暗い雲がおおう
   if(cl>.7){const k=(cl-.7)/.3,g=G.createLinearGradient(0,0,0,hy*.9);g.addColorStop(0,`rgba(96,108,120,${.62*k})`);g.addColorStop(1,'rgba(120,132,142,0)');G.fillStyle=g;G.fillRect(0,0,LW,hy)}
   // 雲海：高い所では、足の下に雲が広がる

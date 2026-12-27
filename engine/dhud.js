@@ -186,10 +186,10 @@ function dhMarks(){const v=DV,E=NV,rx=rxNow();if(S.state!=='run')return;
   for(const q of C.marks)if(q.t!=='gate'&&!q.seen&&rx>=q.rx-70&&rx<q.rx+400){q.seen=1;if(v.rx<q.rx)dhSay(q.n,`標高 ${altS(Math.round(q.h))} m`,3.2)}
   const z=E.z,tr=E.m.tree,tell=(k,h,a,b)=>{if(h&&v.al<h-4&&z>=h&&!v['_'+k]&&h<E.m.h-60){v['_'+k]=1;dhSay(a,b,3.6,1)}};
   if(tr<E.Q.sn)tell('t',tr,'森林限界','ここから上は寒さと風がきびしく、高い木が育ちません');tell('s',E.Q.sn>C.ya[0][1]+30?E.Q.sn:0,'雪の線','ここから上は、雪が残っています');v.al=Math.max(v.al,z);v.rx=Math.max(v.rx,rx)}
-function dhTitle(){const v=DV;if(!v.ttl){if(!v.tq.length||S.mode==='climb'&&v.tq[0].sm)return;v.ttl=v.tq.shift();v.ttl.t=T}const q=v.ttl,t=T-q.t;if(t>q.d||t<0){v.ttl=null;return}const a=Math.min(1,t/.45,(q.d-t)/.7),px=q.sm?30:42,y=q.sm?104:120,e=dhEase(t/.9);G.save();G.globalAlpha=wCl(a,0,1);
-  const gr=G.createLinearGradient(LW/2-390,0,LW/2+390,0);for(const [p,c] of [[0,0],[.28,.5],[.72,.5],[1,0]])gr.addColorStop(p,`rgba(14,18,16,${c})`);G.fillStyle=gr;G.fillRect(LW/2-390,y-px*1.1,780,px*1.1+44);
+function dhTitle(){const v=DV;if(!v.ttl){if(!v.tq.length||S.mode==='climb'&&v.tq[0].sm)return;v.ttl=v.tq.shift();v.ttl.t=T}const q=v.ttl,t=T-q.t;if(t>q.d||t<0){v.ttl=null;return}const a=Math.min(1,t/.45,(q.d-t)/.7),px=q.sm===2?56:q.sm?30:42,y=q.sm===2?170:q.sm?104:120,e=dhEase(t/.9);G.save();G.globalAlpha=wCl(a,0,1);
+  G.save();G.translate(LW/2,y-px*.1+4);G.scale(1,(px*1.1+60)/620);const gr=G.createRadialGradient(0,0,0,0,0,430);for(const [p,c] of [[0,.62],[.45,.48],[.8,.14],[1,0]])gr.addColorStop(p,`rgba(14,18,16,${c})`);G.fillStyle=gr;G.fillRect(-430,-430,860,860);G.restore();
   const w=dhTx(G,q.a,LW/2,y,px,{f:DHF(px),al:'center',lw:px*.16,hl:'rgba(14,14,12,.75)',c:'#fffdf4'});G.strokeStyle='#f3ead2';G.lineWidth=2;for(const s of [-1,1]){G.beginPath();G.moveTo(LW/2+s*(w/2+22),y-px*.34);G.lineTo(LW/2+s*(w/2+22+110*e),y-px*.34);G.stroke()}
-  dhTx(G,q.b,LW/2,y+30,17,{al:'center',lw:4,hl:'rgba(14,14,12,.7)',c:'#f3ead2'});G.restore()}
+  dhTx(G,q.b,LW/2,y+(q.sm===2?42:30),q.sm===2?23:17,{al:'center',lw:4,hl:'rgba(14,14,12,.7)',c:'#f3ead2'});G.restore()}
 /* ---- 息・霜・風の前ぶれ ---- */
 function dhBreath(dt){const E=NV,cold=E.T<6||E.feel<2,tired=S.stam<TT.st.max*.3;if(!S.fx||S.dead||S.eq.oxy||!(cold||tired)||S.state!=='run')return;DV.br-=dt*(tired?2.6:S.dashing?2:1);if(DV.br>0)return;DV.br=2.3;if(!cold)return;const h=CH.torso.position,f=S.face||1,B=BF&&BF.P&&BF.P.back;if(B)return;for(let i=0;i<3;i++)S.fx.push({puff:1,sm:1,snow:1,x:h.x+f*(11+i*2.4),y:h.y-27+i*.6,vx:f*(.55+i*.16)+WIND.v*.9,vy:-.12-i*.07,r:1.5+i*.55,life:.42+i*.1})}
 // ふちの霜：体が冷えるほど、画面の外がわから氷の結晶がのびる

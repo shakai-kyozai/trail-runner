@@ -92,7 +92,7 @@ function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;cargoMiss(type
   if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);onMissOk(type);return}
   s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);onMissOk(type);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
-function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;s.hurt=1;(s.evs=s.evs||[]).push(Object.assign({x:CH.base.position.x,y:CH.base.position.y,n:s.log.length},NV?(q0=>({li:q0.g.li,f:q0.f}))(nvAt(rxNow())):{}));s.shake=Math.max(s.shake||0,.35);if(VS)vsSend('q',s.qi-1);
+function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;s.hurt=1;(s.evs=s.evs||[]).push(Object.assign({x:CH.base.position.x,y:CH.base.position.y,n:s.log.length},NV?(q0=>({li:q0.g.li,f:q0.f,ty:type,h:NV.h,z:q0.z,gx:q0.x,gy:q0.y}))(nvAt(rxNow())):{}));s.shake=Math.max(s.shake||0,.35);if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}

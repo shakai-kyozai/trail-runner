@@ -355,4 +355,5 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);sndTick();if(!C||!S){drawIdle();return}if(typeof cpDraw==='function'&&cpDraw())return;
   const sk=typeof OPT==='undefined'||OPT.shake,shx=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
   drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);if(NV){alPits();alHazard(0)}drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();dhPack();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(NV)alHazard(1);if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
+  if(S.pfl&&T-S.pfl<.35&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,255,${.8*(1-(T-S.pfl)/.35)})`;G.fillRect(0,0,LW,LH)}
   if(S.flash>0&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

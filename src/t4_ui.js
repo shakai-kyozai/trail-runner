@@ -88,14 +88,15 @@ function askMark(){const s=S;let ic=0,ph=null;const kinds=['応援','無念','�
   const on=(a,b)=>ui.querySelectorAll(`[${a}]`).forEach(x=>x.classList.toggle('on',x===b));on('data-ic',ui.querySelector('[data-ic]'));
   ui.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{ic=+b.dataset.ic;on('data-ic',b)});ui.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ph=b.dataset.ph;on('data-ph',b);$('#mk').disabled=false});
   $('#mk').onclick=()=>finish(false,{x:Math.round(s.fellX),icon:ic,phraseId:ph,hazard:s.fellBy==='time'?'':s.fellHaz})}
-function summit(){const s=S;s.cheer=T;KEY.L=KEY.R=KEY.S=0;if(s.practice){toast('登頂しました！',3);practiceDone();return}s.state='done';hidePads();toast('<b class="big">登頂しました！</b>',3);(VS?vsSummit():new Promise(r=>setTimeout(r,2300))).then(()=>finish(true,null))}
+function summit(){const s=S;s.cheer=T;KEY.L=KEY.R=KEY.S=0;if(s.practice){toast('登頂しました！',3);practiceDone();return}s.state='done';hidePads();if(NV){if(DV.s!==s)DV={s,t:T,ttl:null,tq:[]};DV.ttl=null;DV.tq=[];dhSay(`${NV.m.name}　登頂`,`標高 ${altS(NV.m.h)} m　${NV.P.mon+1}月　${pnH(NV.h)}`,4,2);setTimeout(()=>{if(S===s)try{phTake(s)}catch(e){console.warn(e)}},2050)}else toast('<b class="big">登頂しました！</b>',3);(VS?vsSummit():new Promise(r=>setTimeout(r,NV?3300:2300))).then(()=>finish(true,null))}
 /* ---- 結果 ---- */
 async function finish(sum,mark){const s=S;s.state='done';if(VS)VS.stage='done';
   const r={unitId:s.mtn.unitId,mode:VS?'versus':'solo',players:VS?VS.n:1,place:sum?(VS?VS.place||1:1):0,summit:sum,fell:!sum,fellBy:sum?null:s.fellBy,
-    answered:s.answered,correct:s.correct,helped:s.helped||0,rescuedBy:s.rescued||0,wrong:s.wrong,seconds:Math.round(s.t),roomId:VS?VS.room:null,level:C?C.lv:null,cargo:s.cargoN||0,delivered:s.delivered||0,finds:s.finds||0,findsMax:s.findsN||0,charmUsed:s.charmUsed,mark};
+    answered:s.answered,correct:s.correct,helped:s.helped||0,rescuedBy:s.rescued||0,wrong:s.wrong,seconds:Math.round(s.t),roomId:VS?VS.room:null,level:C?s.lvMin||C.lv:null,cargo:s.cargoN||0,delivered:s.delivered||0,finds:s.finds||0,findsMax:s.findsN||0,charmUsed:s.charmUsed,mark};
   if(!sum&&!mark)delete r.mark;ui.innerHTML=`<div class="ov"><div class="card sm load"><p>記録しています…</p></div></div>`;
   let res,err='';try{res=await call('gameResult',r)}catch(e){err=String(e&&e.message||e);res={points:0,newAch:[]}}
-  window.__last={r,res,err};const wr=s.log.filter(l=>!l.ok),alt=altM(sum?-C.H:s.fellY),rt=Math.round((sum?1:s.fellX/10000)*100),mtn=s.mtn,tst=INIT.me.teacher||res.test;
+  window.__last={r,res,err};if(NV){resOpen(sum,r,res,err);return}
+  const wr=s.log.filter(l=>!l.ok),alt=altM(sum?-C.H:s.fellY),rt=Math.round((sum?1:s.fellX/10000)*100),mtn=s.mtn,tst=INIT.me.teacher||res.test;
   const cell=(i,t,v,x)=>`<div class="stt">${uic(i)}<small>${t}</small><b>${v}</b>${x?`<em>${x}</em>`:''}</div>`;
   ui.innerHTML=`<div class="scr rs ${sum?'win':'lose'}"><header class="rsh"><h1>${sum?'登頂しました':s.fellBy==='time'?'時間切れで下山しました':'滑落しました'}</h1><span class="sub">${esc(mtn.name)}　レベル${C.lv}・${esc(LV.name)}</span></header>
     <div class="rsl"><canvas data-fig="${sum?'cheer':'sad'}" data-h=".66" data-y=".93" width="520" height="520" class="fig"></canvas>

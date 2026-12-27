@@ -125,15 +125,17 @@ const inThin=()=>NV?NV.air>.06:CH.base.position.y<C.thinY;
 // 雪の上か（道 p・高さ y）
 const snP=p=>!!p&&(p.zk==='snow'||p.zk==='glac'||(p.zk==='ridge'&&C.snow)),snY=y=>{const z=zoneAt(y);return z==='snow'||(z==='ridge'&&C.snow)};
 /* ---- 登っている間の環境 ---- */
-function nvStart(){if(!NV)return;const E=NV;LV=Object.assign({},LV);E.lv0=LEVELS[LV.n-1];E.tk=0;E.w=null;S.warm=100;S.wetb=0;S.acc=E.acc;nvTick(0)}
+function nvStart(){if(!NV)return;const E=NV;LV=Object.assign({},LV);E.lv0=LEVELS[LV.n-1];E.tk=0;E.w=null;S.warm=100;S.wetb=0;S.acc=E.acc;if(!S.P0){S.P0=Object.assign({},E.P);S.trk=[];S.wmn=100}nvTick(0)}
 function nvTick(dt){const E=NV,s=S;if(!E||!s)return;E.h=E.P.st+s.t/E.sph;E.tk-=dt;
   if(E.tk<=0||!E.w){E.tk=.4;const q=E.q=nvAt(rxNow()),w=wAt(E.m,E.G,E.d,E.P.mon,E.h,q.x,q.y,q.z),A=E.Q.A[Math.min(E.Q.A.length-1,q.i)];E.zt=q.z;const n0=!E.w;E.w=w;E.A=A;
+    // 歩いた道の記録（結果の画面の地図と図に使う）：[時刻, 標高, 地図の x, y]
+    if(s.trk&&(!s.trk.length||E.h-s.trk[s.trk.length-1][0]>=.07))s.trk.push([E.h,q.z,q.x,q.y]);
     // 風の向き：進む向きから見て、追い風（＋）か向かい風（−）か
     const L=Math.sqrt(q.dx*q.dx+q.dy*q.dy)||1,to=(w.wd+180)*Math.PI/180,c=(Math.sin(to)*q.dx-Math.cos(to)*q.dy)/L;E.tail=c;E.wdir=c>.15?1:c<-.15?-1:E.wdir||-1;
     // 落石：岩の急な所で、日が当たって、こおっていた岩がゆるむとき　雪崩：雪の急な所で、雪がゆるむとき・ふったあと
     const sl=wSlope(E.G,q.x,q.y),k=q.g.L.k,ice=q.z>E.Q.sn||(q.z>E.m.glac&&/[nigh]/.test(k));
-    E.rk=/[rwWsbky]/.test(k)&&!(/[ng]/.test(k)&&ice)?wCl(wCl((sl.deg-22)/24,0,1)*(.3+.7*wCl(w.sun*1.6,0,1)*wCl(1-Math.abs(w.T-2)/9,.15,1)+(w.rain>.4?.3:0)),0,1):0;
-    E.av=ice&&sl.deg>24?wCl(wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.sun*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(E.d,E.h)?.35:0)),0,1):0;
+    E.rk=/[rwWsbky]/.test(k)&&!(/[ng]/.test(k)&&ice)?wCl(wCl((sl.deg-22)/24,0,1)*(.3+.7*wCl(w.soft*1.6,0,1)*wCl(1-Math.abs(w.T-2)/9,.15,1)+(w.rain>.4?.3:0)),0,1):0;
+    E.av=ice&&sl.deg>24?wCl(wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.soft*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(E.d,E.h)?.35:0)),0,1):0;
     if(n0){Object.assign(E,{z:q.z,T:w.T,wind:w.wind,rain:w.snow?0:w.rain,snow:w.snow?w.rain:0,cloud:w.cloud,fog:w.fog,thun:w.thun,sun:w.sun,feel:w.feel,rock:E.rk,ava:E.av})}
     // ならした天気は、レベルの決まりと同じ物に入れる（風・雨・雪・寒さの計算は、前からあるものを使う）
     const wi=E.wind,ra=E.rain,sn=E.snow,B0=E.lv0;LV.wind=wCl(wi/17,.06,1.3);LV.gust=wCl((wi-6)/12,0,1.1);LV.rain=ra<.1?0:ra>.55?1:ra;LV.snowf=sn<.08?0:sn;LV.blizzard=sn>.42&&wi>7||sn>.7?1:0;LV.sky=E.cloud*.5;
@@ -146,12 +148,12 @@ const nvName=E=>E.snow>.42?'吹雪':E.snow>.08?'雪':E.rain>.55?'本降りの雨
 /* ---- 体：うすい空気・寒さ ---- */
 function nvBody(dt){const E=NV,s=S,A=NVT.air,ex=wCl((E.z-A.z0)/(A.z1-A.z0),0,1),ac=wCl((s.acc-A.z0)/(A.z1-A.z0),0,1);
   // 体は、いまの高さに少しずつなれる（山小屋やキャンプで休むと、早くなれる）。なれた分だけ楽になる
-  s.acc+=Math.max(0,E.z-s.acc)*A.acc*dt*(s.state==='hut'?3:1);E.air=wCl(ex*1.05-ac*.55,0,1);if(s.eq&&s.eq.oxy)E.air*=.25;
+  s.acc+=Math.max(0,E.z-s.acc)*A.acc*dt*(s.state==='hut'?3:1);E.air=wCl(ex*1.05-ac*.55,0,1);if(s.eq&&s.eq.oxy){E.air*=.25;s.oxU=1}
   LV.thinSt=E.air*A.st;LV.dizzyT=E.air>.3?9-E.air*4:0;LV.dizzy=E.air>.3?.1+E.air*.3:0;
   // 体のあたたかさ：寒いほど、ぬれているほど下がる。歩いたり登ったりすると、下がりにくい。雨具は風と雨をふせぐ
   const g=s.eq&&s.eq.rain;if(E.rain>.12&&!g)s.wetb=Math.min(1,s.wetb+dt*.05*E.rain);else s.wetb=Math.max(0,s.wetb-dt*.012*(1+E.sun*3));
   const mv=s.mode==='walk'&&Math.abs(CH?CH.base.velocity.x:0)>.4||s.mode==='climb'||s.mode==='rope'?1:0,f=E.feel*(g?.6:1)-(s.wetb*9),r=f<6?-(6-f)*.03*(mv?.55:1.25):(f-6)*.05+.4;
-  if(s.state!=='hut')s.warm=wCl(s.warm+r*dt,0,100);
+  if(s.state!=='hut')s.warm=wCl(s.warm+r*dt,0,100);if(s.warm<s.wmn)s.wmn=s.warm;
   // スタミナの上限：うすい空気と、寒さで下がる
   s.stCap=Math.round(TT.st.max*(1-.34*E.air-.3*wCl((45-s.warm)/45,0,1)));if(s.stam>s.stCap)s.stam=Math.max(s.stCap,s.stam-dt*6)}
 const stCap=()=>NV&&S&&S.stCap?S.stCap:TT.st.max;

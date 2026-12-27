@@ -100,6 +100,6 @@ function drawBoardText(){if(!S.board||S.mode!=='walk'||typeof boardText!=='funct
 function drawHud(){G.setTransform(KS,0,0,KS,0,0);
   // ミスをしたとき：画面のふちが赤く光って消える
   if(S.hurt>0){const a=S.hurt,g2=G.createRadialGradient(LW/2,LH/2,LH*.42,LW/2,LH/2,LW*.6);g2.addColorStop(0,'rgba(190,40,20,0)');g2.addColorStop(1,`rgba(190,40,20,${.6*a})`);G.fillStyle=g2;G.fillRect(0,0,LW,LH);S.hurt=Math.max(0,a-.035)}
-  G.textAlign='left';G.textBaseline='alphabetic';if(S.dead||S.state==='done')return;
+  G.textAlign='left';G.textBaseline='alphabetic';if(S.state==='done'&&S.cheer&&NV){dhTitle();return}if(S.dead||S.state==='done')return;
   const ask=S.state==='quiz'||S.state==='note'||S.state==='hut'||S.state==='hutres';if(dhOn()){dhDraw(ask);return}if(!ask)drawHudMe();drawRoute();if(ask)return;
   drawQuick();drawGustWarn();if(S.bag)return;const bd=drawBoardText();drawHands();if(!bd&&S.state==='run'){const m=hudMsg();if(m)uiLine(m.p,LW/2,QB.y-54,m.w)}}
