@@ -1,4 +1,4 @@
-/* ===== 画面：山を選ぶ・出発の準備・問題・まちがい・標識・結果・一時停止・設定・操作のしかた =====
+/* ===== 画面：問題・まちがい・標識・結果・一時停止・設定・操作のしかた（はじめの画面は t5_title.js） =====
    どの画面も同じ形にする：上の帯（題・もどる・設定）→ 中身 → 下の帯（おもなボタン）。中身は画面に収め、長い表だけが中で動く。
    ボタンの [data-esc] は Esc で、[data-af] は矢印キーを押したときに最初に選ばれる */
 const keyHint=(...a)=>`<span class="keys">${a.map(([k,t])=>`<span>${k.split(' ').map(ukey).join('')}${t}</span>`).join('')}</span>`;
@@ -7,24 +7,6 @@ function topBar(title,o={}){return `<header class="bar1">${o.back?`<button class
 function wireTop(){ui.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>setOpen());ui.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>helpOpen())}
 const pips=n=>`<span class="pips" aria-label="むずかしさ ${n}">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
 const mmss=t=>`${Math.floor(t/60)}分${String(Math.round(t%60)).padStart(2,'0')}秒`;
-// 山の小さな絵（レベルが上がるほど高く、けわしく、雪が多い）。登頂した山には旗が立つ
-function mtPic(lv,done){const h=[30,38,46,54,60][lv-1],y=74-h,sn=[0,.18,.3,.36,.6][lv-1],w=[44,42,38,34,33][lv-1],sx=(f,s)=>50+s*w*f;return `<svg class="mtp" viewBox="0 0 100 80" aria-hidden="true"><rect width="100" height="80" rx="10" fill="${['#a9d6ee','#b9d2df','#9db6c4','#c3cfd6','#dfe7ee'][lv-1]}"/><path d="M4 74L24 ${y+h*.55}L38 74z" fill="#8fae9b" stroke="#1d2328" stroke-width="1.6"/><path d="M${50-w} 74L50 ${y}L${50+w} 74z" fill="${lv<3?'#7ea35a':lv<5?'#a08f78':'#8f9aa5'}" stroke="#1d2328" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 ${y}L${50+w} 74H${50+w*.3}L${50+w*.12} ${y+h*.6}z" fill="rgba(20,28,34,.2)"/>${sn?`<path d="M50 ${y}L${sx(sn,1)} ${y+h*sn}L${50+w*sn*.4} ${y+h*sn*.8}L50 ${y+h*sn*1.15}L${50-w*sn*.45} ${y+h*sn*.78}L${sx(sn,-1)} ${y+h*sn}z" fill="#f7fbff" stroke="#1d2328" stroke-width="1.6" stroke-linejoin="round"/>`:''}<path d="M0 74h100v6H0z" fill="#5b8636"/>${done?`<path d="M50 ${y}v-13" stroke="#1d2328" stroke-width="2.4"/><path d="M50 ${y-13}l13 4-13 4.500z" fill="#d4492d" stroke="#1d2328" stroke-width="1.6"/>`:''}</svg>`}
-/* ---- 山を選ぶ ---- */
-function showSelect(){stopLoop();S=null;hidePads();pnStop();homeStart();const o=INIT.open||{ok:true},M=INIT.mountains,done=M.filter(m=>m.best&&m.best.summit).length,first=!lsGet(PRACKEY);
-  ui.innerHTML=`<div class="scr sel">
-    <div class="ttl"><h1>トレイルランナー</h1><p>学んだ単元の山に登り、山頂をめざします</p></div>
-    <nav class="side"><button id="prac" class="b ${first?'main':''}">${uic('flag')}<span>練習の山<small>問題なし・3分ほど</small></span></button><button class="b" data-help>${uic('help')}<span>操作のしかた</span></button><button class="b" data-set>${uic('gear')}<span>設定</span></button></nav>
-    <section class="sheet"><header><h2>登る山をえらぶ</h2>${M.length?`<span class="cnt">${uic('flag',20)}登頂した山 <b>${done}</b>／${M.length}</span>`:''}</header>
-    ${INIT.me.teacher?`<p class="note sm"><b>先生のためしです。</b>記録とポイントは残りません。</p>`:''}${o.ok?'':`<p class="note sm warn"><b>${esc(o.msg)}</b></p>`}
-    ${M.length?'':`<div class="note"><b>いま登れる山はありません。</b><br>山になるのは、単元の最後の授業が始まった単元と、自分が登頂した単元です。その単元の問題を先生が確かめ終わると、ここに山が出ます。</div>`}
-    <div class="mts">${M.map((m,i)=>{const lv=Math.max(1,Math.min(5,Math.round(+m.level||3))),d=m.best&&m.best.summit;return `<article class="mtc${d?' done':''}">${mtPic(lv,d)}<div class="n"><b>${esc(m.name)}</b><span class="meta">${esc(m.field)}・${esc(m.nen)}年</span><span class="meta">${uic(wxIc(lv),18)}レベル${lv}　${esc((TUNE.level[lv]||{}).name||'')}${pips(lv)}</span><span class="meta st">${d?`${uic('flag',17)}登頂ずみ（${esc(m.best.at)}）`:'まだ登頂していません'}${m.best&&m.best.plays?`　挑んだ回数 ${m.best.plays}回`:''}</span></div>
-      <div class="bt"><button class="b main" data-i="${i}" ${i?'':'data-af'} ${o.ok?'':'disabled'}>${uic('user')}一人で登る</button><button class="b" data-v="${i}" ${o.ok&&R.firebase?'':'disabled'} ${R.firebase?'':'data-tip="2〜4人の対戦です。ソーシャルトレイルの設定に、Firebase のアドレスを入れると使えます。"'}>${uic('users')}みんなで登る</button></div></article>`}).join('')}</div>
-    ${LIVE?'':`<details class="dev"><summary>試作の切りかえ（ソーシャルトレイルにつながっていないときだけ出ます）</summary><div class="row small">姿：${SAMPLES.map((x,i)=>`<button data-sm="${i}" class="b s ${MOCKOPT.sample===i?'on':''}">${'ABC'[i]}</button>`).join('')}<button data-sm="9" class="b s ${MOCKOPT.sample===9?'on':''}">数字から</button>　血の表現：<button data-bl="1" class="b s ${MOCKOPT.blood?'on':''}">あり</button><button data-bl="0" class="b s ${MOCKOPT.blood?'':'on'}">なし</button>　<button data-cl class="b s">${MOCKOPT.closed?'遊べない時間（ためし中）':'遊べない時間をためす'}</button><button data-te class="b s">${MOCKOPT.teacher?'先生として（ためし中）':'先生として開く'}</button></div></details>`}
-    </section><footer class="kf">${keyHint(['← ↑ ↓ →','えらぶ'],['Enter','決める'])}<span class="crd">標識の絵記号：game-icons.net（CC BY 3.0）、Material Design Icons（Apache License 2.0）</span></footer></div>`;
-  wireTop();
-  ui.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const m=M[+b.dataset.i];askPractice(()=>planOpen(m))});ui.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const m=M[+b.dataset.v];askPractice(()=>vsLobby(m))});$('#prac').onclick=startPractice;
-  ui.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{MOCKOPT.sample=+b.dataset.sm;boot()});ui.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{MOCKOPT.blood=b.dataset.bl==='1';boot()});
-  const cl=ui.querySelector('[data-cl]');if(cl)cl.onclick=()=>{MOCKOPT.closed=!MOCKOPT.closed;boot()};const te=ui.querySelector('[data-te]');if(te)te.onclick=()=>{MOCKOPT.teacher=!MOCKOPT.teacher;boot()}}
 // はじめての人には、先に練習の山をすすめる
 function askPractice(go){if(lsGet(PRACKEY)){go();return}
   modal(`<h2>はじめての人へ</h2><div class="two"><canvas data-fig="walk" data-eq='{"hand":"pole"}' width="260" height="300" class="fig"></canvas><div><p>歩く・ジャンプする・岩壁やロープを登る・地図と腕時計を見るなど、いろいろな操作があります。</p><p>先に「練習の山」で、操作を1つずつためします。問題は出ません。3分ほどで終わります。</p></div></div><p class="row end"><button class="b" id="nopr" data-esc>練習しないで登る</button><button class="b main" id="gopr" data-af>${uic('flag')}練習の山へ</button></p>`,'md');
@@ -37,8 +19,8 @@ const seg=(k,v,L)=>`<span class="seg" data-seg="${k}">${L.map(([q,t])=>`<button 
 function setOpen(){const d=modal('','md'),c=d.firstChild;const paint=()=>{c.innerHTML=`<h2>設定</h2><div class="sets">
     <div><b>${uic('snd')}音</b>${seg('snd',SND.on?1:0,[[1,'あり'],[0,'なし']])}<small>${ukey('M')} でも切りかえられます</small></div>
     <div><b>${uic('mt')}山の絵</b>${seg('look',LOOK.v,[['flat','描画'],['photo','写真']])}<small>描画は、線と色でかいた軽い絵です</small></div>
-    <div><b>${uic('star')}絵の細かさ</b>${seg('q',OPT.q,[['auto','自動'],['high','細かい'],['low','軽い']])}<small>動きが重いときは「軽い」にします</small></div>
-    <div><b>${uic('clock')}登っている間の表示</b>${seg('hud',OPT.hud,[['world','山の道具で出す'],['full','板で出す']])}<small>「山の道具」は、腕時計・腰のベルト・体のまわりの輪で見せます</small></div>
+    <div><b>${uic('star')}絵の細かさ</b>${seg('q',OPT.q,[['auto','自動'],['high','細かい'],['low','軽い']])}<small>重いときは「軽い」にします</small></div>
+    <div><b>${uic('clock')}登りの表示</b>${seg('hud',OPT.hud,[['world','山の道具で出す'],['full','板で出す']])}<small>「山の道具」は、腕時計・腰のベルト・体のまわりの輪で見せます</small></div>
     <div><b>${uic('warn')}画面のゆれ</b>${seg('shake',OPT.shake,[[1,'あり'],[0,'なし']])}</div>
     <div><b>${uic('bolt')}光の点滅</b>${seg('flash',OPT.flash,[[1,'あり'],[0,'なし']])}<small>雷などの、強い光</small></div>
     ${document.fullscreenEnabled?`<div><b>${uic('full')}画面いっぱい</b>${seg('full',document.fullscreenElement?1:0,[[1,'する'],[0,'しない']])}</div>`:''}</div><p class="row end"><button class="b main" data-esc data-af id="setok">閉じる</button></p>`;

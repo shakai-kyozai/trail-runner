@@ -238,6 +238,7 @@ function bdFigure(x2,cx,fy,h,mode,t,eq){if(!ready())return;const sv=G,sT=T,sD=DI
     else if(mode==='brace'){const w=Math.sin(t*20)*.5;st={d:1,crouch:.42,lean:.22,fA:[12,0],fB:[-12,0],hA:[14,-75+w],hB:[4,-50+w]};o.front='A';o.blink=1}
     else if(mode==='pick'){const u=(Math.sin(t*2.2)+1)/2;st={d:1,crouch:.55*u,lean:.45*u,fA:[11,0],fB:[-9,0],hA:[27,-34+26*u],hB:[-6,-34]}}
     else if(mode==='climb'){const s=Math.sin(t*5.5);st={f:'B',d:1,hA:[23,-62-9*s],hB:[-23,-62+9*s],fA:[10,-Math.max(0,s)*12,-1],fB:[-10,-Math.max(0,-s)*12,1],tilt:s*.04,bob:Math.abs(Math.cos(t*5.5))*2}}
+    else if(mode==='look'){const q=Math.sin(t*1.7);st={f:'B',d:1,hA:[17,-27+q*.5],hB:[-15,-25+q*.5],fA:[8,0,-1],fB:[-8,0,1],bob:Math.max(0,q)*.9,tilt:Math.sin(t*.45)*.05}}
     else{const q=Math.sin(t*2)*.05;st={d:1,sw:[0,0,q,q],bob:Math.max(0,Math.sin(t*2))*.8};tn=mode==='front'?0:1}
     const it=e.hand;if(it&&mode!=='climb'&&mode!=='cheer'){o.propS='r';o.prop=Q=>{const k=Q.Ar;it==='pole'?BGEAR.pole(k[2],k[3],1,0,mode==='walk'?-.12:0):it==='axe'?BGEAR.axe(k[2],k[3],1,.4):BGEAR.rope(k[2],k[3],1)}}
     const P=bdSolve(st);G.save();G.translate(cx,fy);G.scale(h/120,h/120);if(mode!=='climb'){G.fillStyle='rgba(0,0,0,.2)';G.beginPath();G.ellipse(0,1,26,4,0,0,7);G.fill()}bdPaint(P,o,P.back?0:tn);G.restore()}finally{G=sv;T=sT;DIRTK=sD}}

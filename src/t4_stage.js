@@ -14,8 +14,8 @@ function stageFit(){const yg=document.getElementById('yg'),wr=$('#wrap'),ly=$('#
   let w=W,h=H;if(w/h<STG.min)h=Math.round(w/STG.min);if(w/h>STG.max)w=Math.round(h*STG.max);
   STG.w=w;STG.h=h;STG.k=h/LH;LW=Math.round(LH*w/h);wr.style.width=w+'px';wr.style.height=h+'px';ly.style.width=LW+'px';ly.classList.toggle('nar',LW<1200);ly.style.transform=`scale(${STG.k})`;
   const d=Math.min(1.5,window.devicePixelRatio||1),q=OPT.q==='high'?d:OPT.q==='low'?.62:d*OPT.aq,ch=Math.max(400,Math.min(1080,Math.round(h*q))),cw=Math.round(ch*LW/LH);
-  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}KS=ch/LH;if(typeof homeDraw==='function'&&!S&&!(PLNON&&pnFit()))homeDraw()}
-// 重い端末では、絵の細かさを自動で下げる（文字とボタンは下げない）
+  const ch0=cv.width!==cw||cv.height!==ch;if(ch0){cv.width=cw;cv.height=ch}KS=ch/LH;if(ch0&&S&&S.paused){try{draw()}catch(e){}}if(typeof homeDraw==='function'&&!S&&!(PLNON&&pnFit()))homeDraw()}
+// 重い端末では、絵の細かさを自動で下げる（文字とボタンは下げない）。大きさを変えると絵が消えるので、毎こまの絵をかく前に呼ぶ
 function stageMeasure(now){const d=now-STG.last;STG.last=now;if(OPT.q!=='auto'||!S||S.state!=='run'||d>200||d<=0)return;STG.acc+=d;if(++STG.n<45)return;const a=STG.acc/STG.n;STG.n=STG.acc=0;
   if(a>25&&OPT.aq>.55){OPT.aq=Math.max(.55,OPT.aq*(a>45?.7:.84));optSet('aq',OPT.aq);stageFit()}}
 addEventListener('resize',stageFit);document.addEventListener('fullscreenchange',()=>setTimeout(stageFit,60));
@@ -24,7 +24,7 @@ function fullToggle(){const e=document.getElementById('yg');if(document.fullscre
 /* ---- メニューの背景：朝の山と、道の上に立つ自分の登山者 ---- */
 const HOMEC={seed:'home',H:3000,snow:0,lv:1};let HOME={raf:0,mode:'idle',t:0,eq:null};
 const homeY=x=>598+Math.sin(x*.006+.6)*16+Math.sin(x*.021)*5;
-function homeDraw(){if(S)return;G=g;const c0=C,l0=LV,x0=cam.x,y0=cam.y,z0=Z,t0=T;C=HOMEC;LV=LEVELS[0];cam.x=HOME.t*5+400;cam.y=-260;Z=1;T=HOME.t;try{
+function homeDraw(){if(S)return;if(HOME.ttl){ttDraw();return}G=g;const c0=C,l0=LV,x0=cam.x,y0=cam.y,z0=Z,t0=T;C=HOMEC;LV=LEVELS[0];cam.x=HOME.t*5+400;cam.y=-260;Z=1;T=HOME.t;try{
   flatBg();G.setTransform(KS,0,0,KS,0,0);G.lineJoin='round';G.lineCap='round';
   const top=[];for(let x=-20;x<=LW+20;x+=16)top.push([x,homeY(x)]);
   for(const [x,h,v] of [[36,190,1],[430,150,3],[LW-300,170,7],[LW-90,240,9],[LW-190,140,12]])flPine(x,homeY(x)+6,h,v);

@@ -12,9 +12,10 @@
 - 組み立ての元は `engine/`（山・体・持ち物・音）と `src/t3_*.js`・`src/t4_*.js`・`src/t5_*.js`（画面）。`src/main.js`・`game.js`・`t.html`・`engine/engine_draw.js`・`engine/index.html`・`engine/wdem.js`・`engine/wland.js` は作られるもの（直さない）。
 - `engine/body.js` … 登山者の体と動き（バトルシップコマンダーの士官の動きと同じ作り）。`S.mode` ごとの姿勢は `bdPose`。
 - `engine/flat.js` … 山・川・しかけ・落とし物の「描画」の絵。`LOOK.v`（設定の「絵」）が `photo` のときは前の写真の絵。
-- `engine/hud.js` … 前からの登りの表示（設定の「登りの表示」が「画面のはしに全部出す」のとき）。色は `UI`。
+- `engine/hud.js` … 前からの登りの表示（設定の「登りの表示」が「板で出す」のとき）。色は `UI`。
 - `src/t4_stage.js` … 画面の大きさ（高さ720、横は1080〜1728）・設定 `OPT`・キーボードでボタンを選ぶ仕組み・指のボタン・絵の細かさの自動調整。
-- `src/t4_ui.js` … 山を選ぶ・操作・設定・一時停止・問題・解説・標識・結果・解き直しの画面。
+- `src/t5_title.js` … はじめの画面（単元をえらぶ）。見える山の表 `TTM`・時刻ごとの空の色 `TTS`。開くたびに、まだ登頂していない山が見える。
+- `src/t4_ui.js` … 操作・設定・一時停止・問題・解説・標識・結果・解き直しの画面。
 - ボタンの `data-af`＝Enter で押される、`data-esc`＝Esc で押される、`data-tip`＝説明の札。試験（`tests/`）が使う id と `data-*` は名前を変えない。
 - 持ち物の向き：`engine/inv.js` の `turnIt`（その場で回す）・`aim`（ドラッグ中に置ける所）。形の記録 `spec` の4つめの数が 1 なら横向き。
 - 突風：`GUSTW`（知らせる秒数）・`GUSTV`（立っているときに流される速さ）は `engine/core.js`。
