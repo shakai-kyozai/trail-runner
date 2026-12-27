@@ -185,13 +185,13 @@ function bdPose(o){const c=CH,b=c.base,vx=b.velocity.x,vy=b.velocity.y,gnd=T-S.g
       st.slope=Math.tan(an);return{key:'act',st,R0,d:face,turn:1}}}
   if(S.stam<TT.st.low&&!S.eat){const w=Math.sin(T*6);st={d:face,crouch:.3,lean:.34,fA:[10,0],fB:[-9,0],hA:[15,-21],hB:[-4,-21],bob:w*1.1,headY:w,slope:Math.tan(an)};o.mouth='pant';o.sweat=1;return{key:'tired',st,R0,d:face,turn:1}}
   if(S.wade>4)return bdEat(o,{key:'wadeS',st:{d:face,fA:[9,0],fB:[-9,0],hA:[25,-54+Math.sin(T*5)*3],hB:[-25,-54+Math.cos(T*5)*3],slope:Math.tan(an)},R0,d:face,turn:1},face);
-  const z=zoneOfY(b.position.y),cold=C.snow&&(z==='snow'||z==='ridge')&&!S.eq.rain;
+  const cold=NV?NV.feel<-2&&(!S.eq.rain||S.warm<40):snY(b.position.y)&&!S.eq.rain;
   if(cold&&idle>1.6&&!S.eat&&idle%9<5){const w=Math.sin(T*11);o.front=null;return{key:'cold',st:{d:face,crouch:.15,fA:[6,0],fB:[-6,0],hA:[-6+w*3,-44],hB:[6-w*3,-38],bob:w*.35,headY:3,slope:Math.tan(an)},R0,d:face,turn:1}}
   st=bdIdle(idle,o);st.d=face;st.slope=Math.tan(an);st.lean=(st.lean||0)+lb*face;return bdEat(o,{key:'idle'+(st.sw?st.hA?'w':'':'s'),st,R0,d:face,turn:1},face)}
 // 食べる：左手（画面の左の手）で口へ運び、3回かじる。歩きながらでも手だけ重ねる
 function bdEat(o,r,face){if(!S.eat)return r;const e=Math.min(1,S.eat.t/TT.st.eat),u=bClamp(Math.min(e*6,(1-e)*8),0,1),n=Math.cos(Math.PI*6*e),st=r.st,m=[(-6)*(face>0?1:-1)*face,-67-n*2],lk=face>0?'hB':'hA';
   st[lk]=[bLerp(-22,m[0]*1,u)*(face>0?1:-1),bLerp(-32,m[1],u)];st.tilt=(st.tilt||0)+(n<0?.05:0);o.front=face>0?'B':'A';o.mouth=n>0?'O':'chew';o.eat=e;o.eatS='l';r.key+='e';return r}
-function bdDust(x,y,n){if(!S.fx)return;const snow=C.snow&&y<-C.H*GEN[C.lv].snowFrom;for(let i=0;i<n;i++)S.fx.push({puff:1,sm:1,x:x+(Math.random()-.5)*16,y:y-Math.random()*2,vx:(i%2?1:-1)*(.4+Math.random()*.9),vy:-Math.random()*.5,r:2+Math.random()*2.6,life:.45+Math.random()*.25,snow})}
+function bdDust(x,y,n){if(!S.fx)return;const snow=NV?snP(PL[S.plat]):snY(y);for(let i=0;i<n;i++)S.fx.push({puff:1,sm:1,x:x+(Math.random()-.5)*16,y:y-Math.random()*2,vx:(i%2?1:-1)*(.4+Math.random()*.9),vy:-Math.random()*.5,r:2+Math.random()*2.6,life:.45+Math.random()*.25,snow})}
 // 装備が変わったら、つける動きを1回だけ入れる
 function bdGear(){const e=S.eq,k=[e.hand,e.feet,e.oxy,e.lamp,e.rain].join();if(BV.eq===null){BV.eq=k;BV.eo=Object.assign({},e);return}if(k===BV.eq)return;const o=BV.eo;BV.eq=k;BV.eo=Object.assign({},e);
   BV.act={k:o.feet!==e.feet?'feet':o.oxy!==e.oxy||o.lamp!==e.lamp?'head':o.rain!==e.rain?'body':'hand',t:T,dur:o.feet!==e.feet?.75:.5}}

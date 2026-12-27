@@ -30,14 +30,15 @@ const LOST=[{k:'bottle',name:'水筒'},{k:'glove',name:'手袋'},{k:'map',name:'
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 // opt.rivers＝出す川の種類を順に決める（練習の山で使う。例：['ford','deep']）
+// opt.plan＝作戦（世界の山）。あるときは、山道の並べ方を engine/env.js の envCourse が決める（部品は、この中の関数を使う）
 function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
-  const G=GEN[lv],r=rng(hashStr(seed));let sn=null;try{sn=new SimplexNoise(String(seed))}catch(e){}
+  let G=GEN[lv],r=rng(hashStr(seed)),ZC=null,SNW=null,sn=null;try{sn=new SimplexNoise(String(seed))}catch(e){}
   const N=(a,b)=>sn?sn.noise2D(a,b):Math.sin(a*2.3+b)*.6;
   const C={lv,seed,H:G.H,plats:[],walls:[],gaps:[],signs:[],hints:[],legs:[],bigs:{},thinY:G.thin?-G.H*G.thin:-1e9,snow:G.snowFrom<1};
   let x=0,y=0,pid=0,wid=0;const R=(a,b)=>a+(b-a)*r();
   const ZN={forest:['樹林帯','#9c7b52'],rock:['岩場','#a58c6c'],scree:['ガレ場','#9d978c'],snow:['雪の斜面','#e9eef4'],
-    ridge:[G.snowFrom<1?'雪の稜線':'岩の稜線',G.snowFrom<1?'#eef2f7':'#b1a79a']};
-  const zoneOf=yy=>{const f=-yy/G.H;if(f<.2)return'forest';if(f<G.snowFrom)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'};
+    ridge:[G.snowFrom<1?'雪の稜線':'岩の稜線',G.snowFrom<1?'#eef2f7':'#b1a79a'],meadow:['草原','#a9b56a'],sand:['火山の砂','#8a6a58'],glac:['氷河','#dfeaf2']};
+  const isSn=z=>SNW!=null?SNW:z==='snow'||z==='ridge'||z==='glac',zoneOf=yy=>{if(ZC)return typeof ZC==='function'?ZC(yy):ZC;const f=-yy/G.H;if(f<.2)return'forest';if(f<G.snowFrom)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'};
   const hint=(p,hx,t)=>C.hints.push({p:p.id,x:hx,t});
   const once={};
   function trail(dir,len,o={}){
@@ -45,14 +46,14 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     while(left>4){let run=Math.min(left,28+r()*44);
       if(!o.flat&&!first&&!lastSteep&&left>80&&r()<G.steep*.25){lastSteep=1;const sr=R(18,24),rise=R(24,32);cx+=dir*sr;cy-=rise;pts.push([cx,cy]);left-=sr;
         if(!once.steep){once.steep=1;o.steepAt=cx-dir*(sr+30)}continue}
-      let ang=G.slope[0]+(G.slope[1]-G.slope[0])*(.5+.5*N(cx*.006,cy*.004+lv));ang=Math.min(ang,first?24:38);if(o.flat)ang*=.45;if(!first&&r()<.1)ang=-ang*.35;
+      let ang=G.slope[0]+(G.slope[1]-G.slope[0])*(.5+.5*N(cx*.006,cy*.004+lv));ang=Math.min(ang,first?24:38);if(o.flat)ang*=.45;if(!first&&r()<.1)ang=-ang*.35;if(o.down)ang=-(7+r()*15);
       cx+=dir*run;cy-=Math.tan(ang*Math.PI/180)*run;pts.push([cx,cy]);left-=run;first=false;lastSteep=0}
     // つづら折りの段は、上下の道の間をあける（足りなければ、道をのばして高さをかせぐ）
     while(o.minRise&&y0-cy<o.minRise){const run=30+r()*20,ang=22+r()*12;cx+=dir*run;cy-=Math.tan(ang*Math.PI/180)*run;pts.push([cx,cy])}
     pts.sort((a,b)=>a[0]-b[0]);
-    const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir,exposed:['scree','snow','ridge'].includes(z)};
+    const p={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts,dir,exposed:['scree','snow','ridge','glac','sand'].includes(z)};
     const lo=Math.min(x0,cx),hi=Math.max(x0,cx);
-    if(z==='forest'&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08))}
+    if((o.logs==null?z==='forest':o.logs)&&len>200&&!o.flat2){p.logs=[];const n=1+Math.floor(r()*2);for(let i=0;i<n;i++)p.logs.push(lo+(hi-lo)*(.3+.4*i/Math.max(1,n-1)+r()*.08))}
     if(z==='scree'&&len>220&&r()<.7)p.scree=[[lo+(hi-lo)*.3,lo+(hi-lo)*.7]];
     if(o.ice){p.ice=[[lo+(hi-lo)*.3,lo+(hi-lo)*.75]];const sx=dir>0?p.ice[0][0]-60:p.ice[0][1]+60;C.signs.push({p:p.id,x:sx,icon:'cramp',t:['この先 凍った斜面','4 キーでアイゼン']});
       if(!once.ice){once.ice=1;hint(p,sx,'凍った斜面です。アイゼンをつけないとすべります。4 キーでアイゼンをつけます。')}}
@@ -65,10 +66,12 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     // 岩壁の下に、立てる小さな平らな所をつける
     last.pts.push([x+40,y]);if(last.dir>0)C.legs[C.legs.length-1].b=x+40;
     const h=o.h||(rope?R(G.ropeH[0],G.ropeH[1]):R(G.wallH[0],G.wallH[1])),trav=rope?0:R(G.trav[0],G.trav[1])*(r()<.55?1:0);
-    const w={id:'w'+(wid++),rope:!!rope,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:o.zone||(rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁'),snowy:z==='snow'||z==='ridge',big:o.big||0};
+    const w={id:'w'+(wid++),rope:!!rope,fixed:o.fixed||0,ice:o.ice||0,bx:x+22,by:y,top:y-h,ex:x+40+trav,seed:Math.floor(r()*1e6),zone:o.zone||(rope?'一枚岩（ロープ）':trav>20?'岩壁（右へ横切る）':'岩壁'),snowy:isSn(z),big:o.big||0};
     last.wall=w.id;C.walls.push(w);C.legs.push({w:w.id});
-    if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','1 キーでロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。1 キーでロープを出してから進みます。')}}
+    if(o.fixed){if(!once.fixed){once.fixed=1;hint(last,x-60,o.fixed==='ladder'?'はしごです。左手（F）と右手（J）を交互に押して登ります。ロープはいりません。':'くさり場です。左手（F）と右手（J）を交互に押し、くさりをたぐって登ります。ロープはいりません。')}}
+    else if(rope){C.signs.push({p:last.id,x:x-30,icon:'rope',t:['この先 一枚岩','1 キーでロープ']});if(!once.rope){once.rope=1;hint(last,x-60,'手がかりのない一枚岩です。1 キーでロープを出してから進みます。')}}
     else if(o.big){}
+    else if(o.ice){if(!once.icew){once.icew=1;hint(last,x-20,'氷の壁です。ピッケル（2 キー）とアイゼン（4 キー）をつけると、すべりにくくなります。')}}
     else if(!once.wall){once.wall=1;hint(last,x-20,'岩壁です。光っている手がかりをクリック（タップ）すると、手がそこへのびます。')}
     // 巻き道：岩壁の手前で道が分かれ、左へ折り返して、ゆるい坂を2段登って岩壁の上に出る
     if(!o.big&&(r()<G.fork||!once.fork))detour(last,w);
@@ -90,7 +93,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
 
       return}}
   function surfAt(p,xx){const a=p.pts;if(xx<a[0][0]-.5||xx>a[a.length-1][0]+.5)return null;for(let i=1;i<a.length;i++)if(xx<=a[i][0]){const f=(xx-a[i-1][0])/((a[i][0]-a[i-1][0])||1);return a[i-1][1]+(a[i][1]-a[i-1][1])*f}return a[a.length-1][1]}
-  function gap(){const z=zoneOf(y),crev=G.crev&&(z==='snow'||z==='ridge');const wd=crev?R(70,78):R(40,47);const last=C.plats[C.plats.length-1];
+  function gap(){const z=zoneOf(y),crev=G.crev&&isSn(z);const wd=crev?R(70,78):R(40,47);const last=C.plats[C.plats.length-1];
     C.gaps.push({a:x,b:x+wd,kind:crev?'crev':'rock'});
     if(crev&&!once.crev){once.crev=1;hint(last,x-90,'クレバスです。幅が広いので、ダッシュ（Shift）しながらジャンプします。')}
     if(!crev&&!once.gap){once.gap=1;hint(last,x-40,'岩のすき間です。手前でジャンプします。')}
@@ -98,12 +101,12 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
   // リズム崩し：同じ間かくの岩のすき間が続き、最後の1つだけ間かくが短い（ジャンプのリズムがくずれる）
   C.crumbles=[];const LS=[];   // LS＝落とし物を置ける危ない場所
   // 大岩壁：岩壁を何ピッチも続けて登る。ピッチの間に、立って休める小さな岩だな（テラス）がある。巻き道はない
-  function bigwall(){const [n,h0,h1]=G.big,last=C.plats[C.plats.length-1];
+  function bigwall(o={}){const [n,h0,h1]=o.big||G.big,last=C.plats[C.plats.length-1];
     C.signs.push({p:last.id,x:x-40,icon:'',t:['この先 大岩壁',`${n}ピッチ・巻き道なし`]});
     hint(last,x-90,`大岩壁です。${n}つの岩壁が、小さな岩だなをはさんで続きます。岩だなで立ち止まると、スタミナが少しもどります。風が強い間は、手をのばさずに待ちます。`);
-    for(let i=0;i<n;i++){wall(false,{h:R(h0,h1),big:i+1,zone:`大岩壁（${i+1}／${n}ピッチ）`});
+    for(let i=0;i<n;i++){wall(false,{h:R(h0,h1),big:i+1,ice:o.ice,zone:`大岩壁（${i+1}／${n}ピッチ）`});
       if(i<n-1){const t=trail(1,R(110,140),{flat:1});t.zone='岩だな（テラス）';t.terrace=1;t.exposed=true}}
-    C.big={n}}
+    C.big={n:(C.big?C.big.n:0)+n}}
   function rhythm(){const L=LURE[lv].rhythm,st=R(L.step[0],L.step[1]);let last=C.plats[C.plats.length-1];
     // 最初のすき間の手前は、ふつうの間かくと同じ長さの平らな道にする（リズムをつくる）
     last=trail(1,st,{flat:1,flat2:1});
@@ -112,7 +115,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
       const len=i===L.n-2?L.short:st;last=trail(1,len,{flat:1,flat2:1});
       if(i===L.n-2)LS.push({p:last.id,x:x-len/2,at:'short'})}}
   // 崩れる足場：谷の上にかかった、もろい岩棚（雪の所では雪の橋）。乗ると少しして崩れる。足場は小さな板に分けて、1枚ずつ崩れる
-  function crumble(){const L=LURE[lv].crumble,z=zoneOf(y),snow=z==='snow'||z==='ridge',len=R(L.len[0],L.len[1]),n=Math.max(3,Math.round(len/34)),pw=len/n,last=C.plats[C.plats.length-1],id='c'+C.crumbles.length;
+  function crumble(){const L=LURE[lv].crumble,z=zoneOf(y),snow=isSn(z),len=R(L.len[0],L.len[1]),n=Math.max(3,Math.round(len/34)),pw=len/n,last=C.plats[C.plats.length-1],id='c'+C.crumbles.length;
     C.gaps.push({a:x,b:x+len,kind:'crumble',cr:id,snow});const ps=[];
     for(let i=0;i<n;i++){const x0=x+i*pw,p={id:'p'+(pid++),zk:z,zone:snow?'雪の橋':'もろい岩棚',col:snow?'#e9eef4':'#a58c6c',pts:[[x0,y],[x0+pw,y]],dir:1,exposed:false,cr:id,keep:1};C.plats.push(p);C.legs.push({p:p.id,a:x0,b:x0+pw});ps.push(p.id)}
     C.crumbles.push({id,a:x,b:x+len,y,ps,snow,delay:L.delay});
@@ -137,6 +140,9 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     C.rivers.push({id,kind:'deep',a:x,b:x+W,y,wy:y+R(72,88),holes,p:p.id,bank:last.id,rise});
     if(!once.deep){once.deep=1;hint(last,x-60,'深い川です。歩いてはわたれません。岸で → を押してロープにつかまり、F・J を交互に押してわたります。')}
     x+=W}
+  let last;
+  if(opt&&opt.plan){last=envCourse({C,ZN,R,once,LS,hint,trail,wall,detour,gap,bigwall,rhythm,crumble,river,surfAt,get x(){return x},set x(v){x=v},get y(){return y},set y(v){y=v},rnd:()=>r(),seed(v){r=rng(hashStr(v))},set G(v){G=v},get G(){return G},set zone(v){ZC=v},set snow(v){SNW=v}},opt.plan);C.summit=x-70;C.summitPlat=last.id}
+  else{
   trail(1,R(480,620),{flat:1});
   let prev='',nRiv=0,nRhy=0,nBig=0;const firstRiv=G.H*R(.04,.12);
   while(-y<G.H*.88){const z=zoneOf(y);
@@ -163,12 +169,12 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
     else if(ty==='gap'){gap();trail(1,R(200,320))}
     else if(ty==='ice'){trail(1,R(300,420),{ice:1})}
     prev=ty}
-  const last=trail(1,R(320,420),{zone:'ridge'});C.summit=x-70;C.summitPlat=last.id;
+  last=trail(1,R(320,420),{zone:'ridge'});C.summit=x-70;C.summitPlat=last.id;
   // 大きなできごとの場所
   const pick=(zs,fr)=>{const c=C.plats.filter(p=>!p.det&&!p.river&&zs.includes(p.zk)&&Math.abs(p.pts[p.pts.length-1][0]-p.pts[0][0])>200);if(!c.length)return null;const p=c[Math.floor(r()*c.length)];
     const a=p.pts[0][0],b=p.pts[p.pts.length-1][0];return{p:p.id,x:a+(b-a)*fr}};
   C.bigs={collapse:pick(['rock','scree'],.5),avalanche:pick(['snow'],.5),lightning:pick(['ridge','snow'],.45)};
-  for(const k in C.bigs)if(!C.bigs[k])delete C.bigs[k];
+  for(const k in C.bigs)if(!C.bigs[k])delete C.bigs[k]}
   // 道を曲線にする（角を少しずつ削る）。両はし・急な段・分かれ道の点は動かさない
   for(const p of C.plats)if(!p.keep)p.pts=smoothPts(p.pts);
   for(const p of C.plats)if(p.fork){const q=PLf(p.fork.plat),y=surfAt(q,p.fork.x);if(y!=null)p.pts[p.pts.length-1]=[p.fork.x,y]}
@@ -209,7 +215,7 @@ function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
       let prev={id:'p'+(pid++),zk:z,zone:ZN[z][0],col:ZN[z][1],pts:smoothPts(pts),dir:1,exposed:true,br};C.plats.push(prev);
       const kinds=[];let by=y1,end=x1+40;
       for(let i=0;i<n;i++){const last=i===n-1,tp=last?top:by-(y1-top)/n,rope=lv>=2&&r()<.4,bx=end-18,wex=end;
-        const w={id:'w'+(wid++),rope,bx,by,top:tp,ex:wex,seed:Math.floor(r()*1e6),zone:rope?'一枚岩（ロープ）':'岩壁',snowy:['snow','ridge'].includes(zoneOf(tp)),br};
+        const w={id:'w'+(wid++),rope,bx,by,top:tp,ex:wex,seed:Math.floor(r()*1e6),zone:rope?'一枚岩（ロープ）':'岩壁',snowy:SNW==null?['snow','ridge'].includes(zoneOf(tp)):['snow','glac'].includes(zoneOf(tp)),br};
         if(last)w.land={plat:T.id,x:wex+8};prev.wall=w.id;C.walls.push(w);kinds.push(rope?'一枚岩':'岩壁');
         if(!last){const zz=zoneOf(tp);prev={id:'p'+(pid++),zk:zz,zone:ZN[zz][0],col:ZN[zz][1],pts:[[wex,tp],[wex+45,tp-3],[wex+90,tp-3]],dir:1,exposed:true,br};C.plats.push(prev);by=tp-3;end=wex+90}}
       C.brk=(C.brk||[]).concat([{x:kx,y:ky}]);

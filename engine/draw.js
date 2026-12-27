@@ -29,7 +29,7 @@ function atint(kind,i,col){const n=aname(kind,i),im=n&&IMG[n];if(!im)return null
 // 画像の下のまん中を (x,y) に合わせてかく。h は高さ（世界の単位）
 function prop(im,x,y,h,flip,dy){if(!im)return false;const w=h*im.width/im.height;G.save();G.translate(x,y+(dy||0));if(flip)G.scale(-1,1);G.drawImage(im,-w/2,-h,w,h);G.restore();return true}
 let ENV=[],SPECK=[],TREES=[],DECO=[],BACKD=[];
-function buildScenery(){loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[];DECO=[];BACKD=[];let xmin=1e9,xmax=-1e9;for(const p of C.plats){xmin=Math.min(xmin,X0(p));xmax=Math.max(xmax,X1(p))}
+function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[];DECO=[];BACKD=[];let xmin=1e9,xmax=-1e9;for(const p of C.plats){xmin=Math.min(xmin,X0(p));xmax=Math.max(xmax,X1(p))}
   const lastP=PL[C.summitPlat],endY=surf(lastP,X1(lastP));
   for(let x=xmin-500;x<=xmax+500;x+=6){let y=Infinity;for(const p of C.plats)if(!p.cr&&x>=X0(p)&&x<=X1(p))y=Math.min(y,surf(p,x));
     for(const w of C.walls){const a=Math.min(w.bx,w.ex)-10,b=Math.max(w.bx,w.ex)+40;if(x>=a&&x<=b)y=Math.min(y,w.top)}
@@ -38,12 +38,12 @@ function buildScenery(){loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[];DECO=[
   for(let pass=0;pass<2;pass++){for(let i=ENV.length-2;i>=0;i--)ENV[i][1]=Math.min(ENV[i][1],ENV[i+1][1]+6*.9);for(let i=1;i<ENV.length;i++)ENV[i][1]=Math.min(ENV[i][1],ENV[i-1][1]+6*1.6)}
   const R0=rng(5);for(let i=0;i<800;i++){const e=ENV[Math.floor(R0()*ENV.length)];SPECK.push({x:e[0],y:e[1]+12+R0()*500,w:6+R0()*18,a:R0()})}
   // 森の木：山はだの中で、高さが森の帯に入る所にだけ立てる
-  for(let i=0;i<900&&TREES.length<130;i++){const e=ENV[Math.floor(R0()*ENV.length)],y0=Math.max(e[1]+22,-C.H*.2),y=y0+R0()*(300-y0);if(y0<300)TREES.push({x:e[0]+(R0()-.5)*6,y,s:.7+R0()*.6,v:Math.floor(R0()*99),f:R0()<.5})}
+  for(let i=0;i<900&&TREES.length<130;i++){const e=ENV[Math.floor(R0()*ENV.length)],y0=Math.max(e[1]+22,C.cuts?(C.treeY==null?1e9:C.treeY):-C.H*.2),y=y0+R0()*(300-y0);if(y0<300)TREES.push({x:e[0]+(R0()-.5)*6,y,s:.7+R0()*.6,v:Math.floor(R0()*99),f:R0()<.5})}
   TREES.sort((a,b)=>a.y-b.y);
   // 山はだに置く物（ハイマツ・岩・雪のかたまり）
   const RD=rng(hashStr(String(C.seed)+'deco'));
   for(let i=0;i<260;i++){const e=ENV[Math.floor(RD()*ENV.length)],y=e[1]+16+RD()*Math.max(60,Math.min(900,300-e[1])),zk=zoneAt(y);let k=null;
-    if(zk==='rock'){const q=RD();k=q<.45?'prop_haimatsu':q<.7?'prop_flora':'prop_boulder'}else if(zk==='scree')k=RD()<.3?'prop_haimatsu':'prop_boulder';else if(zk==='snow'||(zk==='ridge'&&C.snow))k=RD()<.5?'prop_ice':'prop_boulder_snow';else if(zk==='ridge')k='prop_boulder';
+    if(zk==='rock'||zk==='meadow'){const q=RD();k=q<.45?'prop_haimatsu':q<.7?'prop_flora':'prop_boulder'}else if(zk==='scree')k=RD()<.3?'prop_haimatsu':'prop_boulder';else if(zk==='sand')k=RD()<.4?'prop_boulder':null;else if(zk==='snow'||(zk==='ridge'&&C.snow))k=RD()<.5?'prop_ice':'prop_boulder_snow';else if(zk==='ridge')k='prop_boulder';
     if(k)BACKD.push({k,x:e[0],y,v:Math.floor(RD()*99),f:RD()<.5,h:(k==='prop_haimatsu'?16:k==='prop_ice'?13:12)*(.7+RD()*.6)})}
   BACKD.sort((a,b)=>a.y-b.y);
   // 登山道のわきに置く物（道の後ろ側）
@@ -56,13 +56,21 @@ function buildScenery(){loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[];DECO=[
       else if(zk==='scree'){if(r<.22){k='prop_boulder';h=12+RD()*10}else if(r<.34){k='prop_cairn';h=20+RD()*6}else if(r<.42){k='prop_haimatsu';h=18+RD()*6}else if(r<.5){k='prop_flora';h=12+RD()*4}}
       else if(zk==='snow'){if(r<.18){k='prop_ice';h=14+RD()*8}else if(r<.34){k='prop_boulder_snow';h=13+RD()*7}else if(r<.54){k='prop_pole';h=44+RD()*10}}
       else if(zk==='ridge'){if(r<.25){k='prop_cairn';h=20+RD()*8}else if(r<.35){k=C.snow?'prop_boulder_snow':'prop_boulder';h=13+RD()*6}else if(C.snow&&r<.45){k='prop_pole';h=44+RD()*10}}
-      if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
+      if(C.cuts){k=null;h=0;const w=p.wood,sn=zk==='snow'||zk==='glac';
+        if(w&&(zk==='forest'||zk==='snow'||zk==='meadow'||zk==='rock')&&r<(zk==='rock'?.3:.6)){k='prop_pine';h=(zk==='rock'?52:70)+RD()*40}
+        else if(zk==='glac'){if(r<.3){k='prop_pole';h=40+RD()*8}else if(r<.5){k='prop_ice';h=12+RD()*9}}
+        else if(sn){if(r<.14){k='prop_ice';h=13+RD()*8}else if(r<.32){k='prop_boulder_snow';h=13+RD()*8}else if(r<.44){k='prop_pole';h=44+RD()*10}}
+        else if(zk==='meadow'){if(r<.24){k='prop_haimatsu';h=17+RD()*8}else if(r<.46){k='prop_flora';h=12+RD()*5}else if(r<.56){k='prop_boulder';h=12+RD()*9}}
+        else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
+        else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
+      else if(k){const zz=zoneAt(surf(p,x)),sn=zz==='snow'||(zz==='ridge'&&C.snow);if(sn&&(k==='prop_boulder'||k==='prop_haimatsu'||k==='prop_flora')){k='prop_boulder_snow';h=13+RD()*6}}
       if(k&&k!=='prop_log')DECO.push({k,x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h})}
     for(const s of p.ice||[]){const x=s[1]+14;if(x<x1-10&&!near(x,avoid,50))DECO.push({k:'prop_ice',x,y:surf(p,x),v:Math.floor(RD()*99),f:RD()<.5,h:14+RD()*6})}}
   // 柱・道標・倒木・段の画像は、コースごとに決まった順でまぜる
   C.vseed=Math.floor(RD()*997)}
 // 高さ（y）から、そこが森・岩場・ガレ場・雪・稜線のどれかを決める（gen.js の zoneOf と同じ決まり）
-function zoneAt(y){const f=-y/C.H,sf=GEN[C.lv].snowFrom;if(f<.2)return'forest';if(f<sf)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'}
+// 作戦の山（C.cuts がある）では、標高のさかい目（森林限界・雪の線）で決める
+function zoneAt(y){if(C.cuts){let z=C.cuts[0][1];for(const c of C.cuts)if(y<=c[0])z=c[1];return z}const f=-y/C.H,sf=GEN[C.lv].snowFrom;if(f<.2)return'forest';if(f<sf)return f>.42?'scree':'rock';if(f<.9)return'snow';return'ridge'}
 const ZTEX={forest:'tex_forest',rock:'tex_rock',scree:'tex_scree',snow:'tex_snow'};
 function ztex(z){return z==='ridge'?(C.snow?'tex_snow':'tex_rock'):ZTEX[z]}
 // 山はだに岩・土・雪の写真の模様をかさねる。さかい目は少しずつ入れかえる
@@ -263,7 +271,7 @@ function drawChar(){if(S.state==='done'&&document.querySelector('#ui .rs'))retur
   if(off.head){const h=off.head;G.save();G.translate(h.position.x,h.position.y);G.rotate(h.angle);G.scale(PS,PS);G.translate(0,80);bdImg('front','head',0);G.restore();const n=tp(CH.torso,CH.o0.x,CH.o0.y-11);blood(n.x,n.y,4)}}
 /* ---- 画面の上に重ねるもの ---- */
 //@@WEATHER@@
-function drawDark(){const left=S.limit-S.t;if(left>60)return;const a=Math.min(.9,(60-left)/60*.95);G.setTransform(KS,0,0,KS,0,0);const b=CH.base.position,sx=(b.x-cam.x)*Z,sy=(b.y-30-cam.y)*Z;
+function drawDark(){if(NV){nvLight();return}const left=S.limit-S.t;if(left>60)return;const a=Math.min(.9,(60-left)/60*.95);G.setTransform(KS,0,0,KS,0,0);const b=CH.base.position,sx=(b.x-cam.x)*Z,sy=(b.y-30-cam.y)*Z;
   const r1=S.eq.lamp?150:30,r2=S.eq.lamp?420:150;const gr=G.createRadialGradient(sx,sy,r1,sx,sy,r2);gr.addColorStop(0,'rgba(8,10,24,0)');gr.addColorStop(1,`rgba(8,10,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,LW,LH);
   if(S.eq.lamp){G.globalCompositeOperation='lighter';const lx=sx+S.face*20,lg=G.createRadialGradient(lx,sy-6,10,lx+S.face*160,sy+10,260);lg.addColorStop(0,`rgba(255,240,190,${.28*a})`);lg.addColorStop(1,'rgba(255,240,190,0)');G.fillStyle=lg;G.beginPath();G.moveTo(lx,sy-8);G.lineTo(lx+S.face*360,sy-120);G.lineTo(lx+S.face*360,sy+140);G.closePath();G.fill();G.globalCompositeOperation='source-over'}
   if(!S.toldDark){S.toldDark=1;toast('日がくれてきました。ヘッドランプを使うと足もとが見えます。',3)}}
@@ -276,7 +284,7 @@ const FX={on:true,auto:true,acc:0,n:0,last:0,amb:[]};
 let BL=null,BLc=null;const FXOK=(()=>{try{return 'filter' in document.createElement('canvas').getContext('2d')}catch(e){return false}})();
 function fxMeasure(){const now=performance.now();if(FX.last){const d=now-FX.last;if(d<200){FX.acc+=d;FX.n++}}FX.last=now;
   if(FX.auto&&FX.n>=60){const avg=FX.acc/FX.n;FX.acc=0;FX.n=0;if(avg>26&&FX.on){FX.on=false}}}
-function zoneMood(){const p=PL[S.plat]||{},z=S.cl||S.rp?'rock':p.zk||'forest';return{z,snow:z==='snow'||(z==='ridge'&&C.snow),forest:z==='forest'}}
+function zoneMood(){const p=PL[S.plat]||{},z=S.cl||S.rp?'rock':p.zk||'forest';return{z,snow:z==='snow'||z==='glac'||(z==='ridge'&&C.snow),forest:z==='forest'}}
 function preFx(){if(isFlat())return;G.setTransform(KS,0,0,KS,0,0);
   // 雲海（高く登るほど、下に雲が広がって見える）
   const ci=aimg('fx_clouds',0);if(ci&&C){const f=Math.min(1,Math.max(0,-cam.y/C.H));if(f<.15)return;const w=LW*.95,h=w*ci.height/ci.width,sy=LH*(1.08-.4*f),ox=((-cam.x*Z*.05+T*5)%w+w)%w;

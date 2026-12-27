@@ -117,7 +117,7 @@ function sweptTick(dt){const d=S.dead,t=CH.torso.position,wt=waterAt(t.x)||water
   Body.setAngularVelocity(CH.torso,CH.torso.angularVelocity*.9+.01);if(wt&&Math.random()<dt*8)stirWater(t.x,1.5,dt,1);dirtAdd('wet',dt*4,80)}
 /* ---- 問題に正しく答えたあと ---- */
 function onMissOk(type){if(!S)return;
-  if(type==='ford'){S.stam=Math.min(TT.st.max,Math.max(S.stam,RIV.ford.ok));S.fordOK=S.t+6}
+  if(type==='ford'){S.stam=Math.min(stCap(),Math.max(S.stam,RIV.ford.ok));S.fordOK=S.t+6}
   if(type==='trav'&&S.tv){const v=S.tv;v.mv=null;v.next=null;v.last=null;for(const k of LIMBS)travGrab(k,2);for(const b of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(b,{x:b.velocity.x*.1,y:b.velocity.y*.3});S.stam=Math.max(S.stam,20)}}
 /* ---- 体の汚れ（wet＝水にぬれる、mud＝泥、snow＝雪）。a＝濃さ（0〜1）、h＝足もとからの高さ（px） ---- */
 let DRT={wet:{a:0,h:0},mud:{a:0,h:0},snow:{a:0,h:0}};
@@ -125,7 +125,7 @@ function dirtReset(){DRT={wet:{a:0,h:0},mud:{a:0,h:0},snow:{a:0,h:0}}}
 // DIRT_TOP＝どろや水の汚れがつく高さの上限（足もとから。胸より下）。雪だけは顔までつくが、E で画面をぬぐうと顔の雪もとれる
 const DIRT_TOP=34;
 function dirtAdd(k,da,h){const o=DRT[k];if(!o||!(da>0))return;o.a=Math.min(1,o.a+da);o.h=Math.max(o.h,Math.min(k==='snow'?80:DIRT_TOP,h))}
-function dirtTick(dt){if(!S||S.dead||!CH)return;const b=CH.base,p=PL[S.plat],gnd=T-S.gnd<.12,mv=gnd&&Math.abs(b.velocity.x)>.3,zk=zoneOfY(b.position.y),snowy=C.snow&&(zk==='snow'||zk==='ridge'),rain=LV.rain>=1;
+function dirtTick(dt){if(!S||S.dead||!CH)return;const b=CH.base,p=PL[S.plat],gnd=T-S.gnd<.12,mv=gnd&&Math.abs(b.velocity.x)>.3,zk=zoneOfY(b.position.y),snowy=NV?snP(p):snY(b.position.y),rain=LV.rain>=1;
   if(rain)dirtAdd('wet',dt*.03,S.eq.rain?24:76);
   if(LV.blizzard)dirtAdd('snow',dt*.02,76);
   if(mv&&rain&&!snowy&&p&&!p.bridge)dirtAdd('mud',dt*.05,10+Math.min(10,Math.abs(b.velocity.x)*4));
@@ -139,7 +139,7 @@ function dirtTick(dt){if(!S||S.dead||!CH)return;const b=CH.base,p=PL[S.plat],gnd
   if(DRT.wet.a>.35&&DRT.wet.h>30&&(LV.cold||snowy||zk==='ridge')){useSt(RIV.dirt.cold*DRT.wet.a*dt);if(!S.toldWet){S.toldWet=1;toast('服がぬれたまま寒い所にいるので、体が冷えてスタミナが減っています。<br>ぬれた服は、時間がたつと乾きます。',3.6)}}}
 // 転んだり、落ちかけたりしたとき
 const DIRT_MISS={trip:70,fallover:70,blow:70,dizzy:70,snowslip:70,rainslip:70,iceslip:60,gap:44,edge:44,crevasse:50,bridge:40};
-function dirtMiss(type){const h=DIRT_MISS[type];if(!h||!CH)return;const zk=zoneOfY(CH.base.position.y),snowy=C.snow&&(zk==='snow'||zk==='ridge')||type==='crevasse'||type==='snowslip';
+function dirtMiss(type){const h=DIRT_MISS[type];if(!h||!CH)return;const snowy=(NV?snP(PL[S.plat]):snY(CH.base.position.y))||type==='crevasse'||type==='snowslip';
   dirtAdd(snowy?'snow':'mud',snowy?.55:(LV.rain>=1?.6:.35),h)}
 // 汚れをぬった部品の絵（部品の形の中だけをぬる）
 const DIRTC={};
