@@ -22,7 +22,7 @@ emb={n:"data:image/webp;base64,"+base64.b64encode(open("bg/"+n+".webp","rb").rea
 page="""<title>トレイルランナー 試作</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-<style>:root{color-scheme:dark}html,body{height:100%%}body{background:#1d2a33;color:#fff;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}#game{width:100%%;height:100vh}.m{padding:24px;font-size:18px}</style>
+<style>:root{color-scheme:dark}html,body{height:100%%}body{margin:0;background:#1d2a33;color:#fff;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}#game{width:100%%;height:100vh}.m{padding:24px;font-size:18px}</style>
 <div id="game"></div><p class="m" id="gameLoading">山の入口を開いています…</p>
 <script>window.__yamaBG=%s;window.__yamaAssets=%s</script>
 <script>

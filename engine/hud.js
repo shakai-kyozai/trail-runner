@@ -19,7 +19,7 @@ function uiLine(parts,cx,y,warn){const kw=k=>{G.font=UIF(15);return Math.max(26,
 const INM={touch:(()=>{try{return matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-hover:hover)').matches||/pad/.test(location.hash)}catch(e){return false}})()};
 /* ---- 道具の列（数字キー 1〜8 と、リュック I） ---- */
 const QB={w:58,h:58,gap:5,get x(){return LW/2-(9*this.w+8*this.gap)/2},get y(){return LH-this.h-10},
-  hit(sx,sy){if(!S||typeof quickWhere!=='function'||sy<this.y||sy>this.y+this.h)return null;for(let i=0;i<=ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w)return i<ITEMS.length?ITEMS[i].k:'bag'}return null}};
+  hit(sx,sy){if(dhOn())return DB.hit(sx,sy);if(!S||typeof quickWhere!=='function'||sy<this.y||sy>this.y+this.h)return null;for(let i=0;i<=ITEMS.length;i++){const x=this.x+i*(this.w+this.gap);if(sx>x&&sx<x+this.w)return i<ITEMS.length?ITEMS[i].k:'bag'}return null}};
 function drawQuick(){if(typeof quickWhere!=='function'||S.bag)return;const can=S.mode==='walk';G.textAlign='center';
   for(let i=0;i<=ITEMS.length;i++){const d=ITEMS[i],x=QB.x+i*(QB.w+QB.gap),y=QB.y,bag=!d,wh=bag?'body':quickWhere(d.k),n=d&&d.k==='food'?S.food:0,have=bag||!!wh,on=d&&(wh==='body'||(d.k==='food'&&S.eat)||(d.k==='oxy'&&S.eq.oxy));
     G.globalAlpha=have?(can?1:.6):.42;G.fillStyle=on?'rgba(126,66,24,.95)':'rgba(24,38,30,.88)';G.strokeStyle=on?UI.or:have?'rgba(243,234,210,.6)':'rgba(243,234,210,.25)';G.lineWidth=on?3:1.5;G.beginPath();G.roundRect(x,y,QB.w,QB.h,8);G.fill();G.stroke();
@@ -49,7 +49,7 @@ function drawHudMe(){const left=Math.max(0,Math.ceil(S.limit-S.t)),hot=left<=60,
   G.font=UIF(13);if(x+tw+82+zw<380){G.fillStyle=UI.sub;G.fillText('日ぐれまで',x+tw+8,49)}   // 場所の名前が長いときは、重ならないように出さない
   uiBar(x,60,280,17,sf,low?UI.pk:S.dashing?UI.or:UI.gr);G.font=UIF(11.5);G.fillStyle=sf>.24?'#1c2a18':UI.txt;G.fillText('スタミナ',x+8,72.6);
   // 札：風と、いま関係のあるものだけ
-  let px=16;const py=100;px=uiWind(px,py);if(S.charm)px=uiPill(px,py,'お守り',null,'#f2c53d');if(S.rope)px=uiPill(px,py,'命綱',null,UI.or);if(CH.base.position.y<C.thinY)px=uiPill(px,py,S.eq.oxy?`酸素 ${Math.round(S.oxy)}％`:'空気がうすい',S.eq.oxy?null:'rgba(122,34,20,.94)',S.eq.oxy?UI.cy:'#ffb39c');
+  let px=16;const py=100;px=uiWind(px,py);if(S.charm)px=uiPill(px,py,'お守り',null,'#f2c53d');if(S.rope)px=uiPill(px,py,'命綱',null,UI.or);if(inThin())px=uiPill(px,py,S.eq.oxy?`酸素 ${Math.round(S.oxy)}％`:'空気がうすい',S.eq.oxy?null:'rgba(122,34,20,.94)',S.eq.oxy?UI.cy:'#ffb39c');
   px=16;const p2=py+34;if(S.findsN)px=uiPill(px,p2,`落とし物 ${S.finds}／${S.findsN}`,null,'#f2c53d');if(S.cargo>0)px=uiPill(px,p2,`届ける物資 ${S.cargo}`,null,'#c98a3f')}
 /* ---- 右：ふもとから山頂までの道のり。家＝山小屋、波＝川、壁＝岩壁 ---- */
 const RTB={top:112,get bot(){return LH-(INM.touch?168:96)},get x(){return LW-34}};
@@ -65,7 +65,7 @@ function drawRoute(){const mx=RTB.x,top=RTB.top,bot=RTB.bot,H=bot-top,f=Math.min
   // 山頂の旗と標高
   G.strokeStyle=UI.ink;G.lineWidth=2.4;G.beginPath();G.moveTo(mx,top);G.lineTo(mx,top-24);G.stroke();G.fillStyle=UI.pk;G.lineWidth=1.6;G.beginPath();G.moveTo(mx,top-24);G.lineTo(mx+17,top-18);G.lineTo(mx,top-12);G.closePath();G.fill();G.stroke();
   // いまの位置と標高
-  const t=altS(altM(CH.base.position.y))+' m';G.font=UIF(15);const w=G.measureText(t).width+18;G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx-9,my);G.lineTo(mx-18,my-6);G.lineTo(mx-18,my-13);G.lineTo(mx-18-w,my-13);G.lineTo(mx-18-w,my+13);G.lineTo(mx-18,my+13);G.lineTo(mx-18,my+6);G.closePath();G.fill();G.stroke();G.fillStyle=UI.ink;G.textAlign='center';G.fillText(t,mx-18-w/2,my+5.4);G.textAlign='left'}
+  const t=altS(Math.round(altNow()))+' m';G.font=UIF(15);const w=G.measureText(t).width+18;G.fillStyle=UI.yel;G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.moveTo(mx-9,my);G.lineTo(mx-18,my-6);G.lineTo(mx-18,my-13);G.lineTo(mx-18-w,my-13);G.lineTo(mx-18-w,my+13);G.lineTo(mx-18,my+13);G.lineTo(mx-18,my+6);G.closePath();G.fill();G.stroke();G.fillStyle=UI.ink;G.textAlign='center';G.fillText(t,mx-18-w/2,my+5.4);G.textAlign='left'}
 /* ---- 下：いま押すキーと、案内 ---- */
 function hudMsg(){const sw=Math.abs(WIND.v),x=CH.base.position.x,W2=1,F={k:'F'},J={k:'J'},tch=INM.touch;
   if(S.mode==='climb'&&sw>.72)return{w:W2,p:['強い風です。手をのばさずに、弱まるのを待ちます']};
@@ -101,5 +101,5 @@ function drawHud(){G.setTransform(KS,0,0,KS,0,0);
   // ミスをしたとき：画面のふちが赤く光って消える
   if(S.hurt>0){const a=S.hurt,g2=G.createRadialGradient(LW/2,LH/2,LH*.42,LW/2,LH/2,LW*.6);g2.addColorStop(0,'rgba(190,40,20,0)');g2.addColorStop(1,`rgba(190,40,20,${.6*a})`);G.fillStyle=g2;G.fillRect(0,0,LW,LH);S.hurt=Math.max(0,a-.035)}
   G.textAlign='left';G.textBaseline='alphabetic';if(S.dead||S.state==='done')return;
-  const ask=S.state==='quiz'||S.state==='note'||S.state==='hut'||S.state==='hutres';if(!ask)drawHudMe();drawRoute();if(ask)return;
+  const ask=S.state==='quiz'||S.state==='note'||S.state==='hut'||S.state==='hutres';if(dhOn()){dhDraw(ask);return}if(!ask)drawHudMe();drawRoute();if(ask)return;
   drawQuick();drawGustWarn();if(S.bag)return;const bd=drawBoardText();drawHands();if(!bd&&S.state==='run'){const m=hudMsg();if(m)uiLine(m.p,LW/2,QB.y-54,m.w)}}

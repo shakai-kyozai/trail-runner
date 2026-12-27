@@ -16,27 +16,31 @@ function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;
   // いちばん遠く：標高の表の外の、低い山なみ（かすんだ線）
   x.lineJoin='round';{const r=rng(hashStr(m.k+'far'));x.fillStyle=nbC(nbMix(hz,[150,178,198],.45));x.beginPath();x.moveTo(0,NBH);const f=Array.from({length:7},()=>[2+Math.floor(r()*17),r()*7,r()]);for(let X=0;X<=NBW;X+=8){let v=0;for(const q of f)v+=Math.sin(X/NBW*6.2832*q[0]+q[1])*q[2];x.lineTo(X,NBY-nbF(-Math.min(.3,z/1000/90))-9-v*4.5)}x.lineTo(NBW,NBH);x.fill()}
   const w=NBW/N,jag=(i,b)=>(hh(i*1.7+b*31)-.5);
-  A.forEach((o,b)=>{const ys=[];let any=0;for(let i=0;i<N;i++){const on=o.a[i]>-8;if(on)any=1;ys.push(on?NBY-nbF(o.a[i])+jag(i,b)*(1.4+b*.35):null)}if(!any)return;
-    const f=b/(B-1),hk=wCl(.74-.74*f,0,.8),line=1+f*1.2;
+  A.forEach((o,b)=>{const ys=[],M=N+1;let any=0;for(let i=0;i<M;i++){const k=i%N,on=o.a[k]>-8;if(on)any=1;ys.push(on?NBY-nbF(o.a[k])+jag(k,b)*(1.4+b*.35):null)}if(!any)return;   // 最後の1つは、はじめと同じ（絵のつぎ目を合わせる）
+    const f=b/(B-1),hk=wCl(.74-.74*f,0,.8),line=1+f*1.2,hs=q=>o.h[q%N],ds=q=>o.d[q%N],ss=q=>o.s[q%N];
     // 続いている所ごとにぬる
-    let i=0;while(i<N){while(i<N&&ys[i]==null)i++;if(i>=N)break;let j=i;while(j<N&&ys[j]!=null)j++;
-      const X=q=>q*w,path=()=>{x.beginPath();x.moveTo(X(i)-.5,NBH);for(let q=i;q<j;q++)x.lineTo(X(q),ys[q]);x.lineTo(X(j-1)+w+.5,ys[j-1]);x.lineTo(X(j-1)+w+.5,NBH);x.closePath()};
-      let mh=0;for(let q=i;q<j;q++)mh+=o.h[q];mh/=j-i;const base=mh<m.tree&&m.tree<9000||m.tree>=9000?wood:mh<m.tree+(m.h-m.tree)*.35?mead:rock;
+    let i=0;while(i<M){while(i<M&&ys[i]==null)i++;if(i>=M)break;let j=i;while(j<M&&ys[j]!=null)j++;if(j-i<4){i=j;continue}
+      const X=q=>q*w,path=()=>{x.beginPath();x.moveTo(X(i),NBH);for(let q=i;q<j;q++)x.lineTo(X(q),ys[q]);x.lineTo(X(j-1),NBH);x.closePath()};
+      // 尾根の線から下へ、つづいた面をぬる。dep(q)＝下へのびる長さ（0 以下＝ぬらない）
+      const strip=(dep,wv)=>{x.beginPath();let a=-1;for(let q=i;q<=j;q++){const v=q<j?dep(q):0;if(v>0){if(a<0)a=q}else if(a>=0){const e=q-1;x.moveTo(X(a)-w*.8,ys[a]-3);for(let r=a;r<=e;r++)x.lineTo(X(r),ys[r]-3);x.lineTo(X(e)+w*.8,ys[e]-3);for(let r=e;r>=a;r--)x.lineTo(X(r)+(r%N?(hh(r*2.3+b)-.5)*w*wv:0),ys[r]+dep(r)*Math.min(1,a>0?(r-a+.6)/2.5:1,e<N?(e-r+.6)/2.5:1));x.closePath();a=-1}}x.fill()};
+      let mh=0;for(let q=i;q<j;q++)mh+=hs(q);mh/=j-i;const base=mh<m.tree&&m.tree<9000||m.tree>=9000?wood:mh<m.tree+(m.h-m.tree)*.35?mead:rock;
       path();x.fillStyle=nbC(nbMix(nbMix(base,rock,mh>m.tree?.45:.1),hz,hk));x.fill();x.save();path();x.clip();
       // 岩の色：森林限界より上　雪：雪の線より上
-      for(const [lim,col] of [[m.tree<9000?m.tree:1e5,nbMix(mead,rock,.6)],[sn,snow]]){if(lim>=8800)continue;x.fillStyle=nbC(nbMix(col,hz,hk*(col===snow?.55:1)));x.beginPath();let on=0;for(let q=i;q<j;q++){if(o.h[q]<=lim){on=0;continue}const y1=NBY-nbF((lim-z)/1000/o.d[q]-o.d[q]/12742)+jag(q>>1,b+7)*(10+16*f);if(y1<ys[q]+1)continue;x.rect(X(q)-.4,ys[q]-3,w+.8,Math.min(NBH,y1-ys[q]+3))}x.fill()}
+      for(const [lim,col] of [[m.tree<9000?m.tree:1e5,nbMix(mead,rock,.6)],[sn,snow]]){if(lim>=8800)continue;x.fillStyle=nbC(nbMix(col,hz,hk*(col===snow?.55:1)));strip(q=>hs(q)<=lim?0:Math.min(NBH,NBY-nbF((lim-z)/1000/ds(q)-ds(q)/12742)-ys[q]+jag(q%N,b+7)*(12+20*f)-1),.9)}
       // 光の当たらない面：左から光がさしているとして、右を向いた面を暗くする
-      x.fillStyle=nbC(nbMix([38,56,74],hz,hk*.8),.26+.1*f);x.beginPath();for(let q=i;q<j;q++){const s=o.s[q];if(s>-.12)continue;const dp=(16+34*f)*Math.min(1.6,-s*1.7)*(.7+hh(Math.floor(q/3)*5.1+b)*.9);x.rect(X(q)-.3,ys[q]-2,w+.6,dp+2)}x.fill();
-      x.fillStyle=nbC([255,255,255],.13);x.beginPath();for(let q=i;q<j;q++){if(o.s[q]<.3)continue;x.rect(X(q)-.3,ys[q],w+.6,4+hh(q*3.3+b)*9*(1+f))}x.fill();
+      x.fillStyle=nbC(nbMix([38,56,74],hz,hk*.8),.24+.1*f);strip(q=>ss(q)>-.12?0:(18+36*f)*Math.min(1.6,-ss(q)*1.7)*(.7+hh((q%N)*5.1+b)*.62),.9);
+      x.fillStyle=nbC([255,255,255],.13);strip(q=>ss(q)<.3?0:4+hh((q%N)*3.3+b)*10*(1+f),.5);
+      // 尾根からおりる、岩のすじ
+      x.strokeStyle=nbC(nbMix([44,60,76],hz,hk*.9),.4);x.lineWidth=.9+f*.5;x.beginPath();for(let q=i+2;q<j-2;q++){if(ys[q]>ys[q-1]||ys[q]>ys[q+1]||ys[q]>ys[q-2]-.6&&ys[q]>ys[q+2]-.6||hs(q)<m.tree&&m.tree<9000)continue;let X0=X(q),Y=ys[q];x.moveTo(X0,Y);const n=2+Math.floor(hh(q*1.9+b)*3);for(let t=0;t<n;t++){X0+=(hh(q*3.1+t*7+b)-.36)*(9+8*f);Y+=(6+hh(q*2.7+t*5)*8)*(1+f*.8);x.lineTo(X0,Y)}}x.stroke();
       // 近い森の木
-      if(b>=B-4)for(let q=i;q<j;q++)for(let t=0;t<2+b-B+4;t++){const hx=hh(q*7.7+t*13+b),dy=4+hh(q*3.1+t*29+b)*(24+40*f);if(o.h[q]-dy*6<m.tree&&o.h[q]<Math.min(m.tree+20,sn+400)&&hh(q+t*3.7)<.8){const s=4+f*6*(.6+hx),X0=X(q)+hx*w,Y=ys[q]+dy;x.fillStyle=nbC(nbMix(hx<.5?[70,98,70]:[104,132,92],hz,hk));x.beginPath();x.moveTo(X0,Y-s*1.5);x.lineTo(X0+s*.5,Y);x.lineTo(X0-s*.5,Y);x.fill()}}
+      if(b>=B-4)for(let q=i;q<j;q++)for(let t=0;t<2+b-B+4;t++){const hx=hh(q*7.7+t*13+b),dy=4+hh(q*3.1+t*29+b)*(24+40*f);if(hs(q)-dy*6<m.tree&&hs(q)<Math.min(m.tree+20,sn+400)&&hh(q+t*3.7)<.8){const s=4+f*6*(.6+hx),X0=X(q)+hx*w,Y=ys[q]+dy;x.fillStyle=nbC(nbMix(hx<.5?[70,98,70]:[104,132,92],hz,hk));x.beginPath();x.moveTo(X0,Y-s*1.5);x.lineTo(X0+s*.5,Y);x.lineTo(X0-s*.5,Y);x.fill()}}
       x.restore();x.strokeStyle=nbC(nbMix([44,60,76],hz,hk*.95),.85);x.lineWidth=line;x.beginPath();for(let q=i;q<j;q++)q===i?x.moveTo(X(q),ys[q]):x.lineTo(X(q),ys[q]);x.stroke();i=j}
     // 谷のもや
     const g=x.createLinearGradient(0,NBY-20,0,NBH);g.addColorStop(0,nbC(hz,0));g.addColorStop(1,nbC(hz,.34));x.fillStyle=g;x.fillRect(0,0,NBW,NBH)});
   return c}
 // 道の上の場所（登山口・区間の終わり）ごとに、絵を用意する
 function nbBuild(){const E=NV,k=E.seed;if(NB.k===k)return;NB.k=k;NB.P=[];NB.az=null;NB.skk='';const L=E.R.legs;L.forEach((l,i)=>{const a=l.pts[0],b=l.pts[LEGN];if(!i)NB.P.push({x:a[0],y:a[1],z:a[2]+4});NB.P.push({x:b[0],y:b[1],z:b[2]+4})});
-  NB.cl=[];const r=rng(hashStr(k+'cl'));for(let i=0;i<4;i++){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d'),n=5+i,b=[];for(let j=0;j<n;j++)b.push([42+j*216/(n-1),58-Math.sin((j+.5)/n*Math.PI)*(18+r()*14),18+Math.sin((j+.5)/n*Math.PI)*19]);
+  NB.cl=[];const r=rng(hashStr(k+'cl'));for(let i=0;i<4;i++){const c=document.createElement('canvas');c.width=300;c.height=120;const x=c.getContext('2d'),n=5+i,b=[];x.translate(0,18);for(let j=0;j<n;j++)b.push([42+j*216/(n-1),58-Math.sin((j+.5)/n*Math.PI)*(18+r()*14),18+Math.sin((j+.5)/n*Math.PI)*19]);
     const sh=(dy,col)=>{x.fillStyle=col;x.beginPath();b.forEach(q=>{x.moveTo(q[0]+q[2],q[1]+dy);x.arc(q[0],q[1]+dy,q[2],0,7)});x.roundRect(26,52+dy,248,24,12);x.fill()};sh(5,'#a9c4d6');sh(0,'#ffffff');NB.cl.push(c)}}
 const nbImg=i=>{const p=NB.P[Math.max(0,Math.min(NB.P.length-1,i))];if(!p.c)p.c=nbPano(NV,p.x,p.y,p.z);return p.c};
 // 空の色（太陽の高さ・雲の量・標高で決まる）
@@ -60,15 +64,15 @@ function nvBg(){const E=NV,W0=cv.width,H0=cv.height,hy=LH*.5;nbBuild();G.setTran
   if((ty==='come'||ty==='front')&&cl<.95){G.strokeStyle=`rgba(255,255,255,${.5*dk})`;G.lineCap='round';for(let i=0;i<9;i++){const X=((i*211+T*wv*1.4)%(LW+500)+LW+500)%(LW+500)-250,Y=40+hh(i*7.3)*130;G.lineWidth=2+hh(i)*3;G.beginPath();G.moveTo(X,Y);G.bezierCurveTo(X+60,Y-14,X+130,Y-10,X+190+hh(i*2)*60,Y-30);G.stroke()}G.lineCap='butt'}
   if((ty==='jet'||E.wind>13)&&cl<.9){for(let i=0;i<3;i++){const X=LW*(.2+i*.31)+Math.sin(T*.05+i)*14,Y=110+i*34,w=120+hh(i*3)*70;for(const [dy,k,c] of [[0,1,'#ffffff'],[7,.8,'#dbe7ef']]){G.fillStyle=c;G.globalAlpha=.82*dk;G.beginPath();G.ellipse(X,Y+dy,w*k,11*k,-.04,0,7);G.fill()}G.globalAlpha=1}}
   // わた雲：量は雲の多さ、動く速さは風の強さ、向きは風の向き
-  const cloud=(i,X0,y,s,al,v)=>{const w=300*s,p=((X0+T*v)%(LW+w*2)+LW+w*2)%(LW+w*2)-w;G.globalAlpha=al;G.drawImage(NB.cl[i%4],p,y,w,100*s);G.globalAlpha=1};
+  const cloud=(i,X0,y,s,al,v)=>{const w=300*s,p=((X0+T*v)%(LW+w*2)+LW+w*2)%(LW+w*2)-w;G.globalAlpha=al;G.drawImage(NB.cl[i%4],p,y,w,120*s);G.globalAlpha=1};
   const nc=Math.round(1+cl*9);for(let i=0;i<nc;i++)cloud(i,i*347,28+(i*83)%200,.7+(i%3)*.4,.9*dk,wv*(1+.3*(i%3))*2.2);
   // 山なみ：いまいる区間の、手前と先の絵を重ねて入れかえる
-  const li=q.g.li,f=q.f,t=wCl((f-.25)/.5,0,1),e=t*t*(3-2*t),lay=(c,a)=>{if(a<=.01)return;let o=((NB.az/6.2832*NBW-LW/2+cam.x*Z*.045)%NBW+NBW)%NBW;G.globalAlpha=a;for(let X=-o;X<LW;X+=NBW)G.drawImage(c,X,hy-NBY,NBW+.6,NBH);G.globalAlpha=1};
+  const li=q.g.li,f=q.f,t=wCl((f-.25)/.5,0,1),e=t*t*(3-2*t),lay=(c,a)=>{if(a<=.01)return;const w=Math.round(NBW*KS),o=((Math.round((NB.az/6.2832*NBW-LW/2+cam.x*Z*.045)*KS))%w+w)%w;G.globalAlpha=a;G.setTransform(1,0,0,1,0,0);for(let X=-o;X<LW*KS;X+=w)G.drawImage(c,X,Math.round((hy-NBY)*KS),w,Math.round(NBH*KS));G.setTransform(KS,0,0,KS,0,0);G.globalAlpha=1};
   const a=nbImg(li),b=e>.01?nbImg(li+1):null;lay(a,1);if(b)lay(b,e);G.fillStyle=nbC(nbMix([205,221,231],[120,150,140],.12));G.fillRect(0,hy+NBH-NBY-1,LW,LH);
   // 雷雲・本降りの雲：空の上のほうを、暗い雲がおおう
   if(cl>.7){const k=(cl-.7)/.3,g=G.createLinearGradient(0,0,0,hy*.9);g.addColorStop(0,`rgba(96,108,120,${.62*k})`);g.addColorStop(1,'rgba(120,132,142,0)');G.fillStyle=g;G.fillRect(0,0,LW,hy)}
   // 雲海：高い所では、足の下に雲が広がる
-  const up=wCl((E.z-2300)/900,0,1)*wCl(.35+cl*.6+(E.h<10?.25:0),0,1);if(up>.05&&E.fog<.5){const y0=LH*.9-wCl((E.z-2300)/3500,0,1)*150;for(let r=0;r<3;r++)for(let i=0;i<7;i++){const w=430,p=((i*w*.78+r*170-cam.x*Z*(.05+r*.03)+T*wv*(1+r*.4))%(LW+w*2)+LW+w*2)%(LW+w*2)-w;G.globalAlpha=up*(.7+r*.1);G.drawImage(NB.cl[(i+r)%4],p,y0+r*42+Math.sin(i*2.1+r)*9,w,w*.34)}G.globalAlpha=up;G.fillStyle='#f4f8fa';G.fillRect(0,y0+3*42+72,LW,LH);G.globalAlpha=1}
+  const up=wCl((E.z-2300)/900,0,1)*wCl(.35+cl*.6+(E.h<10?.25:0),0,1);if(up>.05&&E.fog<.5){const y0=LH*.9-wCl((E.z-2300)/3500,0,1)*150;for(let r=0;r<3;r++)for(let i=0;i<7;i++){const w=430,p=((i*w*.78+r*170-cam.x*Z*(.05+r*.03)+T*wv*(1+r*.4))%(LW+w*2)+LW+w*2)%(LW+w*2)-w;G.globalAlpha=up*(.7+r*.1);G.drawImage(NB.cl[(i+r)%4],p,y0+r*42+Math.sin(i*2.1+r)*9-20,w,w*.41)}G.globalAlpha=up;G.fillStyle='#f4f8fa';G.fillRect(0,y0+3*42+72,LW,LH);G.globalAlpha=1}
   // 時刻と天気の色を、遠景ぜんたいにかける
   const dus=wCl(1-Math.abs(u-1)/10,0,1)*(1-cl*.8);if(dus>.02){G.fillStyle=`rgba(244,150,92,${.24*dus})`;G.fillRect(0,0,LW,LH)}if(dn>.02){G.fillStyle=`rgba(9,16,42,${.7*dn})`;G.fillRect(0,0,LW,LH)}
   if(cl>.4&&dn<.5){G.fillStyle=`rgba(126,138,148,${.3*(cl-.4)/.6})`;G.fillRect(0,0,LW,LH)}if(E.fog>.03||E.snow>.2){G.fillStyle=`rgba(226,233,237,${Math.min(.93,E.fog*.9+wCl(E.snow-.2,0,1)*.9)})`;G.fillRect(0,0,LW,LH)}}

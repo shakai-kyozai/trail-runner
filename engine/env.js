@@ -30,7 +30,7 @@ let NV=null;
 function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*cp);const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
   // 天気の変わる時刻のずれ（空の雲・風・気圧の前ぶれを見て、読みなおす楽しみのため。よく晴れる日は、ずれない）
   const r=rng(hashStr(P.k+P.mon+P.day+P.sd+'slip')),off=Q.d.k==='high'||Q.d.k==='jet'?0:Math.round((r()*2-1)*NVT.slip*4)/4;
-  const E={seed,P,m,Q,R,G:Q.G,d:Q.d,sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
+  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
   // なれている高さ：登山口の高さから 600m 上まで（何日もかける山では、少しずつ上がっていくので 1200m 上まで）
   E.acc=E.z+(cp<.75?1200:600);return E}
 // 引き返す時刻（行動できる終わりの時刻）と、行動できる秒
@@ -127,13 +127,13 @@ const snP=p=>!!p&&(p.zk==='snow'||p.zk==='glac'||(p.zk==='ridge'&&C.snow)),snY=y
 /* ---- 登っている間の環境 ---- */
 function nvStart(){if(!NV)return;const E=NV;LV=Object.assign({},LV);E.lv0=LEVELS[LV.n-1];E.tk=0;E.w=null;S.warm=100;S.wetb=0;S.acc=E.acc;nvTick(0)}
 function nvTick(dt){const E=NV,s=S;if(!E||!s)return;E.h=E.P.st+s.t/E.sph;E.tk-=dt;
-  if(E.tk<=0||!E.w){E.tk=.4;const q=E.q=nvAt(rxNow()),w=wAt(E.m,E.G,E.d,E.P.mon,E.h+E.off,q.x,q.y,q.z),A=E.Q.A[Math.min(E.Q.A.length-1,q.i)];E.zt=q.z;const n0=!E.w;E.w=w;E.A=A;
+  if(E.tk<=0||!E.w){E.tk=.4;const q=E.q=nvAt(rxNow()),w=wAt(E.m,E.G,E.d,E.P.mon,E.h,q.x,q.y,q.z),A=E.Q.A[Math.min(E.Q.A.length-1,q.i)];E.zt=q.z;const n0=!E.w;E.w=w;E.A=A;
     // 風の向き：進む向きから見て、追い風（＋）か向かい風（−）か
     const L=Math.sqrt(q.dx*q.dx+q.dy*q.dy)||1,to=(w.wd+180)*Math.PI/180,c=(Math.sin(to)*q.dx-Math.cos(to)*q.dy)/L;E.tail=c;E.wdir=c>.15?1:c<-.15?-1:E.wdir||-1;
     // 落石：岩の急な所で、日が当たって、こおっていた岩がゆるむとき　雪崩：雪の急な所で、雪がゆるむとき・ふったあと
     const sl=wSlope(E.G,q.x,q.y),k=q.g.L.k,ice=q.z>E.Q.sn||(q.z>E.m.glac&&/[nigh]/.test(k));
     E.rk=/[rwWsbky]/.test(k)&&!(/[ng]/.test(k)&&ice)?wCl(wCl((sl.deg-22)/24,0,1)*(.3+.7*wCl(w.sun*1.6,0,1)*wCl(1-Math.abs(w.T-2)/9,.15,1)+(w.rain>.4?.3:0)),0,1):0;
-    E.av=ice&&sl.deg>24?wCl(wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.sun*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(E.d,E.h+E.off)?.35:0)),0,1):0;
+    E.av=ice&&sl.deg>24?wCl(wCl((sl.deg-22)/16,0,1)*(.2+.5*wCl(w.sun*1.4,0,1)*wCl((w.T+12)/12,0,1)+.6*w.rain+(wSnowed(E.d,E.h)?.35:0)),0,1):0;
     if(n0){Object.assign(E,{z:q.z,T:w.T,wind:w.wind,rain:w.snow?0:w.rain,snow:w.snow?w.rain:0,cloud:w.cloud,fog:w.fog,thun:w.thun,sun:w.sun,feel:w.feel,rock:E.rk,ava:E.av})}
     // ならした天気は、レベルの決まりと同じ物に入れる（風・雨・雪・寒さの計算は、前からあるものを使う）
     const wi=E.wind,ra=E.rain,sn=E.snow,B0=E.lv0;LV.wind=wCl(wi/17,.06,1.3);LV.gust=wCl((wi-6)/12,0,1.1);LV.rain=ra<.1?0:ra>.55?1:ra;LV.snowf=sn<.08?0:sn;LV.blizzard=sn>.42&&wi>7||sn>.7?1:0;LV.sky=E.cloud*.5;

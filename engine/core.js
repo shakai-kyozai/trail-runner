@@ -137,18 +137,20 @@ function placeHuts(seed){C.huts=[];C.boards=[];const n=LV.huts||0;if(!n)return;c
       if(best.b2)C.boards.push({p:best.b2.p,x:best.b2.x,hut:i,k:best.b1?'next':'hut'});if(best.b1)C.boards.push({p:best.b1.p,x:best.b1.x,hut:i,k:'hut'})}}}
 function hutTick(dt){const x=CH.base.position.x,b=CH.base;S.board=null;
   for(const bd of C.boards||[])if(S.plat===bd.p&&Math.abs(x-bd.x)<60){S.board=bd;break}
-  for(const h of C.huts||[]){if(h.done||S.plat!==h.p)continue;const d=Math.abs(x-h.x);
-    if(d<120&&!h.told){h.told=1;toast('山小屋があります。入り口の前で止まると、中に入れます。',2.6)}
+  for(const h of C.huts||[]){if(NV&&h.done&&(S.plat!==h.p||Math.abs(x-h.x)>70))h.done=0;if(h.done||S.plat!==h.p)continue;const d=Math.abs(x-h.x);
+    if(d<120&&!h.told){h.told=1;if(NV&&dhOn()){alpTell('hut','入り口の前で止まると、中で休み、ここから先の登り方を決めなおせます。',4)}else toast(NV?`<b>${h.n}</b>　${Math.round(h.h).toLocaleString()} m<br>入り口の前で止まると、中で休み、ここから先の登り方を決めなおせます。`:'山小屋があります。入り口の前で止まると、中に入れます。',NV?3.4:2.6)}
     // 入り口の前で止まった（体が0.5秒ほど、ほとんど動かない）
     if(d<26&&T-S.gnd<.12&&!KEY.L&&!KEY.R){if(S.hutX==null||Math.abs(x-S.hutX)>4){S.hutX=x;S.hutWait=0}S.hutWait+=dt;if(S.hutWait>.5){S.hutWait=0;S.hutX=null;h.done=1;if(typeof onHut==='function')onHut(h)}return}}
   S.hutWait=0;S.hutX=null}
 function useSt(v){S.stam=Math.max(0,S.stam-v*(LV.stamK||1)*(S.packK||1));
   if(S.stam<TT.st.low&&S.stam>0&&!S.toldLow){S.toldLow=1;toast(S.food>0?'スタミナが少なくなりました。8 キーで食料を食べると、歩きながらスタミナがもどります。立ち止まっても少しずつもどります。':'スタミナが少なくなりました。食料はもうありません。立ち止まると少しずつもどります。',3.4)}
   if(S.stam<=0&&!S.toldEmpty){S.toldEmpty=1;toast('スタミナがなくなりました。足がもつれて転びやすくなり、岩壁やロープも登れません。食料を食べます。',3.4)}}
-function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'+Date.now().toString(36));const plan=wParse(seed);C=genCourse(lv,seed,extra&&extra.practice?{rivers:['ford','deep']}:plan?{plan}:null);NV=C.nv||null;
+// 山道を作る（登山者 S は、まだ作らない。山小屋で道をえらび直すときも、ここから作り直す）
+function buildCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];const plan=wParse(seed);C=genCourse(lv,seed,extra&&extra.practice?{rivers:['ford','deep']}:plan?{plan}:null);NV=C.nv||null;
   for(const k in PL)delete PL[k];for(const k in WL)delete WL[k];C.plats.forEach(p=>PL[p.id]=p);C.walls.forEach(w=>{WL[w.id]=w;makeHolds(w)});
   let acc=0;for(const l of C.legs){l.len=l.p?Math.abs(l.b-l.a):(WL[l.w].by-WL[l.w].top);l.s=acc;acc+=l.len}ROUTE_LEN=acc;if(NV)nvAfter();else placeHuts(seed);
-  buildWorld();riverInit();dirtReset();scrReset();RVK={U:0,D:0};CH=makeChar(40,surf(C.plats[0],40));
+  buildWorld();riverInit();dirtReset();scrReset();RVK={U:0,D:0};CH=makeChar(40,surf(C.plats[0],40))}
+function startCourse(lv,seed,extra){seed=seed||('t'+Date.now().toString(36));buildCourse(lv,seed,extra);
   S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
      eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});if(NV){S.limit=nvLimit(NV,S.limit);nvStart()}
   if(NV)alpInit();invInit();lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=ZOOM.walk;if(typeof sndNewClimb==='function')sndNewClimb()}
@@ -486,7 +488,7 @@ function hintTick(){const x=CH.base.position.x;for(const h of C.hints){const k=h
 // カメラの近さ（1＝世界の1が画面の1）。大きいほど登山者が大きく見え、見える先が短くなる
 const ZOOM={walk:1.75,climb:2.3,ask:2.15},TZ=()=>ZOOM.walk;
 function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;const climbing=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='drop'||S.mode==='ledge'||S.mode==='trav';
-  if(climbing){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.62}else{tx=b.position.x-LW/Z*(.5-.16*S.face);ty=b.position.y-LH/Z*.6}
+  if(climbing){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.62}else{tx=b.position.x-LW/Z*(dhOn()&&DV.map?.8:.5-.16*S.face);ty=b.position.y-LH/Z*.6}
   // 問題に答えている間は、登山者に近づいて、画面の下のほうに見せる（上は問題のカード）
   const ask=!S.dead&&(S.state==='event'||S.state==='quiz');if(ask){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.86}
   if(S.dead&&S.dead.camMax!=null)ty=Math.min(ty,S.dead.camMax-LH/Z*.45);const k=1-Math.exp(-dt*4);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;

@@ -55,7 +55,7 @@ function mapTemp(m,V,mon,hr,dT){const key=['t',m.k,mon,Math.round(hr),Math.round
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const z=wHt(G,V.x+V.w*i/(nx-1),V.y+V.h*j/(ny-1)),T=wTemp(m,mon,z)+dT+wDay(m,z,hr),q=Q.find(o=>T>=o[0]),a=(j*nx+i)*4;D[a]=q[1];D[a+1]=q[2];D[a+2]=q[3];D[a+3]=104}
   c.getContext('2d').putImageData(im,0,0);return mpKeep(key,c)}
 /* 雨と雪：いまの時刻に、どの斜面にふっているか（ななめの線のこさ） */
-function mapRain(m,V,P,d,hr){const key=['r',m.k,P.mon,P.day,P.sd,Math.round(hr*2),V.x.toFixed(1)].join();if(MPC[key])return MPC[key];const G=wLoad(m.k),nx=Math.round(V.w*1.6),ny=Math.round(V.h*1.6),c=mpCv(nx,ny),im=new ImageData(nx,ny),D=im.data;
+function mapRain(m,V,P,d,hr){const key=['r',m.k,P.mon,P.day,P.sd,P.off||0,Math.round(hr*2),V.x.toFixed(1)].join();if(MPC[key])return MPC[key];const G=wLoad(m.k),nx=Math.round(V.w*1.6),ny=Math.round(V.h*1.6),c=mpCv(nx,ny),im=new ImageData(nx,ny),D=im.data;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=V.x+V.w*i/(nx-1),y=V.y+V.h*j/(ny-1),z=wHt(G,x,y),w=wAt(m,G,d,P.mon,hr,x,y,z),a=(j*nx+i)*4;if(w.rain>0){if(w.snow){D[a]=214;D[a+1]=226;D[a+2]=246}else{D[a]=46;D[a+1]=96;D[a+2]=176}D[a+3]=50+150*w.rain}else{D[a]=255;D[a+1]=232;D[a+2]=150;D[a+3]=w.cloud<.5?46:0}}
   c.getContext('2d').putImageData(im,0,0);return mpKeep(key,c)}
 /* 風の流れる線（毎こま動く）。A＝線の記録の入れ物 */
@@ -75,7 +75,7 @@ function mapNode(g,x,y,t,on,s){s=s||1;g.save();g.translate(x,y);g.scale(s,s);g.l
 function mapTag(g,x,y,s,o){o=o||{};const fs=o.fs||12;g.font=`${o.b?'bold ':''}${fs}px "BIZ UDPGothic",sans-serif`;g.textAlign=o.al||'left';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.34;g.strokeStyle=o.hl||'rgba(247,240,220,.95)';g.strokeText(s,x,y);g.fillStyle=o.c||MPX.ink;g.fillText(s,x,y)}
 /* 地図をかく。R＝｛x,y,w,h｝、o＝｛P 計画, ly 重ねる物, hr 時刻, rt えらんだ道, hov 指している道, at いまの場所（[gx,gy]）, tr 歩いたあと, A 風の入れ物, dt｝ */
 function mapDraw(g,m,R,o){const G=wLoad(m.k),V=o.V||mapBox(m,R.w/R.h),P=o.P||{},q=o.q||1,hr=o.hr==null?9:o.hr,w=R.w,h=R.h,X=x=>(x-V.x)/V.w*w,Y=y=>(y-V.y)/V.h*h;g.save();g.translate(R.x,R.y);g.beginPath();g.rect(0,0,w,h);g.clip();
-  g.drawImage(mapBase(m,V,w,h,P.mon,q),0,0,w,h);const d=P.mon!=null?wDays(m,P.mon,P.sd||'')[P.day||0]:null;
+  g.drawImage(mapBase(m,V,w,h,P.mon,q),0,0,w,h);const d=P.mon!=null?wDayOf(m,P):null;
   if(o.ly==='sun')g.drawImage(mapSun(m,V,P.mon,hr),0,0,w,h);else if(o.ly==='temp')g.drawImage(mapTemp(m,V,P.mon,hr,d.dT),0,0,w,h);else if(o.ly==='rain')g.drawImage(mapRain(m,V,P,d,hr),0,0,w,h);else if(o.ly==='wind')mapWind(g,m,V,w,h,d,hr,o.A||(o.A={}),o.dt||0);
   // 道：えらんでいない道は茶色の点線、えらんだ道は赤えんぴつ
   const sel=o.rt?wRoute(m,o.rt):null,on={};if(sel)for(const L of sel.legs)on[L.id]=1;const hv=o.hov?wRoute(m,o.hov):null,ho={};if(hv)for(const L of hv.legs)ho[L.id]=1;const nodeOn={};if(sel)for(const n of sel.p)nodeOn[n]=1;

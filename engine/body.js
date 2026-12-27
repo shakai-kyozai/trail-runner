@@ -192,11 +192,13 @@ function bdPose(o){const c=CH,b=c.base,vx=b.velocity.x,vy=b.velocity.y,gnd=T-S.g
   if(S.wade>4)return bdEat(o,{key:'wadeS',st:{d:face,fA:[9,0],fB:[-9,0],hA:[25,-54+Math.sin(T*5)*3],hB:[-25,-54+Math.cos(T*5)*3],slope:Math.tan(an)},R0,d:face,turn:1},face);
   const cold=NV?NV.feel<-2&&(!S.eq.rain||S.warm<40):snY(b.position.y)&&!S.eq.rain;
   if(cold&&idle>1.6&&!S.eat&&idle%9<5){const w=Math.sin(T*11);o.front=null;return{key:'cold',st:{d:face,crouch:.15,fA:[6,0],fB:[-6,0],hA:[-6+w*3,-44],hB:[6-w*3,-38],bob:w*.35,headY:3,slope:Math.tan(an)},R0,d:face,turn:1}}
-  st=bdIdle(idle,o);st.d=face;st.slope=Math.tan(an);st.lean=(st.lean||0)+lb*face;return bdEat(o,{key:'idle'+(st.sw?st.hA?'w':'':'s'),st,R0,d:face,turn:1},face)}
+  st=bdIdle(idle,o);st.d=face;st.slope=Math.tan(an);st.lean=(st.lean||0)+lb*face;return bdMap(o,bdEat(o,{key:'idle'+(st.sw?st.hA?'w':'':'s'),st,R0,d:face,turn:1},face),face)}
 // 食べる：左手（画面の左の手）で口へ運び、3回かじる。歩きながらでも手だけ重ねる
 function bdEat(o,r,face){if(!S.eat)return r;const e=Math.min(1,S.eat.t/TT.st.eat),u=bClamp(Math.min(e*6,(1-e)*8),0,1),n=Math.cos(Math.PI*6*e),st=r.st,m=[(-6)*(face>0?1:-1)*face,-67-n*2],lk=face>0?'hB':'hA';
   st[lk]=[bLerp(-22,m[0]*1,u)*(face>0?1:-1),bLerp(-32,m[1],u)];st.tilt=(st.tilt||0)+(n<0?.05:0);o.front=face>0?'B':'A';o.mouth=n>0?'O':'chew';o.eat=e;o.eatS='l';r.key+='e';return r}
 function bdDust(x,y,n){if(!S.fx)return;const snow=NV?snP(PL[S.plat]):snY(y);for(let i=0;i<n;i++)S.fx.push({puff:1,sm:1,x:x+(Math.random()-.5)*16,y:y-Math.random()*2,vx:(i%2?1:-1)*(.4+Math.random()*.9),vy:-Math.random()*.5,r:2+Math.random()*2.6,life:.45+Math.random()*.25,snow})}
+// 紙の地図を開いて読む（登っている間の表示の Q）
+function bdMap(o,r,face){if(typeof DV==='undefined'||!DV.map||S.mode!=='walk')return r;const st=r.st,q=Math.sin(T*1.7)*.6;st.hA=[13,-41+q];st.hB=[-13,-41+q];st.sw=st.sw||[0,0,0,0];st.tilt=(st.tilt||0)+.03*face;o.front='both';o.look=0;o.mouth=null;o.propMid=()=>{const x=(o.tn||0)*3,y=-47+q;G.save();G.translate(x,y);G.strokeStyle=BINK;G.lineWidth=2;for(const s of [-1,1]){G.fillStyle=s<0?'#f0e4bd':'#fbf3d6';G.beginPath();G.moveTo(0,-9);G.lineTo(s*17,-12);G.lineTo(s*17,8);G.lineTo(0,11);G.closePath();G.fill();G.stroke()}G.strokeStyle='#c8512a';G.lineWidth=1.8;G.beginPath();G.moveTo(-13,4);G.lineTo(-6,-1);G.lineTo(2,1);G.lineTo(11,-6);G.stroke();G.restore()};r.key='map';return r}
 // 装備が変わったら、つける動きを1回だけ入れる
 function bdGear(){const e=S.eq,k=[e.hand,e.feet,e.oxy,e.lamp,e.rain].join();if(BV.eq===null){BV.eq=k;BV.eo=Object.assign({},e);return}if(k===BV.eq)return;const o=BV.eo;BV.eq=k;BV.eo=Object.assign({},e);
   BV.act={k:o.feet!==e.feet?'feet':o.oxy!==e.oxy||o.lamp!==e.lamp?'head':o.rain!==e.rain?'body':'hand',t:T,dur:o.feet!==e.feet?.75:.5}}
@@ -225,7 +227,8 @@ function bdFrame(){const dt=bClamp(T-BV.lastT,0,.1);if(T<BV.lastT)bdNew();BV.las
   BF={P,o,R0:r.R0,tn:Math.round(BV.tn),key:r.key}}
 function drawBody(){if(!DIRTK||!BF)bdFrame();const {P,o,R0,tn}=BF;
   if(!DIRTK&&!S.dead&&T-S.gnd<.6&&(S.mode==='walk'||S.mode==='trip'||S.mode==='rest')){const h=T-S.gnd<.13?0:1,b=CH.base.position,p=PL[S.plat],gy=p&&b.x>=X0(p)&&b.x<=X1(p)?surf(p,b.x):b.y+5,k=bClamp(1-(gy-b.y-5)/60,.25,1);if(gy-b.y>-14){G.fillStyle=`rgba(0,0,0,${.24*k})`;G.save();G.translate(b.x,gy+.6);G.rotate(Math.atan(o.sl||0));G.beginPath();G.ellipse(0,0,14*k,2.6*k,h?0:(S.gndAng||0),0,7);G.fill();G.restore()}}
-  G.save();G.translate(R0.x,R0.y);G.rotate(R0.a);G.scale(PS,PS);bdPaint(P,o,P.back?0:tn);G.restore()}
+  const sv=NV&&S.warm<45&&!S.dead?Math.sin(T*57)*(45-S.warm)/45*1.1:0;   // 体が冷えると、ふるえる
+  G.save();G.translate(R0.x+sv,R0.y);G.rotate(R0.a);G.scale(PS,PS);bdPaint(P,o,P.back?0:tn);G.restore()}
 // ほかの画面（出発の準備・結果など）で使う立ち姿。x2＝2Dの絵、(cx,fy)＝足もと、h＝高さ、mode＝'idle'・'walk'・'cheer'・'sit'・'sad'
 function bdFigure(x2,cx,fy,h,mode,t,eq){if(!ready())return;const sv=G,sT=T,sD=DIRTK;G=x2;T=t;DIRTK=null;try{const e=eq||{},o={arm:e.rain?RAINC:RC.arm,leg:RC.leg,boot:RC.boot,hand:bdSkin(),rain:e.rain,cramp:e.feet==='cramp',oxy:e.oxy,lamp:e.lamp,blink:t%3.7<.12?1:0};let st,tn=1;
     if(mode==='walk'||mode==='run'){const R=mode==='run'?BRUN:BSTEP,q=Math.sin(t*R.w);st={d:1,sw:[q*R.leg,-q*R.leg,-q*R.arm,-q*R.arm],bob:Math.abs(q)*R.bob,lean:R.lean}}

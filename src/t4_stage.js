@@ -2,7 +2,7 @@
    画面は窓いっぱいに出す。絵（#cv）は窓の細かさでかき、文字やボタン（#lay）は高さ 720 の大きさで組んでから窓に合わせて拡大・縮小する。
    だから、どの大きさの画面でも、絵とボタンの位置がずれず、画面の外にはみ出さない */
 /* ---- 遊ぶ人の設定（端末に覚える） ---- */
-const OPT=Object.assign({q:'auto',shake:1,flash:1,aq:1},(()=>{try{return JSON.parse(localStorage.getItem('tr_opt')||'{}')||{}}catch(e){return{}}})());
+const OPT=Object.assign({q:'auto',shake:1,flash:1,aq:1,hud:'world'},(()=>{try{return JSON.parse(localStorage.getItem('tr_opt')||'{}')||{}}catch(e){return{}}})());
 try{if(!localStorage.getItem('tr_opt')&&matchMedia('(prefers-reduced-motion:reduce)').matches){OPT.shake=0;OPT.flash=0}}catch(e){}
 function optSet(k,v){OPT[k]=v;try{localStorage.setItem('tr_opt',JSON.stringify(OPT))}catch(e){}if(k==='q'){OPT.aq=1;STG.n=STG.acc=0;stageFit()}}
 /* ---- 窓に合わせる ---- */
@@ -59,7 +59,7 @@ function navMove(dx,dy){const r=navRoot();if(!r)return false;const L=navList(r);
     const sc=Math.max(0,f)+ov*2.4+(dx?Math.abs(y-ay)*.25:Math.abs(x-ax)*.12);if(sc<bs){bs=sc;best=b}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}return true}
 addEventListener('keydown',e=>{const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
-  if(e.code==='Escape'){if(S&&S.bag){S.bag=false;e.preventDefault();return}const r=navRoot(),b=r&&r.querySelector('[data-esc]');if(b){e.preventDefault();b.click()}else if(!r&&S&&canControl()){e.preventDefault();pauseOpen()}return}
+  if(e.code==='Escape'){if(S&&S.bag){S.bag=false;e.preventDefault();return}if(S&&S.state==='run'&&dhOn()&&DV.map&&!navRoot()){mapToggle();e.preventDefault();return}const r=navRoot(),b=r&&r.querySelector('[data-esc]');if(b){e.preventDefault();b.click()}else if(!r&&S&&canControl()){e.preventDefault();pauseOpen()}return}
   if(S&&S.bag&&D)return;const r=navRoot();if(!r)return;
   // 問題のカード：走っていたときのキーで、まちがって答えないようにする（はじめの .5 秒と、スペースは受けつけない）
   if(S&&(S.state==='quiz'||S.state==='hut')){if(e.code==='Space'){e.preventDefault();return}if((D||e.code==='Enter')&&(e.repeat||performance.now()-(navRoot.t||0)<500)){e.preventDefault();return}}

@@ -38,6 +38,7 @@ function setOpen(){const d=modal('','md'),c=d.firstChild;const paint=()=>{c.inne
     <div><b>${uic('snd')}音</b>${seg('snd',SND.on?1:0,[[1,'あり'],[0,'なし']])}<small>${ukey('M')} でも切りかえられます</small></div>
     <div><b>${uic('mt')}山の絵</b>${seg('look',LOOK.v,[['flat','描画'],['photo','写真']])}<small>描画は、線と色でかいた軽い絵です</small></div>
     <div><b>${uic('star')}絵の細かさ</b>${seg('q',OPT.q,[['auto','自動'],['high','細かい'],['low','軽い']])}<small>動きが重いときは「軽い」にします</small></div>
+    <div><b>${uic('clock')}登っている間の表示</b>${seg('hud',OPT.hud,[['world','山の道具で出す'],['full','板で出す']])}<small>「山の道具」は、腕時計・腰のベルト・体のまわりの輪で見せます</small></div>
     <div><b>${uic('warn')}画面のゆれ</b>${seg('shake',OPT.shake,[[1,'あり'],[0,'なし']])}</div>
     <div><b>${uic('bolt')}光の点滅</b>${seg('flash',OPT.flash,[[1,'あり'],[0,'なし']])}<small>雷などの、強い光</small></div>
     ${document.fullscreenEnabled?`<div><b>${uic('full')}画面いっぱい</b>${seg('full',document.fullscreenElement?1:0,[[1,'する'],[0,'しない']])}</div>`:''}</div><p class="row end"><button class="b main" data-esc data-af id="setok">閉じる</button></p>`;

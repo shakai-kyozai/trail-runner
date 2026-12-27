@@ -81,7 +81,7 @@ function beginClimb(mtn,qs,marks,seed,extra){
   if(!window.Matter){ui.innerHTML=`<div class="ov"><div class="card md"><h2>ゲームの部品を読みこめませんでした</h2><p>通信を確かめて、もう一度開いてください。</p><button class="b main" id="bk" data-esc>山を選ぶ画面にもどる</button></div></div>`;$('#bk').onclick=showSelect;return false}
   const lv=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));
   startCourse(lv,seed,Object.assign({mtn,qs,qi:0,state:'run',limit:R.climbLimit,answered:0,correct:0,wrong:[],log:[],charm:null,charmUsed:0,charmFrom:[],fellHaz:'',toast:null,ev:null,helped:0,rescued:0,rope:false},extra||{}));
-  setupHuts();S.rem=placeRem(marks||[]);ui.innerHTML='';showPads();startLoop();
+  setupHuts();S.marks0=marks||[];S.rem=placeRem(S.marks0);ui.innerHTML='';showPads();startLoop();
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus()}catch(e){}
   toast(`<b>${esc(mtn.name)}</b>　レベル${LV.n}・${esc(LV.name)}<br><span class="small">${VS?'全員が同じ形の山を登ります。':'山の形は、登るたびに変わります。'}</span>`,3.4);return true}
 /* ---- ミスと問題 ---- */
@@ -92,7 +92,7 @@ function onMiss(type,msg,big){const s=S;if(s.state!=='run')return;cargoMiss(type
   if(s.practice){toast((msg||esc((TUNE.ev[type]||{}).lead||''))+'<br><span class="small">練習なので、問題は出ません。本番の山では、ここで問題が出ます。</span>',3);onMissOk(type);return}
   s.t=Math.min(s.limit-.5,s.t+HUTC.missSec);onMissOk(type);useSt(HUTC.missSt);
   toast((big?esc((TUNE.ev[type]||{}).lead||'')+'<br>すばやく身をかわしました。':msg)+`<br><span class="small">立て直すのに${HUTC.missSec}秒かかりました。</span>`,2.8)}
-function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;s.hurt=1;(s.evs=s.evs||[]).push({x:CH.base.position.x,y:CH.base.position.y,n:s.log.length});s.shake=Math.max(s.shake||0,.35);if(VS)vsSend('q',s.qi-1);
+function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s.qs[s.qi++];s.halt=true;s.hurt=1;(s.evs=s.evs||[]).push(Object.assign({x:CH.base.position.x,y:CH.base.position.y,n:s.log.length},NV?(q0=>({li:q0.g.li,f:q0.f}))(nvAt(rxNow())):{}));s.shake=Math.max(s.shake||0,.35);if(VS)vsSend('q',s.qi-1);
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
@@ -113,5 +113,5 @@ function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practice
   // 世界の山では、問題を読んで答える間、時計はゆっくり進む（NVT.quiz）
   else if(s.state==='event'){s.t+=dt*qK();T+=dt;evTick(dt)}
   else if(s.state==='quiz'){s.t+=dt*qK();T+=dt;physStep(dt,true)}
-  else if(s.state==='hut'){s.t+=dt*qK();T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
+  else if(s.state==='hut'){if(CP)cpTick(dt);if(!CP||VS||HQ&&HQ.stage==='q')s.t+=dt*qK();T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});

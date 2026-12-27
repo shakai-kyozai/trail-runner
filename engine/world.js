@@ -104,18 +104,21 @@ function wDays(m,mon,sd){const r=rng(hashStr(m.k+'|'+mon+'|'+sd)),P=wCl((m.clim.
   // 3日とも荒れた日にはしない（読めば登れる日を、かならず1日は入れる）
   if(!out.some(d=>['high','thun','side','come'].includes(d.k))){const X=WXT.side,i=Math.floor(r()*3);out[i]=Object.assign(out[i],{k:'side',n:X.n,ic:X.ic,t:X.t,dT:X.dT,X})}
   return out}
-const wWd=(d,h)=>(d.wd+(d.X.turn?d.X.turn*wCl((h-6)/12,0,1):0)+360)%360,wWs=(d,h)=>d.ws*w12(d.X.w,h);
+// d.off＝天気の変わる時刻の、予報からのずれ（時間）。予報（作戦の机）では 0、登っている間の本当の天気では env.js が決めたずれ
+const dO=(d,h)=>h+(d.off||0),wWd=(d,h)=>(d.wd+(d.X.turn?d.X.turn*wCl((dO(d,h)-6)/12,0,1):0)+360)%360,wWs=(d,h)=>d.ws*w12(d.X.w,dO(d,h));
+// 作戦 P の日の天気（P.off があれば、くわしい天気を聞いたあと＝ずれを直した予報）
+const wDayOf=(m,P)=>{const d=wDays(m,P.mon,P.sd||'')[P.day||0];return P.off?Object.assign({},d,{off:P.off}):d};
 /* ---- ある場所・ある時刻の天気 ---- 戻り値：T 気温・wind 風（m/s）・rain 雨や雪の強さ（0〜1）・snow 雪か・sun 日の当たり方・fog 霧・thun 雷のおそれ・feel 体に感じる寒さ（℃） */
-function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),c=w12(d.X.c,h),lit=wLit(G,x,y,s)*(1-c*.85),ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
-  const wind=wWs(d,h)*zf*ex;let rain=w12(d.X.r,h)*(d.X.side?wCl((rf-.62)*1.5,0,1.25):wCl(.55+.5*rf,.3,1.2))*wCl(.5+m.clim.p[mon]*(m.wetK||1)/160,.45,1.15);if(rain<.06)rain=0;rain=wCl(rain,0,1);
-  const T=wTemp(m,mon,z)+d.dT+wDay(m,z,h)+lit*4,thun=d.X.th&&h>d.X.th[0]&&h<d.X.th[1]&&z>m.h*.45?wCl((.35+.65*wCl(wSamp(G,G.tp,x,y)+.3,0,1)),0,1):0;
+function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon,h),ho=dO(d,h),c=w12(d.X.c,ho),lit=wLit(G,x,y,s)*(1-c*.85),ex=wSamp(G,F.w,x,y),rf=wSamp(G,F.r,x,y),zf=wCl(.25+.75*Math.pow(wCl((z-m.clim.z)/(m.h-m.clim.z),0,1),.8),.2,1);
+  const wind=wWs(d,h)*zf*ex;let rain=w12(d.X.r,ho)*(d.X.side?wCl((rf-.62)*1.5,0,1.25):wCl(.55+.5*rf,.3,1.2))*wCl(.5+m.clim.p[mon]*(m.wetK||1)/160,.45,1.15);if(rain<.06)rain=0;rain=wCl(rain,0,1);
+  const T=wTemp(m,mon,z)+d.dT+wDay(m,z,h)+lit*4,thun=d.X.th&&ho>d.X.th[0]&&ho<d.X.th[1]&&z>m.h*.45?wCl((.35+.65*wCl(wSamp(G,G.tp,x,y)+.3,0,1)),0,1):0;
   const v=Math.max(1.3,wind),feel=13.12+.6215*T-11.37*Math.pow(v*3.6,.16)+.3965*T*Math.pow(v*3.6,.16);   // 風が強いほど寒く感じる温度（風冷え）
   return{T,wind,wd,rain,snow:rain>0&&T<1.2,sun:lit,cloud:c,fog:d.X.side&&rain>.25||rain>.75?wCl(rain,0,1):0,thun,feel:Math.min(T,feel)-(rain>0&&T>=1.2?5*rain:0),sx:s}}
 /* ---- 計画の見通し ----
    P＝{k 山, mon 月（0〜11）, day 天気の候補の番号, sd 種, st 出発の時刻, rt 道すじ（点の名前を「-」でつないだもの）}
    1日より長くかかる山は、1日ぶんにちぢめる（cp＝ちぢめる割合）。at＝区間ごと・点ごとの見通し */
 const wCp=r=>Math.min(1,8.5/r.hr);
-function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d=wDays(m,P.mon,P.sd)[P.day||0],sn=wSnow(m,P.mon),cp=wCp(wStd(m)),A=[];let h=P.st,s=0,mW=0,mT=99,mF=99,wet=0,nR=0,tot=0;
+function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d=wDayOf(m,P),sn=wSnow(m,P.mon),cp=wCp(wStd(m)),A=[];let h=P.st,s=0,mW=0,mT=99,mF=99,wet=0,nR=0,tot=0;
   const [sr,ss]=wRise(m.lat,P.mon);
   R.legs.forEach((L,li)=>{const hs=L.hr*cp;for(let i=0;i<=LEGN;i++){if(i===0&&li)continue;const p=L.pts[i],t=h+hs*i/LEGN,w=wAt(m,G,d,P.mon,t,p[0],p[1],p[2]),sl=wSlope(G,p[0],p[1]),ice=p[2]>sn||(p[2]>m.glac&&/[nigh]/.test(L.k)),
       // 落石：日が当たって、こおった岩がゆるむとき（0℃をこえるころ）に多い
@@ -125,7 +128,7 @@ function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d
     h+=hs;s+=L.km});
   const dark=A.filter(a=>a.h<sr||a.h>ss).length/tot;
   return{m,G,R,d,A,sr,ss,sn,cp,eta:h,km:s,mW,mT,mF,wet:wet/tot,dark,rock:wTop(A,'rock'),ava:wTop(A,'ava'),thun:Math.max(...A.map(a=>a.w.thun)),thin:Math.max(...A.map(a=>a.thin)),ice:A.filter(a=>a.ice).length/tot,rest:ss-h}}
-const wSnowed=(d,h)=>{let a=0;for(let i=1;i<6;i++)a+=w12(d.X.r,h-i*2);return a>1.3};
+const wSnowed=(d,h)=>{let a=0;for(let i=1;i<6;i++)a+=w12(d.X.r,dO(d,h)-i*2);return a>1.3};
 function wTop(A,k){const v=A.map(a=>a[k]).sort((a,b)=>b-a);let s=0;const n=Math.max(1,Math.round(v.length*.12));for(let i=0;i<n;i++)s+=v[i];return s/n}
 /* 見通しのまとめ：危険の種類ごとに、強さ（0〜3）と、強い所の番号（A の何番目か）。s＝強さ1・2・3 になる数（ゲームの数） */
 const WHZ=[{k:'wind',n:'強い風',ic:'wind',f:a=>a.w.wind,s:[9,14,20],ly:'wind'},{k:'cold',n:'寒さ',ic:'temp',f:a=>-a.w.feel,s:[8,18,30],ly:'temp'},{k:'rain',n:'雨・雪',ic:'rain',f:a=>a.w.rain,s:[.15,.4,.7],ly:'rain'},{k:'rock',n:'落石',ic:'rockf',f:a=>a.rock,s:[.24,.42,.62],ly:'sun'},
