@@ -121,12 +121,17 @@ function bdPose(o){const c=CH,b=c.base,vx=b.velocity.x,vy=b.velocity.y,gnd=T-S.g
     // 手は、つかんでいる手がかりの上。動かしている手は、弧をかいて次の手がかりへ
     for(const l of LIMBS){const h=cl.H[l]||handPt(l);H[l]={x:h.x,y:h.y+1}}if(mv){const f=cl.H[mv.l],u=bEase(Math.min(1,mv.t*1.05)),q=Math.sin(u*Math.PI);H[mv.l]={x:bLerp(f.x,mv.to.x,u)+(mv.l==='LH'?-1:1)*q*5,y:bLerp(f.y,mv.to.y,u)+1-q*3}}
     bdHang(R0,H,64,0,o.dt);R0.a=bClamp(t*.4,-.22,.22);
+    // 世界の山：支点を打つ・大きい手がかりで片手ずつ休める・岩に体をよせる
+    let hug=0;if(NV&&!mv){if(S.pitT>0){H.RH={x:(cl.H.LH.x+cl.H.RH.x)/2+7,y:(cl.H.LH.y+cl.H.RH.y)/2+3-Math.abs(Math.sin(S.pitT*17.6))*10}}else if(KEY.D)hug=1;else if(cl.rest>.45){const l=Math.floor(T/1.5)%2?'LH':'RH',q=H[l];H[l]={x:q.x+(l==='LH'?-9:9)+Math.sin(T*22)*1.3,y:q.y+37}}}
     st={f:'B',d:1,hA:bdLocal(R0,H.RH),hB:bdLocal(R0,H.LH),fA:[10,-Math.max(0,s)*13-1,-1],fB:[-10,-Math.max(0,-s)*13-1,1],tilt:s*.05+(mv?(mv.l==='RH'?.06:-.06):0),headY:mv?-1.5:0,bob:Math.sin(T*2.4)*.5};
+    if(hug){st.crouch=.4;st.headY=5;st.tilt=0;st.bob=Math.sin(T*26)*.35}
     if(!mv&&Math.abs(wv)>.72){st.crouch=.25;st.headY=3;st.tilt=-Math.sign(wv)*.06}if(S.stam<TT.st.low)st.bob+=Math.sin(T*24)*.5;return{key:'climb',st,R0,d:1,turn:0}}
   if(S.mode==='rope'){const r=S.rp,mv=r.mv,ll=mv?mv.l:r.last;BV.fs+=((ll==='LH'?1:ll==='RH'?-1:0)-BV.fs)*Math.min(1,o.dt*9);const s=BV.fs,H={},sp=i=>{const q=r.segs[bClamp(Math.round(i),0,r.segs.length-1)].position;return{x:q.x,y:q.y}};
     for(const l of LIMBS)H[l]=sp(r.on[l]);if(mv){const u=bEase(Math.min(1,mv.t)),a=sp(r.on[mv.l]+3),z=H[mv.l];H[mv.l]={x:bLerp(a.x,z.x,u)+Math.sin(u*Math.PI)*4,y:bLerp(a.y,z.y,u)}}
     bdHang(R0,H,66,-12,o.dt);R0.a=bClamp(t*.4,-.2,.2)-.05;
     st={f:'B',d:1,hA:bdLocal(R0,H.RH),hB:bdLocal(R0,H.LH),fA:[12,-Math.max(0,s)*13-1,-1],fB:[-7,-Math.max(0,-s)*13-1,1],tilt:.05+s*.04,bob:Math.sin(T*2.4)*.5};if(S.stam<TT.st.low)st.bob+=Math.sin(T*24)*.5;return{key:'rope',st,R0,d:1,turn:0}}
+  if(S.mode==='drop'){const D=S.drop,w=T*12,hit=D.hit,u=hit?Math.min(1,(D.t-Math.sqrt(2*Math.max(12,D.y1-D.y0)/1000))/.5):0;R0.a=hit?Math.sin(T*5)*.12*(1-u*.6):D.sd*.18;o.front='both';o.mouth=hit?'o':'O';   // 落ちて、支点のロープで止まる
+    st=hit?{d:1,sit:.7,hA:[7,-58],hB:[-4,-50],fA:[17+Math.sin(w*.4)*2,-9,-1],fB:[9,-3+Math.sin(w*.4+1)*2,-1],lean:-.22,headY:2}:{d:1,str:1.7,hA:[31,-70+Math.sin(w)*5],hB:[-31,-72+Math.cos(w)*5],fA:[11,-9+Math.sin(w)*4],fB:[-10,-5+Math.cos(w)*4],lean:-.1};return{key:'drop'+(hit?'h':''),st,R0,d:1,turn:0,fast:1}}
   if(S.mode==='trav'){const v=S.tv,mv=v.mv,xm=(v.on.LH+v.on.RH)/2;if(BV.key!=='trav')BV.hx=xm;BV.hx+=(xm-BV.hx)*Math.min(1,o.dt*7);const x0=BV.hx,H={LH:{x:x0-9},RH:{x:x0+9}};let k=0;
     if(mv){const u=Math.min(1,mv.t);k=Math.sin(u*Math.PI);H[mv.l].x+=(mv.l==='LH'?7:6)*Math.sin(u*Math.PI)}for(const l of LIMBS)H[l].y=ropeY(v.r,H[l].x)+1-(mv&&mv.l===l?k*5:0);
     R0.x=x0;R0.y=ropeY(v.r,x0)+94*PS;R0.a=bClamp(t*.5+vx*.05,-.2,.2);const w=Math.sin(T*2.2),L=mv&&mv.l==='LH'?1:-1;o.front='both';

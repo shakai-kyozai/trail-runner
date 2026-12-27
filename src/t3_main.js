@@ -16,6 +16,9 @@ Object.assign(TUNE.ev,{
   ford:{name:'川の流れ',pre:.5,death:'drop',lead:'川の流れに足をとられそうです！',ok:'足をふんばって、流れにたえました。',head:'正しく答えると、ふんばれます。まちがえると流されます。'},
   bridge:{name:'吊り橋の穴',pre:.5,death:'drop',lead:'吊り橋の板がぬけて、板のはしにぶら下がりました！',ok:'板のはしからはい上がって、吊り橋にもどりました。',head:'正しく答えると、はい上がれます。まちがえると川へ落ちます。'},
   trav:{name:'ロープの渡河',pre:.45,death:'drop',lead:'ロープから手がすべりました！',ok:'ロープをつかみ直しました。',head:'正しく答えると、ロープをつかみ直せます。まちがえると川へ落ちます。'},
+  wethold:{name:'ぬれた岩',pre:.45,death:'drop',lead:'ぬれた手がかりで、手がすべりました！',ok:'反対の手でふんばって、つかみ直しました。',head:'正しく答えると、手がかりをつかみ直せます。'},
+  icehold:{name:'氷の壁',pre:.45,death:'drop',lead:'氷にかけた手が、すべりました！',ok:'反対の手でふんばって、つかみ直しました。',head:'正しく答えると、つかみ直せます。'},
+  cold:{name:'低体温',pre:.5,death:'slide',lead:'体が冷えきって、足が動かなくなりました！',ok:'手足を動かして温め、もう一度歩きだしました。',head:'正しく答えると、持ちなおせます。まちがえると、たおれて斜面を転げ落ちます。'},
   fallover:{name:'転倒',pre:.5,death:'slide',lead:'バランスをくずして、たおれました！',ok:'すぐに起き上がりました。',head:'正しく答えると、起き上がれます。'}});
 TUNE.ev.blow.ok='姿勢を低くして、風にたえました。';TUNE.ev.lightning.ok='姿勢を低くして、雷をやりすごしました。';TUNE.ev.slip.ok='ピッケルを雪に突きさして止まりました。';
 TUNE.ev.gap=Object.assign({},TUNE.ev.gap,{lead:'穴に落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると穴の底へ落ちます。'});
@@ -93,7 +96,7 @@ function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
-  else if(e.phase==='res'&&e.t>=.6){if(e.ok)onMissOk(e.type);s.ev=null;s.state='run';s.halt=false;toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
+  else if(e.phase==='res'&&e.t>=.6){if(e.ok)onMissOk(e.type);{const pit=e.pit;s.ev=null;s.state='run';s.halt=false;if(pit){toast('支点のロープが、落ちる体を止めました。支点を1つ失いました。',3);return}}toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
@@ -104,9 +107,11 @@ function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
+const qK=()=>NV?NVT.quiz:1;
 function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practiceTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
-  else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
-  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
-  else if(s.state==='hut'){s.t+=dt;T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
+  // 世界の山では、問題を読んで答える間、時計はゆっくり進む（NVT.quiz）
+  else if(s.state==='event'){s.t+=dt*qK();T+=dt;evTick(dt)}
+  else if(s.state==='quiz'){s.t+=dt*qK();T+=dt;physStep(dt,true)}
+  else if(s.state==='hut'){s.t+=dt*qK();T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});

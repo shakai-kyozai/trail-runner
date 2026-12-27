@@ -1124,7 +1124,7 @@ const ready=()=>RIG.back&&RIG.back.body&&RIG.front&&RIG.front.head;
 const X0=p=>p.pts[0][0],X1=p=>p.pts[p.pts.length-1][0];
 function surf(p,x){const a=p.pts;if(x<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(x<=a[i][0]){const f=(x-a[i-1][0])/((a[i][0]-a[i-1][0])||1);return a[i-1][1]+(a[i][1]-a[i-1][1])*f}return a[a.length-1][1]}
 const inR=(rs,x)=>(rs||[]).some(s=>x>=s[0]&&x<=s[1]);
-function makeHolds(w){const r=rng(w.seed*31+LV.n),H=[];if(w.rope){w.holds=[];return}const dy=LV.dy,n=Math.ceil((w.by-w.top-6)/dy);let id=0;
+function makeHolds(w){const r=rng(w.seed*31+LV.n),H=[];if(w.rope){w.holds=[];return}if(NV){alpHolds(w);return}const dy=LV.dy,n=Math.ceil((w.by-w.top-6)/dy);let id=0;
   for(let i=1;i<=n;i++){const f=i/n,y=Math.max(w.top+6,w.by-i*dy),cx=w.bx+14+(w.ex-w.bx-14)*f;
     const a={id:w.id+'_'+(id++),x:cx-13+(r()-.5)*7,y:y+(r()-.5)*5},b={id:w.id+'_'+(id++),x:cx+13+(r()-.5)*7,y:y+(r()-.5)*5};
     if(i>1&&i<n-1&&r()<LV.loose){const L=r()<.5?a:b;L.loose=true;H.push({id:w.id+'_'+(id++),x:L.x+(L===a?-9:9),y:L.y+9})}
@@ -1220,13 +1220,13 @@ function startCourse(lv,seed,extra){initMatter();LV=LEVELS[lv-1];seed=seed||('t'
   buildWorld();riverInit();dirtReset();scrReset();RVK={U:0,D:0};CH=makeChar(40,surf(C.plats[0],40));
   S=Object.assign({x:40,plat:C.plats[0].id,mode:'walk',stam:TT.st.max,food:LV.food==null?2:LV.food,oxy:100,rest:0,t:0,limit:240,mis:0,face:1,safe:{x:40,plat:C.plats[0].id},
      eq:{hand:null,feet:'boots',oxy:false,lamp:false,rain:false},bag:false,gnd:-9,gndN:1,bigDone:{},fx:[],cl:null,rp:null,dead:null,ign:null,tilt:0,thinT:0},extra||{});if(NV){S.limit=nvLimit(NV,S.limit);nvStart()}
-  invInit();lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=ZOOM.walk;if(typeof sndNewClimb==='function')sndNewClimb()}
+  if(NV)alpInit();invInit();lureInit();buildScenery();WIND.t=0;T=0;shownHint={};usedKeys=0;cam.x=-200;cam.y=-400;Z=ZOOM.walk;if(typeof sndNewClimb==='function')sndNewClimb()}
 /* ---- 風 ---- */
 function windNow(){if(!LV.wind)return 0;const t=WIND.t,dirn=NV?NV.wdir:Math.sin(t*.045+1)>-.35?-1:1;
   const gust=Math.max(0,Math.sin(t*.55)+Math.sin(t*1.37+1)*.6+Math.sin(t*.23+2)*.5-.35)/1.6;return dirn*Math.min(1.25,LV.wind*(.3+gust*1.1))}
 /* ---- ミス（本番では、ここで問題が出る） ---- */
 const DIEMSG={gap:'穴の底へ落ちる',crumble:'崩れた足場とともに谷へ落ちる',edge:'縁から手がはなれて落ちる',crevasse:'クレバスに落ちる',blow:'風に飛ばされる',fallover:'転んで斜面を転げ落ちる',loose:'岩壁から落ちる',windhand:'岩壁から落ちる',threepoint:'岩壁から落ちる',tired:'岩壁から落ちる',swing:'ロープから落ちる',
-  iceslip:'凍った斜面をすべり落ちる',snowslip:'雪の斜面をすべり落ちる',rainslip:'ぬれた道ですべり落ちる',hypoxia:'息が苦しくなって倒れる',trip:'つまずいて転び、斜面を転げ落ちる',dizzy:'めまいでたおれ、斜面を転げ落ちる',collapse:'落石に当たる',flood:'鉄砲水に流される',avalanche:'雪崩にのまれる',lightning:'雷に打たれる',ford:'川の流れに足をとられて、流される',bridge:'吊り橋の穴から、川へ落ちる',trav:'ロープから手がはなれて、川へ落ちる'};
+  iceslip:'凍った斜面をすべり落ちる',snowslip:'雪の斜面をすべり落ちる',rainslip:'ぬれた道ですべり落ちる',hypoxia:'息が苦しくなって倒れる',trip:'つまずいて転び、斜面を転げ落ちる',dizzy:'めまいでたおれ、斜面を転げ落ちる',collapse:'落石に当たる',flood:'鉄砲水に流される',avalanche:'雪崩にのまれる',lightning:'雷に打たれる',ford:'川の流れに足をとられて、流される',bridge:'吊り橋の穴から、川へ落ちる',trav:'ロープから手がはなれて、川へ落ちる',wethold:'岩壁から落ちる',icehold:'氷の壁から落ちる',cold:'体が冷えきって、たおれる'};
 function miss(type,msg,big){S.mis++;(window.__mlog=window.__mlog||[]).push(type+'@'+Math.round(CH.base.position.x));onMiss(type,msg,big)}
 function backToSafe(){const p=PL[S.safe.plat];S.dig=null;if(typeof lureBack==='function')lureBack();releaseAll();S.tv=null;S.brg=null;S.wade=0;S.ign=null;S.mode='walk';S.cl=null;S.rp=null;S.plat=p.id;setChar(S.safe.x,surf(p,S.safe.x));useSt(6)}
 
@@ -1243,7 +1243,9 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
   if(gnd&&S.gndPlat){S.plat=S.gndPlat.id}
   if(S.ign&&Math.abs(x-S.ignX)>34)S.ign=null;
   if(gnd&&dir&&b.velocity.x*dir>-.3&&!S.ign){for(const q of C.plats){if(q===p)continue;for(const e of [q.pts[0],q.pts[q.pts.length-1]]){if(Math.abs(e[0]-x)<18&&Math.abs(e[1]-feetY())<16){
-      const nx=e[0]+dir*20;if(nx<X0(q)||nx>X1(q)||nx<X0(p)||nx>X1(p))continue;if(x>=X0(q)-1&&x<=X1(q)+1&&surf(q,nx)<surf(p,nx)-3){S.ign=p;S.ignX=e[0];S.plat=q.id;Body.setPosition(b,{x:b.position.x,y:Math.min(b.position.y,surf(q,x)-5.5)})}}}}}
+      const nx=e[0]+dir*20;if(nx<X0(q)||nx>X1(q)||nx<X0(p)||nx>X1(p))continue;if(x>=X0(q)-1&&x<=X1(q)+1&&surf(q,nx)<surf(p,nx)-3){S.ign=p;S.ignX=e[0];S.plat=q.id;const up=Math.min(0,surf(q,x)-5.5-b.position.y);if(up<0){for(const o of [b,c.torso,c.armL,c.armR]){Body.setPosition(o,{x:o.position.x,y:o.position.y+up});Body.setVelocity(o,{x:o.velocity.x,y:0})}}}}}}}
+  // 段のかどに体が引っかかって、足が着かないまま動けなくなったら、道の上にもどす
+  if(gnd||Math.abs(x-(S.hx||0))>.8||Math.abs(b.position.y-(S.hy||0))>.8){S.hT=0;S.hx=x;S.hy=b.position.y}else if((S.hT+=dt)>.45){S.hT=0;setChar(x-dir*3,surf(p,wCl(x-dir*3,X0(p)+2,X1(p)-2)))}
   // 岩壁・一枚岩の下まで来た
   if(dir>0&&p.wall&&x>X1(p)-8&&gnd&&(S.stam<=0||S.eat)){if(S.t>(S.toldNoSt||0)){S.toldNoSt=S.t+4;toast(S.eat?'食べ終わってから登ります。':S.food>0?'力が残っていないので、登りはじめられません。8 キーで食料を食べます。':'力が残っていないので、登りはじめられません。食料がないので、8 キーを押して、座って休みます。',3)}Body.setVelocity(b,{x:Math.min(0,b.velocity.x),y:b.velocity.y})}
   else if(dir>0&&p.wall&&x>X1(p)-8&&gnd){const w=WL[p.wall];if(w.rope){if(w.fixed||S.eq.hand==='rope'){startRope(w);return}if(!S.toldRope){S.toldRope=1;toast('手がかりのない一枚岩です。1 キーでロープを出します。',3)}}else{startWall(w);return}}
@@ -1251,6 +1253,7 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
   const dash=KEY.S&&dir&&S.stam>0&&!S.eat&&!S.dizzy;S.dashing=dash;if(dash)useSt(TT.st.dash*dt);
   let sp=TT.walk*(dash?TT.dash:1)*(S.stam<=0?TT.st.tired:1);
   const onIce=inR(p.ice,x);if(S.eq.feet==='cramp'&&!onIce&&!(NV?snP(p):p.zk==='snow'||p.zk==='ridge'))sp*=.8;if(p.sand&&!dash)sp*=.72;
+  sp*=alpSnow(p,dir,gnd,dt);
   const thin=inThin()&&(NV||!S.eq.oxy);if(thin)sp*=NV?1-NVT.air.sp*NV.air:.72;if(S.eat)sp*=.7;if(S.dizzy)sp*=.5;
   const wv=WIND.v,gs=LV.gust||0;if(dir)sp*=dir*wv>0?1+(.1+.3*gs)*Math.abs(wv):Math.max(.35,1-(.25+.3*gs)*Math.abs(wv));
   if(inR(p.scree,x)&&!dash)sp*=.7;if(S.wade)sp*=S.wadeK||1;
@@ -1277,7 +1280,7 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
       if(!S.toldBurst){S.toldBurst=1;toast('突風です！　体が風に流されます。↓ でしゃがむと、流されにくくなります。',3.2)}}
     if(S.burst){const B=S.burst;B.t+=dt;const k=Math.sin(Math.min(1,B.t/B.dur)*Math.PI),against=dir&&Math.sign(dir)!==Math.sign(B.s);
       if(!(gnd&&!dir)){      const push=B.s*k*(gnd?(S.brace?.12:against?.45:1):1.5);Body.setVelocity(b,{x:b.velocity.x+push*.4,y:b.velocity.y});Body.setAngularVelocity(CH.torso,CH.torso.angularVelocity+B.s*k*.01)}
-      if(B.t>=B.dur){S.burst=null;S.nextBurst=S.t+2+Math.random()*(5/gs)}}}
+      if(B.t>=B.dur){S.burst=null;S.nextBurst=S.t+2+Math.random()*(5/gs)}}}else{S.burst=null;S.gustW=null}   // 風がおさまったら、突風の知らせも消す
   // 歩いている間は、上半身の重さを足にかけない（坂で後ろへずり落ちないように）
   if(gnd){for(const q of [c.torso,c.armL,c.armR])Body.applyForce(q,q.position,{x:0,y:-q.mass*.001});Body.setVelocity(c.torso,{x:c.torso.velocity.x+(b.velocity.x-c.torso.velocity.x)*.5,y:c.torso.velocity.y+(b.velocity.y-c.torso.velocity.y)*.5})}else Body.setVelocity(c.torso,{x:c.torso.velocity.x+(b.velocity.x-c.torso.velocity.x)*.25,y:c.torso.velocity.y});
   if(gnd&&!dir&&inR(p.scree,x)){Body.setVelocity(b,{x:-p.dir*.18,y:b.velocity.y});S.slide=1}else S.slide=0;
@@ -1350,16 +1353,17 @@ function setFoot(x,y){if(CH.foot)Composite.remove(E1.world,CH.foot);CH.foot=Cons
 function startWall(w){let best=null,bs=1e9;const low=w.holds.slice().sort((a,b)=>b.y-a.y).slice(0,10);
   for(const a of low)for(const b of low){if(a===b||a.x>=b.x||a.loose||b.loose||!okPair(a,b))continue;const sc=Math.abs((a.y+b.y)/2-(w.by-44))+Math.abs(a.y-b.y)*.3;if(sc<bs){bs=sc;best=[a,b]}}
   if(!best){toast('手がかりに届きません。');return}
+  if(NV){alpStart(w);best=alpPair(w,alpCx(w,w.by-36),w.by-36)||best}
   S.mode='climb';S.cl={w,H:{LH:best[0],RH:best[1]},mv:null,idle:0,slipT:0};CH.grab.LH=grabC('LH',best[0],8);CH.grab.RH=grabC('RH',best[1],8);setFoot((best[0].x+best[1].x)/2,w.by-4);
   if(!S.toldClimb){S.toldClimb=1;toast('岩壁です。左手（F）と右手（J）を交互に押して登ります。輪が光ったときに押すと、早く登れます。<br>光っている手がかりをクリックしても、手がのびます。',4.6)}}
 function pickLimb(h){let best=null,bs=-1e9;const c=CH.torso.position;
   for(const l of LIMBS){if(!canMove(l,h))continue;const gain=S.cl.H[l].y-h.y;const side=(h.x<c.x)===(l==='LH');const sc=(gain>2?100:0)+gain*.5+(side?6:0);if(sc>bs){bs=sc;best=l}}return best}
 // F・J で手をのばす先：上へ登れる手がかり、横切る岩壁では出口の向きへ進める手がかりを選ぶ。浮き石は、ほかに手がかりがあれば選ばない
-function keyTarget(l){const cl=S.cl,w=cl.w,dx=Math.sign((w.ex||0)-(w.bx||0)),o=cl.H[l==='LH'?'RH':'LH'];let best=null,bs=-1e9;
+function keyTarget(l){if(NV)return alpTarget(l);const cl=S.cl,w=cl.w,dx=Math.sign((w.ex||0)-(w.bx||0)),o=cl.H[l==='LH'?'RH':'LH'];let best=null,bs=-1e9;
   for(const h of w.holds){if(h.gone||occupied(h)||!canMove(l,h))continue;const up=cl.H[l].y-h.y,side=dx*(h.x-cl.H[l].x),H2={...cl.H,[l]:h},spread=H2.RH.x-H2.LH.x;
     const sc=up+(dx?side*.7:0)-(h.loose?60:0)-(spread<4?20-spread:0)-Math.max(0,o.y-h.y-30)*.5;if((up>2||(dx&&side>4))&&sc>bs){bs=sc;best=h}}
   return best}
-function bestMove(){const cl=S&&S.cl;if(!cl||cl.mv)return null;let b=null,f=null;
+function bestMove(){const cl=S&&S.cl;if(!cl||cl.mv)return null;let b=null,f=null;if(NV&&(b=alpBest()))return b;
   for(const l of LIMBS)for(const h of cl.w.holds){if(h.loose||!canMove(l,h))continue;const gain=cl.H[l].y-h.y,H2={...cl.H,[l]:h},spread=H2.RH.x-H2.LH.x;
     const sc=gain+(cl.H[l].y-Math.max(cl.H.LH.y,cl.H.RH.y)+40)*.4-(spread<4?20-spread:0);if(gain>0&&(!b||sc>b.sc))b={l,h,sc};const fs=gain*.3+spread;if(!f||fs>f.sc)f={l,h,sc:fs}}return b||f}
 function cmd(l,h){const cl=S.cl;if(!cl||S.mode!=='climb')return;
@@ -1368,14 +1372,14 @@ function cmd(l,h){const cl=S.cl;if(!cl||S.mode!=='climb')return;
   if(!h){toast(NAME[l]+'（'+KEYL[l]+'）の届く手がかりがありません。もう片方の手を先に上げます。',2);return}
   if(!canMove(l,h)){toast('そこには届きません。もう片方の手を先に上げます。',2);return}
   const wv=Math.abs(WIND.v);const hp=handPt(l);if(CH.grab[l]){Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=null}
-  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1)*(1-CLIMB.k*(cl.combo||0)),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move);if(typeof sndPlay==='function')sndPlay('climb')}
-function climbCtl(dt){const cl=S.cl,w=cl.w;useSt(LV.hang*dt);if(cl.mv)useSt(LV.reach*dt);cl.idle+=dt;
-  for(const h of w.holds)if(h.snow&&!h.seen&&Math.hypot(h.x-CH.torso.position.x,h.y-CH.torso.position.y)<72)h.seen=true;
-  if(S.stam<=0){cl.slipT+=dt;if(cl.slipT>1&&Math.random()<.12*dt){cl.slipT=0;miss('tired','力がつきて、手がすべりました。');dropWall();return}}
+  cl.idle=0;cl.mv={l,to:h,t:0,dur:(S.stam<=0?.55:.3)*(LV.rain?1.25:1)*(1-CLIMB.k*(cl.combo||0))*(NV?1+.35*(S.numb||0):1),d0:Math.hypot(h.x-hp.x,h.y-hp.y),miss:wv>.72&&Math.random()<(wv-.65)*1.6};useSt(TT.st.move+(NV&&h.s==='k'?ALP.hold.move:0));if(typeof sndPlay==='function')sndPlay('climb')}
+function climbCtl(dt){const cl=S.cl,w=cl.w;if(NV){if(alpHang(dt))return}else{useSt(LV.hang*dt);if(cl.mv)useSt(LV.reach*dt)}cl.idle+=dt;
+  for(const h of w.holds)if(h.snow&&!h.seen&&Math.hypot(h.x-CH.torso.position.x,h.y-CH.torso.position.y)<(NV?100:72))h.seen=true;
+  if(S.stam<=0){cl.slipT+=dt;if(cl.slipT>1&&Math.random()<.12*dt){cl.slipT=0;miss('tired','力がつきて、手がすべりました。');if(!NV)dropWall();return}}
   if(cl.mv){const m=cl.mv;m.t+=dt/m.dur;
     if(m.t>=.35&&!m.reach){m.reach=1;
       if(m.miss){cl.mv=null;CH.grab[m.l]=grabC(m.l,cl.H[m.l],6);useSt(3);miss('windhand','風にあおられて、手が手がかりからはずれました。<br>風が弱まるのを待ってから、手をのばします。');return}
-      if(m.to.wet&&Math.random()<.35){cl.mv=null;CH.grab[m.l]=grabC(m.l,cl.H[m.l],6);useSt(2);toast('ぬれた岩で、手がすべりました。',1.6);return}
+      if(!NV&&m.to.wet&&Math.random()<.35){cl.mv=null;CH.grab[m.l]=grabC(m.l,cl.H[m.l],6);useSt(2);toast('ぬれた岩で、手がすべりました。',1.6);return}
       // 手がかりをつかみ、体を引き上げる
       CH.grab[m.l]=grabC(m.l,m.to,m.d0*.6)}
     if(m.reach&&CH.grab[m.l])CH.grab[m.l].length=Math.max(0,CH.grab[m.l].length-dt*90);
@@ -1410,7 +1414,7 @@ function crumble(h){const b=Bodies.polygon(h.x,h.y,5,5,{density:.002,friction:.4
 
 /* ---- ロープ（くさりのようにつながったロープを、手でたぐる） ---- */
 function startRope(w){const ax=w.bx+14,ay=w.top-2,n=Math.ceil((w.by-w.top)/9);const segs=[];const comp=Composite.create();
-  for(let i=0;i<n;i++){const s=Bodies.circle(ax,ay+9*(i+.5),2.5,{density:.002,frictionAir:.03,collisionFilter:{category:CAT.fx,mask:0}});segs.push(s)}
+  for(let i=0;i<n;i++){const s=Bodies.circle(ax,ay+9*(i+.5),2.5,{isStatic:w.fixed==='ladder',density:.002,frictionAir:.03,collisionFilter:{category:CAT.fx,mask:0}});segs.push(s)}
   Composite.add(comp,segs);Composite.add(comp,Constraint.create({pointA:{x:ax,y:ay},bodyB:segs[0],length:4.5,stiffness:.95}));
   for(let i=1;i<n;i++)Composite.add(comp,Constraint.create({bodyA:segs[i-1],bodyB:segs[i],length:9,stiffness:.95,damping:.05}));
   Composite.add(E1.world,comp);S.mode='rope';const iL=n-6,iR=n-7;S.rp={w,segs,comp,on:{LH:iL,RH:iR},last:null,mv:null};
@@ -1432,7 +1436,7 @@ function useItem(k){const it=ITEMS.find(i=>i.k===k);if(!it)return;const e=S.eq;
   if(S.carry&&k!=='food'&&!S.carry[k]){toast(it.name+'は、持ってきていません。',1.8);S.bag=false;return}
   if(S.mode!=='walk'||T-S.gnd>.2){toast('道具は、道に立っているときに出し入れします。',1.8);return}
   if(k==='food'){S.bag=false;if(S.eat)return;
-    if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}if(S.wade||(S.brg&&S.plat===S.brg.r.p)){toast('川の中や吊り橋の上では、座って休めません。向こう岸まで進みます。',2.4);return}S.mode='rest';S.rest=TT.st.rest;toast(`食料がないので、座って${TT.st.rest}秒休みます。スタミナが少しもどります。`,2.6);return}
+    if(S.food<=0){if(S.stam>=TT.st.max/2){toast('食料はもうありません。');return}if(S.wade||(S.brg&&S.plat===S.brg.r.p)){toast('川の中や吊り橋の上では、座って休めません。向こう岸まで進みます。',2.4);return}S.mode='rest';S.rest=NV?ALP.sit.t:TT.st.rest;toast(`食料がないので、座って${S.rest}秒休みます。スタミナが少しもどります。`,2.6);return}
     S.food--;S.eat={t:0};toast('歩きながら行動食を食べます。',1.8);return}
   // 道具：体の装備の場所と、リュックのます目を行き来する（engine/inv.js）
   invToggle(k);S.bag=false}
@@ -1508,15 +1512,15 @@ function engineStep(dt){T+=dt;if(!S)return;
   S.t+=dt;WIND.t+=dt;if(NV)nvTick(dt);WIND.v=windNow();
   if(!S.dead){
     if(S.t>=S.limit){onTimeUp();return}
-    lureTick(dt);
+    lureTick(dt);if(NV){alpTick(dt);if(S.halt)return}
     if(LV.cold&&!S.eq.rain)useSt(LV.cold*dt);
     if(S.eq.oxy){S.oxy=Math.max(0,S.oxy-dt*.6);if(S.oxy<=0){S.eq.oxy=false;toast('酸素ボンベが空になりました。')}}
     if(S.mode!=='walk'){S.burst=null;S.gustW=null;S.slip=null}
-    if(S.mode==='walk'){quickTick(dt);walkCtl(dt);{const tp0=PL[S.plat];if(S.mode==='walk'&&T-S.gnd<.12&&!KEY.L&&!KEY.R&&!S.dashing&&!S.wade&&!S.dizzy&&!S.eat){S.still=(S.still||0)+dt;if(tp0&&tp0.terrace)S.stam=Math.min(stCap(),S.stam+TT.st.terrace*dt);else if(S.still>TT.st.stillT)S.stam=Math.min(stCap(),S.stam+TT.st.still*dt)}else S.still=0}if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();hutTick(dt);if(S.halt)return;onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
-    else if(S.mode==='climb')climbCtl(dt);else if(S.mode==='rope')ropeCtl(dt);else if(S.mode==='mant')mantCtl(dt);else if(S.mode==='ledge')ledgeCtl(dt);else if(S.mode==='trav')travCtl(dt);
-    else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(stCap(),S.stam+TT.st.restSt);S.toldEmpty=0;S.toldLow=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
+    if(S.mode==='walk'){quickTick(dt);walkCtl(dt);{const tp0=PL[S.plat];if(S.mode==='walk'&&T-S.gnd<.12&&!KEY.L&&!KEY.R&&!S.dashing&&!S.wade&&!S.dizzy&&!S.eat){S.still=(S.still||0)+dt;if(tp0&&tp0.terrace)S.stam=Math.min(stCap(),S.stam+TT.st.terrace*dt);else if(S.still>TT.st.stillT)S.stam=Math.min(stCap(),S.stam+(NV?ALP.still:TT.st.still)*dt)}else S.still=0}if(S.mode==='walk'&&!S.halt){bigTick();if(S.halt)return;hintTick();hutTick(dt);if(S.halt)return;onWalk();if(S.plat===C.summitPlat&&CH.base.position.x>=C.summit){onSummit();return}}}
+    else if(S.mode==='climb')climbCtl(dt);else if(S.mode==='rope')ropeCtl(dt);else if(S.mode==='mant')mantCtl(dt);else if(S.mode==='drop')dropCtl(dt);else if(S.mode==='ledge')ledgeCtl(dt);else if(S.mode==='trav')travCtl(dt);
+    else if(S.mode==='rest'){S.rest-=dt;if(S.rest<=0){S.mode='walk';S.stam=Math.min(stCap(),S.stam+(NV?ALP.sit.st:TT.st.restSt));S.toldEmpty=0;S.toldLow=0;toast('休けいを終えました。スタミナが少しもどりました。')}}
     else if(S.mode==='trip')tripCtl(dt);
-    if(S.eat){S.eat.t+=dt;if(S.eat.t>=TT.st.eat){S.eat=null;S.stam=Math.min(stCap(),S.stam+TT.st.food);S.toldEmpty=0;S.toldLow=0;toast(`行動食を食べ終えました。スタミナが${TT.st.food}もどりました。`,2)}}
+    if(S.eat){S.eat.t+=dt;if(S.eat.t>=TT.st.eat){S.eat=null;if(NV)S.warm=Math.min(100,S.warm+ALP.cold.eat);S.stam=Math.min(stCap(),S.stam+TT.st.food);S.toldEmpty=0;S.toldLow=0;toast(`行動食を食べ終えました。スタミナが${TT.st.food}もどりました。`,2)}}
     if(!S.halt&&!S.dead){riverTick(dt);dirtTick(dt);scrTick(dt)}
     hypTick(dt);
     if(S.halt)return;
@@ -1541,7 +1545,7 @@ function hypTick(dt){if((!NV&&C.thinY<=-1e9)||!LV.dizzy){S.hyp=0;return}
   if(!D.asked&&D.t>1.3&&S.mode==='walk'){D.asked=1;miss('dizzy','空気がうすい所で酸素を使わずにいたので、めまいがしました。5 キーで酸素ボンベを使います。')}
   if(D.t>=D.dur){S.dizzy=null;S.dizCool=S.t+5;S.hyp=LV.dizzyT*.5}}
 // 物理を1こま進める（問題に答えている間は、体を止めて落石などだけ動かす）
-function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!fxOnly&&S.mode!=='mant'&&!(S.mode==='ledge'&&S.ledge.ph==='lunge'))Engine.update(E1,TT.step);Engine.update(E2,TT.step);
+function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!fxOnly&&S.mode!=='mant'&&S.mode!=='drop'&&!(S.mode==='ledge'&&S.ledge.ph==='lunge'))Engine.update(E1,TT.step);Engine.update(E2,TT.step);
   for(const f of S.fx)if(f.drop){f.vy+=.3;f.x+=f.vx;f.y+=f.vy;f.life-=dt}else if(f.puff){f.x+=f.vx;f.y+=f.vy;f.vy*=.96;f.r+=dt*14;f.life-=dt}S.fx=S.fx.filter(f=>{if(f.drop||f.puff)return f.life>0;if(f.fall&&f.position){f.age=(f.age||0)+dt;
     // 今いる道で少し跳ねたら、その下へ落ちていく（道に当たらなくする）
     if(f.age>2.2+(f.r||5)*.04&&f.collisionFilter.mask){f.collisionFilter={category:CAT.fx,mask:0}}
@@ -1550,12 +1554,153 @@ function physStep(dt,fxOnly){if(S.flash>0)S.flash=Math.max(0,S.flash-dt*2);if(!f
 function hintTick(){const x=CH.base.position.x;for(const h of C.hints){const k=h.p+h.x;if(!shownHint[k]&&S.plat===h.p&&Math.abs(x-h.x)<22){shownHint[k]=1;toast(h.t,3.4)}}}
 // カメラの近さ（1＝世界の1が画面の1）。大きいほど登山者が大きく見え、見える先が短くなる
 const ZOOM={walk:1.75,climb:2.3,ask:2.15},TZ=()=>ZOOM.walk;
-function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;const climbing=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='ledge'||S.mode==='trav';
+function camTick(dt){const b=S.dead?CH.torso:CH.base;let tx,ty;const climbing=S.mode==='climb'||S.mode==='rope'||S.mode==='mant'||S.mode==='drop'||S.mode==='ledge'||S.mode==='trav';
   if(climbing){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.62}else{tx=b.position.x-LW/Z*(.5-.16*S.face);ty=b.position.y-LH/Z*.6}
   // 問題に答えている間は、登山者に近づいて、画面の下のほうに見せる（上は問題のカード）
   const ask=!S.dead&&(S.state==='event'||S.state==='quiz');if(ask){tx=b.position.x-LW/Z*.5;ty=b.position.y-LH/Z*.86}
   if(S.dead&&S.dead.camMax!=null)ty=Math.min(ty,S.dead.camMax-LH/Z*.45);const k=1-Math.exp(-dt*4);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
   const zt=S.dead?1.55:ask?ZOOM.ask:climbing?ZOOM.climb:ZOOM.walk,nz=Z+(zt-Z)*(1-Math.exp(-dt*3));const mx=cam.x+LW/Z/2,my=cam.y+LH/Z/2;Z=nz;cam.x=mx-LW/Z/2;cam.y=my-LH/Z/2}
+
+/* ===== 登り方と、山の危険 =====
+   世界の山（作戦の山。NV があるとき）だけで働く。練習の山など、前の作り方の山では使わない。
+   ① 岩壁：手がかりの大きさ・ぬれ・浮き石を下から読んで、左右どちらの列を登るかをえらぶ
+   ② 支点：ロープを持っていれば、岩壁に支点を打てる。そのあとは、まちがえても支点の所で止まる
+   ③ 落石・雪崩・雷：前ぶれを見て、にげる・急いでわたる・しゃがむ
+   ④ 寒さ：体が冷えると、手がかじかみ、やがて動けなくなる
+   絵は engine/alpart.js。落石・雪崩・雷の起きやすさ（NV.rock・NV.ava・NV.thun）は、engine/env.js が天気・時刻・地形から計算する。 */
+/* ---- 先生が変えられる数 ---- */
+const ALP={
+ // 手がかり　hang＝つかまっている間に1秒でへるスタミナ（b 大きい・m ふつう・k 小さい）　move＝小さい手がかりへ動くとき、よけいにへるスタミナ　rest＝両手とも大きい手がかりのとき、1秒にもどるスタミナ
+ // wet・ice＝ぬれた手がかり・氷を、1つの手でつかんでいられる秒数（動かしつづければ、すべらない）
+ hold:{hang:{b:.1,m:.8,k:2},move:1.1,rest:6,wet:1.7,ice:1.2},
+ // 支点　n＝ロープといっしょに持っていく支点の数　gap＝前の支点から、どれだけ上なら打てるか　t＝打つのにかかる秒数　st＝打つときのスタミナ　hit＝支点で止まったときにへるスタミナ　rest＝止まったあとに残るスタミナの下限
+ pit:{n:3,gap:46,t:.7,st:4,hit:12,rest:28},
+ // 落石　min＝この危険度より上で起きる　every＝[危険度が低いとき, 高いとき] 何秒ごとか　warn＝前ぶれから落ちてくるまでの秒数　w＝落ちる所のはば（まん中から左右へ）
+ rock:{min:.1,every:[40,10],warn:1.5,w:42},
+ // 雪崩　min＝この危険度より上で起きる　k＝なだれの通り道にいる間、1秒に起きる割合（危険度1のとき）　warn＝音がしてから雪がとどくまでの秒数　part＝通り道のはば（雪の斜面の長さの何割か）　cool＝1回起きたあと、次に起きるまでの秒数
+ ava:{min:.08,k:.3,warn:1.8,part:.38,cool:24},
+ // 雷　min＝この危険度より上で起きる　every＝何秒ごとか　warn＝前ぶれ（しびれ・青い光）から落ちるまでの秒数
+ bolt:{min:.3,every:[26,13],warn:2.6},
+ // 寒さ　numb＝体のあたたかさがこれより下で、手がかじかむ　zero＝0のまま何秒で動けなくなるか　again＝次に起きるまでの秒数　eat＝食べるともどるあたたかさ
+ cold:{numb:38,zero:6,again:22,eat:14},
+ still:5,                 // 道で立ち止まっている間、1秒にもどるスタミナ
+ sit:{t:8,st:40},         // 食料がないときに、座って休む秒数と、もどるスタミナ
+ snow:{sp:.74,slip:.09}}; // アイゼンなしで雪の急な斜面を歩くとき：速さと、1秒に足をすべらせる割合
+// 岩壁の左右の列の種類（高さ108の間）　n＝段の数（少ないほど早い）　s＝手がかりの大きさ　wet＝水がしみ出している　ls＝浮き石の数
+const ALF={crimp:{n:3,s:'k'},ledge:{n:5,s:'b'},wet:{n:4,s:'m',wet:1},loose:{n:4,s:'m',ls:2}},ALFL=[[],['crimp','ledge'],['crimp','ledge','ledge','wet'],['crimp','ledge','wet','loose'],['crimp','ledge','wet','loose'],['crimp','ledge','wet','loose']];
+const ALFH=108;
+/* ---- 1回の登山のはじめ ---- */
+function alpInit(){S.al={rk:{n:.7+Math.random()*.5,ev:null},av:{cool:0,ev:null},bo:{n:.5+Math.random()*.5,ev:null},co:{z:0,again:0}};S.numb=0;S.drop=null;S.pitT=0;S.atold={};S.pit=!S.carry||S.carry.rope?ALP.pit.n:0;for(const w of C.walls)w.pits=[]}
+function alpTell(k,t,s){const o=S.atold||(S.atold={});if(o[k])return false;o[k]=1;toast(t,s||3.4);return true}
+const alKey=(a,b)=>INM.touch?b:a;
+/* ---- 岩壁の手がかり ----
+   s＝大きさ（b・m・k）、sd＝どちらの手のためか（L・R）、wet＝ぬれている、loose＝浮き石、lg＝足をのせて休める岩だな */
+const alpCx=(w,y)=>w.bx+14+(w.ex-w.bx-14)*wCl((w.by-y)/((w.by-w.top)||1),0,1);
+function alpHolds(w){for(let k=0;k<6;k++){w.holds=alpRows(w,k);alpSolve(w);const a=alpPair(w,alpCx(w,w.by-36),w.by-36);if(a&&alpV(w,a[0],a[1])<900)return}}
+function alpRows(w,k){const r=rng(w.seed*37+k*101+11),lv=LV.n,H=[],end=w.top+6,dy=LV.dy,fork=Math.abs(w.ex-w.bx-14)<52&&k<4;let id=0,y=w.by,i=0;w.forks=[];w.ledges=[];
+  const put=(x,v,sd,s,o)=>{const q={id:w.id+'_'+(id++),x:alpCx(w,v)+x+(r()-.5)*3,y:v,sd,s};if(o)Object.assign(q,o);H.push(q);return q},
+  // ふつうの段：左右に1つずつ。小さい手がかり・ぬれた手がかり・浮き石がまじる
+  norm=(v,safe)=>{const sz=()=>r()<.1+.05*lv?'k':'m',a=put(-13+(r()-.5)*4,v+(r()-.5)*4,'L',sz()),b=put(13+(r()-.5)*4,v+(r()-.5)*4,'R',sz()),q=r()<.5?a:b;
+    if(i>1&&!safe&&k<5&&r()<LV.loose*1.1){q.loose=1;q.s='m';put(q===a?-24:24,v+9,q.sd,'m')}else if(i>1&&r()<.05+.04*lv)q.wet0=1;i++},
+  row=()=>{y-=dy;norm(y)};
+  y-=36;norm(y);if(!fork||w.by-w.top>235)row();
+  while(y-end>ALFH+6){
+    if(fork){const P=ALFL[lv],a=P[Math.floor(r()*P.length)];let b=a;while(b===a)b=P[Math.floor(r()*P.length)];const y0=y;
+      [[-1,a],[1,b]].forEach(([sd,t])=>{const F=ALF[t],bad=[];while(bad.length<(F.ls||0)){const q=Math.floor(r()*(F.n-1))*2+(r()<.5?0:1);if(!bad.includes(q))bad.push(q)}
+        for(let j=1;j<=F.n;j++){const v=y0-ALFH*j/F.n;[0,1].forEach(h=>put(sd<0?[-26,-4][h]:[6,30][h],v,h?'R':'L',F.s,{f:sd,wet0:F.wet?1:0,loose:bad.includes((j-1)*2+h)?1:0}))}});
+      w.forks.push({y0,y1:y0-ALFH,l:a,r:b});y-=ALFH;i+=4}else{row();row();row()}
+    // 足をのせて休める岩だな
+    if(y-end>50){y-=dy;w.ledges.push(y);put(-12,y,'L','b',{lg:1});put(12,y,'R','b',{lg:1});i++}
+    if(y-end>ALFH+6+dy)row()}
+  const m=Math.max(1,Math.ceil((y-end)/dy-.15)),st=(y-end)/m;for(let j=1;j<=m;j++){y-=st;norm(j===m?end:y,j>m-2)}
+  if(w.snowy&&!w.ice)for(const h of H)if(!h.lg&&r()<.12+.05*lv)h.snow=true;
+  return H}
+// はじめに取りつく2つの手がかり（(x,y) に近く、つかめる組）
+function alpPair(w,x,y){let best=null,bs=1e9;for(const a of w.holds)for(const b of w.holds){if(a===b||a.gone||b.gone||a.loose||b.loose||a.x>=b.x||!okPair(a,b))continue;const s=Math.abs((a.y+b.y)/2-y)+Math.abs((a.x+b.x)/2-x)*.6+Math.abs(a.y-b.y)*.3;if(s<bs){bs=s;best=[a,b]}}return best}
+/* ---- 上のはしまでの、いちばんよい登り方（案内の輪と、行き止まりをさけるのに使う）。V＝両手の組から上のはしまでの手間 ---- */
+const alpCost=h=>1+(h.loose?1000:0)+(h.s==='k'?.55:h.s==='b'?-.12:0)+(h.wet||h.wet0?.5:0);
+function alpSolve(w){const H=w.holds,N=H.length,V=new Float32Array(N*N).fill(1e6),ok=[];H.forEach((h,i)=>{h.ix=i});for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(i!==j&&okPair(H[i],H[j])){ok.push([i,j]);if(H[i].y<=w.top+30&&H[j].y<=w.top+30)V[i*N+j]=0}
+  const c=H.map(alpCost),near=H.map((h,i)=>H.map((_,j)=>j).filter(j=>j!==i&&Math.abs(H[j].y-h.y)<84));
+  for(let n=0,ch=1;ch&&n<60;n++){ch=0;for(const [i,j] of ok){let b=V[i*N+j];for(const k of near[i])if(k!==j&&H[i].y-H[k].y>-16&&okPair(H[k],H[j])){const v=V[k*N+j]+c[k];if(v<b)b=v}for(const k of near[j])if(k!==i&&H[j].y-H[k].y>-16&&okPair(H[i],H[k])){const v=V[i*N+k]+c[k];if(v<b)b=v}if(b<V[i*N+j]-.001){V[i*N+j]=b;ch=1}}}
+  w.V=V;w.N=N}
+const alpV=(w,a,b)=>w.V&&a&&b?w.V[a.ix*w.N+b.ix]:0;
+const alpAfter=(cl,l,h)=>l==='LH'?alpV(cl.w,h,cl.H.RH):alpV(cl.w,cl.H.LH,h);
+// F・J で手をのばす先：まっすぐ上の手がかり。← → を押していると、その向きの手がかりをえらぶ
+function alpTarget(l){const cl=S.cl,w=cl.w,dir=(KEY.R?1:0)-(KEY.L?1:0),cur=cl.H[l],L=l==='LH';let best=null,bs=-1e9;
+  for(const h of w.holds){if(h.gone||occupied(h)||!canMove(l,h))continue;const up=cur.y-h.y,dx=h.x-cur.x;if(!(up>2||dir&&dx*dir>6&&up>-14))continue;
+    let sc=up-Math.abs(h.x-alpCx(w,h.y)-(L?-13:13))*.3-(h.sd!==(L?'L':'R')?14:0)+dir*dx*1.5;if(LV.guide==='on'&&!dir)sc-=(h.loose?80:0)+(h.wet?12:0);if(!h.loose&&alpAfter(cl,l,h)>900)sc-=70;
+    if(sc>bs){bs=sc;best=h}}
+  return best}
+// いちばんよい次の1手（案内・自動登り）
+function alpBest(){const cl=S.cl;let b=null;for(const l of LIMBS)for(const h of cl.w.holds){if(h.loose||!canMove(l,h)||cl.H[l].y-h.y<-14)continue;const v=alpCost(h)+alpAfter(cl,l,h)+(l===cl.lastL?.3:0);if(v<900&&(!b||v<b.v))b={l,h,v,sc:-v}}return b}
+// 岩壁に取りつくとき：そのときの天気で、手がかりをぬらす
+function alpStart(w){const g=NV.wg||0,cold=NV.T<-1;for(const h of w.holds){const q=hh(hashStr(h.id)%977);h.wet=!w.ice&&!!(h.wet0||g>.25&&q<g*.85&&!(h.s==='b'&&q>.25))||w.ice&&!!h.wet0;h.gl=h.wet&&cold?1:0}if(!w.pits)w.pits=[];alpSolve(w);S.pitT=0;
+  if(w.ice){const a=S.eq.hand==='axe',c=S.eq.feet==='cramp';if(!a||!c)alpTell('icew',`氷の壁です。${a?'':alKey('2 キーのピッケル','ピッケル')}${a||c?'':'と、'}${c?'':alKey('4 キーのアイゼン','アイゼン')}がないと、手がすぐにすべります。`,4)}
+  else if(w.forks&&w.forks.length)alpTell('fork','手がかりが左右の列に分かれています。大きい石は休めますが段が多く、小さい石は早いかわりに力を使います。'+alKey('← → を押しながら F・J で、列をえらびます。','つかみたい手がかりを、指でおしてえらびます。'),6)}
+// その手がかりを、1つの手でつかんでいられる秒数（0＝いつまでも）
+function alpGrip(h){const w=S.cl.w,A=ALP.hold;if(w.ice){const a=S.eq.hand==='axe',c=S.eq.feet==='cramp';return a&&c?(h.wet?A.wet*1.6:0):a||c?A.ice*2:A.ice}return h.wet?(h.gl?A.ice:A.wet)*(h.s==='k'?.8:1)*(1-.25*(S.numb||0)):0}
+// つかまっている間（1こま）。手がすべったら true
+function alpHang(dt){const cl=S.cl,w=cl.w,A=ALP.hold,mv=cl.mv,H=cl.H,N=1+.35*(S.numb||0);let d=0,big=!mv;if(!cl.g)cl.g={LH:{t:0},RH:{t:0}};
+  for(const l of LIMBS){const q=cl.g[l];if(mv&&mv.l===l&&mv.reach){q.h=null;q.t=0;continue}const h=H[l];if(q.h!==h){q.h=h;q.t=0}if(mv&&mv.l===l)continue;d=Math.max(d,A.hang[h.s]||A.hang.m);if(h.s!=='b')big=false;
+    const lim=alpGrip(h);if(lim)big=false;q.f=0;if(lim){q.t+=dt;q.f=q.t/lim;if(q.f>=1){q.t=q.f=0;cl.mv=null;cl.next=null;if(CH.grab[l])Composite.remove(E1.world,CH.grab[l]);CH.grab[l]=grabC(l,h,9);useSt(3);puff(h.x,h.y,2);
+      miss(w.ice||h.gl?'icehold':'wethold',w.ice?'氷にかけた手がすべりました。ピッケルとアイゼンをつけると、しっかり止まれます。':'ぬれた手がかりに長くつかまっていたので、手がすべりました。ぬれた岩では、止まらずに次の手を出します。');return true}}}
+  if(big){S.stam=Math.min(stCap(),S.stam+A.rest*(1-.5*NV.air)*dt);cl.rest=(cl.rest||0)+dt;if(S.stam>TT.st.low)S.toldEmpty=S.toldLow=0}else{useSt(d*N*dt);cl.rest=0}
+  // 支点を打つ：↓ を押しつづける
+  const y=(H.LH.y+H.RH.y)/2,L=w.pits[w.pits.length-1],can=S.pit>0&&!mv&&!S.al.rk.ev&&w.by-y>64&&(!L||L.y-y>ALP.pit.gap);S.pitOK=can;
+  if(can&&KEY.D){const o=S.pitT;S.pitT+=dt;if(Math.floor(o*5.6)!==Math.floor(S.pitT*5.6))sndSyn('hammer',.5);if(S.pitT>=ALP.pit.t){S.pitT=0;S.pit--;w.pits.push({x:(H.LH.x+H.RH.x)/2,y:y+5,t:T});useSt(ALP.pit.st);sndSyn('hammer',.9);toast(`支点を打って、ロープをかけました（のこり${S.pit}つ）。`,1.8)}}else S.pitT=0;
+  if(can&&S.pit===ALP.pit.n&&w.by-y>80)alpTell('pit',alKey('↓ を押しつづけると、岩に支点を打てます。','「支点」を押しつづけると、岩に支点を打てます。')+'まちがえて落ちても、支点の所で止まります。',4.5);
+  return false}
+/* ---- 支点で止まる ---- */
+const alpPitOn=()=>NV&&S&&S.mode==='climb'&&S.cl&&S.cl.w.pits&&S.cl.w.pits.length>0;
+function alpCatch(){const w=S.cl.w,p=w.pits.pop();releaseAll();S.cl=null;S.mode='drop';S.drop={t:0,w,p,x0:CH.base.position.x,y0:feetY(),y1:Math.min(w.by-4,p.y+70),sd:Math.random()<.5?-1:1};sndPlay('scream',.5)}
+function dropCtl(dt){const D=S.drop;D.t+=dt;const tf=Math.sqrt(2*Math.max(12,D.y1-D.y0)/1000),px=D.p.x;let x,y;
+  if(D.t<tf){const f=D.t/tf;y=D.y0+(D.y1-D.y0)*f*f;x=D.x0+(px+D.sd*7-D.x0)*f}
+  else{const u=D.t-tf;if(!D.hit){D.hit=1;S.shake=.4;sndPlay('rope',1);useSt(ALP.pit.hit);puff(px,D.y1-20,4)}const e=Math.exp(-u*3.2);y=D.y1+Math.sin(u*15)*6*e;x=px+D.sd*(7+Math.sin(u*5)*11)*e;
+    if(u>1.05){const w=D.w,h=alpPair(w,px,D.p.y+8)||alpPair(w,alpCx(w,w.by-36),w.by-36);S.drop=null;if(!h){S.cl={w};dropWall();return}S.mode='climb';S.cl={w,H:{LH:h[0],RH:h[1]},mv:null,idle:0,slipT:0};S.stam=Math.max(S.stam,Math.min(stCap(),ALP.pit.rest));setChar((h[0].x+h[1].x)/2,(h[0].y+h[1].y)/2+64);CH.grab.LH=grabC('LH',h[0],8);CH.grab.RH=grabC('RH',h[1],8);setFoot((h[0].x+h[1].x)/2,(h[0].y+h[1].y)/2+64);return}}
+  setChar(x,y)}
+/* ---- 落石 ---- */
+const alpRocky=p=>!!p&&(/[srwWkbya]/.test(p.ch||'')||p.zk==='rock'||p.zk==='scree')&&!(p.easy||p.terrace||p.river||p.bridge);
+const alpEv=(A,v)=>{const f=wCl((v-A.min)/(1-A.min),0,1);return A.every[0]+(A.every[1]-A.every[0])*Math.sqrt(f)};
+function alpRock(dt){const a=S.al.rk,A=ALP.rock,wall=S.mode==='climb'||S.mode==='rope',b=CH.base,p=PL[S.plat];
+  if(!a.ev){if(NV.rock<A.min||!(wall||S.mode==='walk'&&alpRocky(p)&&T-S.gnd<.2&&!S.wade))return;a.n-=dt/alpEv(A,NV.rock);if(a.n>0)return;a.n=.75+Math.random()*.55;
+    const vx=b.velocity.x;let x=b.position.x+(wall?0:Math.abs(vx)>.5?Math.sign(vx)*64:0);if(!wall)x=wCl(x,X0(p)+20,X1(p)-20);
+    a.ev={t:0,x,wall,p:wall?null:p.id,w:wall?(S.cl||S.rp).w:null,y:wall?b.position.y+8:surf(p,x)};sndPlay('rockfall',.35,1.5);sndSyn('crack',.6);
+    alpTell('rock',wall?'小石が落ちてきました。落石です！　'+alKey('↓ を押して','「身をよせる」を押して')+'、岩に体をよせます。':'小石が落ちてきました。落石です！　影の外へ、すぐに動きます。',3);return}
+  const e=a.ev;e.t+=dt;
+  if(!e.fall&&e.t>A.warn-.42){e.fall=1;alpStones(e);sndPlay('rockfall',.9)}
+  if(!e.done&&e.t>A.warn&&e.t<A.warn+.3){const here=e.wall?wall:S.plat===e.p&&S.mode==='walk'&&Math.abs(b.position.x-e.x)<A.w;
+    if(here&&!(wall&&KEY.D&&!(S.cl||S.rp).mv)){a.ev=null;miss('collapse',wall?'落石が当たりました。岩壁で小石が落ちてきたら、すぐに体を岩によせます。':'落石が当たりました。小石が落ちてきたら、影の外へ動きます。');return}
+    if(e.t>A.warn+.25){e.done=1;S.dodge=(S.dodge||0)+1}}
+  if(e.t>A.warn+1)a.ev=null}
+// 落ちてくる岩（E2 の物理で動く、見せるだけの岩）
+function alpStones(e){const top=cam.y-46,A=ALP.rock,p=e.p&&PL[e.p],D=Math.max(140,e.y-top),v0=(D/.42-210)/60;if(p)for(const q of C.plats)for(const s of q.fxSegs||[])s.collisionFilter.category=q===p?CAT.ter|CAT.cur:CAT.ter;
+  for(let i=0;i<9;i++){const r=i<3?8+Math.random()*4:3.4+Math.random()*3,b=Bodies.polygon(e.x+(i<3?[0,-.6,.6][i]*A.w+(Math.random()-.5)*10:(Math.random()-.5)*A.w*2),top-Math.random()*(i<3?16:120),6,r,{density:.003,friction:.3,restitution:.35,frictionAir:0,collisionFilter:{category:CAT.fx,mask:p?CAT.cur:0}});
+    Body.setVelocity(b,{x:(Math.random()-.5)*.7,y:v0*(.95+Math.random()*.1)});Body.setAngularVelocity(b,(Math.random()-.5)*.3);b.kind='rock';b.r=r;b.fall=1;Composite.add(E2.world,b);S.fx.push(b)}}
+/* ---- 雪崩：雪の急な斜面（p.steepsn）のまん中あたりに、なだれの通り道がある ---- */
+function alpGully(p){if(!p||!p.steepsn)return null;if(p.gu===undefined){const a=X0(p),b=X1(p),w=(b-a)*ALP.ava.part,c=a+(b-a)*(.42+.16*hh(Math.round(a)%911));p.gu=[c-w/2,c+w/2]}return p.gu}
+function alpAva(dt){const a=S.al.av,A=ALP.ava,p=PL[S.plat],gu=alpGully(p),x=CH.base.position.x;
+  if(!a.ev){if(!gu||NV.ava<A.min||S.mode!=='walk')return;const near=x>gu[0]-70&&x<gu[1]+70;if(near)alpTell('gully','ここは、なだれの通り道です。木がなく、雪のかたまりが落ちています。止まらずに、急いでわたります。',4);if(S.t<a.cool||x<gu[0]||x>gu[1])return;
+    if(Math.random()<NV.ava*A.k*dt){a.ev={t:0,p:p.id,g:gu};sndSyn('whump',1);sndPlay('avalanche',.6);S.shake=Math.max(S.shake||0,.3);alpTell('ava','足の下で「ドン」と音がしました。雪崩です！　通り道の外へ出ます。',2.6)}return}
+  const e=a.ev;e.t+=dt;if(e.t>A.warn-.3&&!e.r){e.r=1;sndPlay('avalanche',1)}if(e.t>A.warn-.4&&e.t<A.warn+.9)S.shake=Math.max(S.shake||0,.12);
+  if(!e.done&&e.t>A.warn&&e.t<A.warn+.7&&S.plat===e.p&&(S.mode==='walk'||S.mode==='trip')&&x>e.g[0]+4&&x<e.g[1]-4){a.ev=null;a.cool=S.t+A.cool;miss('avalanche','雪崩にまきこまれました。なだれの通り道では、雪がゆるむ昼すぎをさけ、1人ずつ急いでわたります。');return}
+  if(e.t>A.warn+.7&&!e.done){e.done=1;S.dodge=(S.dodge||0)+1}if(e.t>A.warn+1.8){a.ev=null;a.cool=S.t+A.cool}}
+/* ---- 雷：尾根や山頂では、しゃがんでやりすごす ---- */
+const alpHigh=p=>!!p&&!!(p.exposed||p.ridge||p.top);
+function alpBolt(dt){const a=S.al.bo,A=ALP.bolt,p=PL[S.plat],on=S.mode==='walk'&&alpHigh(p);
+  if(!a.ev){if(NV.thun<A.min)return;a.n-=dt/alpEv(A,NV.thun);if(a.n>0)return;a.n=.7+Math.random()*.6;if(!on){S.flash=.32;sndSyn('thunder',.45);alpTell('thun0','雷が近づいています。尾根や山頂に出る前に、低い所で待つこともできます。',3.6);return}
+    a.ev={t:0};sndSyn('buzz',.8);alpTell('bolt','髪の毛がさか立ち、道具が青く光っています。雷が落ちます！　'+alKey('↓ を押して','「しゃがむ」を押して')+'、その場でしゃがみます。',3);return}
+  const e=a.ev;e.t+=dt;if(Math.floor(e.t*2.5)!==Math.floor((e.t-dt)*2.5))sndSyn('buzz',.4+.4*e.t/A.warn);if(e.t<A.warn)return;a.ev=null;sndSyn('thunder',1);
+  if(on&&!(KEY.D&&!KEY.L&&!KEY.R&&T-S.gnd<.2)){S.flash=1;miss('lightning','雷が近くに落ちました。しびれや青い光は、雷が落ちる前ぶれです。すぐにしゃがみます。')}else{S.flash=.9;S.shake=.3;S.dodge=(S.dodge||0)+1}}
+/* ---- 寒さ ---- */
+function alpCold(dt){const a=S.al.co,A=ALP.cold;S.numb=wCl((A.numb-S.warm)/A.numb,0,1);if(S.warm<A.numb)alpTell('numb','体が冷えて、手がかじかんできました。'+(S.eq.rain?'':alKey('雨具（7）を着る、','雨具を着る、'))+'食べる、山小屋やキャンプで休むと、あたたまります。',4);
+  if(S.warm>.5){a.z=Math.max(0,a.z-dt);return}a.z+=dt;if(a.z>A.zero&&S.t>a.again&&S.mode==='walk'&&T-S.gnd<.2&&!S.slip){a.z=0;a.again=S.t+A.again;miss('cold','体が冷えきって、足が動かなくなりました。食べて、雨具を着て、山小屋やキャンプであたたまります。')}}
+// 危険の1こま（engineStep から）
+function alpTick(dt){if(!S.al)return;NV.wg=wCl((NV.wg||0)+dt*(NV.rain>.1?.06*NV.rain:-.006*(1+2*NV.sun)),0,1);if(S.mode==='walk'||S.mode==='climb'||S.mode==='rope'||S.mode==='trip'){alpRock(dt);if(S.halt)return;alpAva(dt);if(S.halt)return;alpBolt(dt);if(S.halt)return;alpCold(dt)}}
+// 雪の急な斜面で、アイゼンがないとき：おそくなり、ときどき足をすべらせる（walkCtl から）。戻り値＝速さの割合
+function alpSnow(p,dir,gnd,dt){if(!NV||!p.steepsn||S.eq.feet==='cramp')return 1;alpTell('cramp','雪の急な斜面です。'+alKey('4 キーで','')+'アイゼンをつけると、すべりにくくなります。',3);
+  if(gnd&&dir&&!S.slip&&S.t>(S.slipCool||0)&&Math.random()<ALP.snow.slip*dt)S.slip={t:0,dur:S.eq.hand==='axe'?.5:1.2+Math.random()*.6,v:0};return ALP.snow.sp}
+// 問題に正しく答えたあと（onMissOk から）
+function alpOk(type){const s=S;if(type==='cold')s.warm=Math.max(s.warm,34);if(s.ev&&s.ev.pit){alpCatch();return}if(type==='tired'&&s.mode==='climb'){if(s.ev)s.stam=Math.max(s.stam,20);else dropWall()}if(s.al){s.al.rk.ev=s.al.av.ev=s.al.bo.ev=null}}
 
 /* ===== 川（歩いてわたる浅い川・吊り橋かロープでわたる深い川）・増水・体の汚れ・山小屋へ運ぶ物資 =====
    川の場所と形は engine/gen.js の genCourse が決める（C.rivers）。
@@ -1675,7 +1820,7 @@ function sweptTick(dt){const d=S.dead,t=CH.torso.position,wt=waterAt(t.x)||water
   for(const o of [CH.base,CH.torso,CH.armL,CH.armR]){Body.setVelocity(o,{x:o.velocity.x*.8+.25,y:(top+bob-6-o.position.y)*.12})}
   Body.setAngularVelocity(CH.torso,CH.torso.angularVelocity*.9+.01);if(wt&&Math.random()<dt*8)stirWater(t.x,1.5,dt,1);dirtAdd('wet',dt*4,80)}
 /* ---- 問題に正しく答えたあと ---- */
-function onMissOk(type){if(!S)return;
+function onMissOk(type){if(!S)return;if(NV)alpOk(type);
   if(type==='ford'){S.stam=Math.min(stCap(),Math.max(S.stam,RIV.ford.ok));S.fordOK=S.t+6}
   if(type==='trav'&&S.tv){const v=S.tv;v.mv=null;v.next=null;v.last=null;for(const k of LIMBS)travGrab(k,2);for(const b of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(b,{x:b.velocity.x*.1,y:b.velocity.y*.3});S.stam=Math.max(S.stam,20)}}
 /* ---- 体の汚れ（wet＝水にぬれる、mud＝泥、snow＝雪）。a＝濃さ（0〜1）、h＝足もとからの高さ（px） ---- */
@@ -2148,6 +2293,19 @@ function sndLoop(kind,vol,rate){if(!SND.ctx)return;let L=SND.loops[kind];const t
 function sndStopAll(){for(const k in SND.loops){const L=SND.loops[k];try{L.g.gain.setTargetAtTime(0,SND.ctx.currentTime,.3);L.s.stop(SND.ctx.currentTime+1.2)}catch(e){}delete SND.loops[k]}}
 // 山を登りはじめるときに、くり返す音（風など）の種類を選びなおす
 function sndNewClimb(){sndStopAll();for(const k in SNDLIST)SND.pick[k]=Math.floor(Math.random()*SNDLIST[k].length)}
+// 音のファイルがない音は、その場で作って鳴らす：thunder 雷・buzz 静電気・hammer 支点を打つ・whump 雪が動く・crack 石がはがれる・tick 時計・paper 紙をめくる・stamp はんこ
+let SNOISE=null;
+function sndSyn(k,vol){if(!SND.ctx||!SND.on)return;const c=SND.ctx,t=c.currentTime,v=vol==null?1:vol;if(!SNOISE){SNOISE=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=SNOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const nz=(at,len,type,f0,f1,g0,q)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=SNOISE;f.type=type;f.Q.value=q||.8;f.frequency.setValueAtTime(f0,t+at);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+at+len);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(Math.max(.0002,g0*v),t+at+Math.min(.03,len*.2));g.gain.exponentialRampToValueAtTime(.0001,t+at+len);s.connect(f);f.connect(g);g.connect(SND.out);s.start(t+at,Math.random());s.stop(t+at+len+.05)},
+    os=(at,len,type,f0,f1,g0)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+at+len);g.gain.setValueAtTime(g0*v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);o.connect(g);g.connect(SND.out);o.start(t+at);o.stop(t+at+len+.05)};
+  if(k==='thunder'){nz(0,.18,'highpass',1800,700,.5);nz(.02,2.6,'lowpass',420,70,1.3);nz(.5,1.4,'lowpass',240,60,.8)}
+  else if(k==='buzz'){for(let i=0;i<5;i++)nz(i*.07,.05,'bandpass',3400+Math.random()*1800,2600,.16,6)}
+  else if(k==='hammer'){os(0,.22,'triangle',2350,2100,.22);os(0,.1,'square',3900,3300,.05);nz(0,.05,'highpass',2500,1800,.2)}
+  else if(k==='whump'){os(0,.55,'sine',96,34,.9);nz(0,.5,'lowpass',260,60,.7)}
+  else if(k==='crack'){for(const d of [0,.09,.21,.34])nz(d,.06,'bandpass',900+Math.random()*900,500,.34,2)}
+  else if(k==='tick'){os(0,.03,'square',2600,1900,.035)}
+  else if(k==='paper'){nz(0,.16,'highpass',2200,4200,.16);nz(.13,.2,'bandpass',3000,1700,.12,1)}
+  else if(k==='stamp'){os(0,.12,'sine',150,60,.7);nz(0,.09,'lowpass',900,200,.5)}}
 // 1こまごとに、ようすに合わせて環境音の大きさを変える
 function sndTick(){if(!SND.ctx)return;if(!S||!C){for(const k in SND.loops)sndLoop(k,0);return}
   const play=!S.dead&&S.state!=='done',calm=S.state&&S.state!=='run'&&S.state!=='fall'?.45:1,b=CH&&CH.base;
@@ -2282,12 +2440,17 @@ function bdPose(o){const c=CH,b=c.base,vx=b.velocity.x,vy=b.velocity.y,gnd=T-S.g
     // 手は、つかんでいる手がかりの上。動かしている手は、弧をかいて次の手がかりへ
     for(const l of LIMBS){const h=cl.H[l]||handPt(l);H[l]={x:h.x,y:h.y+1}}if(mv){const f=cl.H[mv.l],u=bEase(Math.min(1,mv.t*1.05)),q=Math.sin(u*Math.PI);H[mv.l]={x:bLerp(f.x,mv.to.x,u)+(mv.l==='LH'?-1:1)*q*5,y:bLerp(f.y,mv.to.y,u)+1-q*3}}
     bdHang(R0,H,64,0,o.dt);R0.a=bClamp(t*.4,-.22,.22);
+    // 世界の山：支点を打つ・大きい手がかりで片手ずつ休める・岩に体をよせる
+    let hug=0;if(NV&&!mv){if(S.pitT>0){H.RH={x:(cl.H.LH.x+cl.H.RH.x)/2+7,y:(cl.H.LH.y+cl.H.RH.y)/2+3-Math.abs(Math.sin(S.pitT*17.6))*10}}else if(KEY.D)hug=1;else if(cl.rest>.45){const l=Math.floor(T/1.5)%2?'LH':'RH',q=H[l];H[l]={x:q.x+(l==='LH'?-9:9)+Math.sin(T*22)*1.3,y:q.y+37}}}
     st={f:'B',d:1,hA:bdLocal(R0,H.RH),hB:bdLocal(R0,H.LH),fA:[10,-Math.max(0,s)*13-1,-1],fB:[-10,-Math.max(0,-s)*13-1,1],tilt:s*.05+(mv?(mv.l==='RH'?.06:-.06):0),headY:mv?-1.5:0,bob:Math.sin(T*2.4)*.5};
+    if(hug){st.crouch=.4;st.headY=5;st.tilt=0;st.bob=Math.sin(T*26)*.35}
     if(!mv&&Math.abs(wv)>.72){st.crouch=.25;st.headY=3;st.tilt=-Math.sign(wv)*.06}if(S.stam<TT.st.low)st.bob+=Math.sin(T*24)*.5;return{key:'climb',st,R0,d:1,turn:0}}
   if(S.mode==='rope'){const r=S.rp,mv=r.mv,ll=mv?mv.l:r.last;BV.fs+=((ll==='LH'?1:ll==='RH'?-1:0)-BV.fs)*Math.min(1,o.dt*9);const s=BV.fs,H={},sp=i=>{const q=r.segs[bClamp(Math.round(i),0,r.segs.length-1)].position;return{x:q.x,y:q.y}};
     for(const l of LIMBS)H[l]=sp(r.on[l]);if(mv){const u=bEase(Math.min(1,mv.t)),a=sp(r.on[mv.l]+3),z=H[mv.l];H[mv.l]={x:bLerp(a.x,z.x,u)+Math.sin(u*Math.PI)*4,y:bLerp(a.y,z.y,u)}}
     bdHang(R0,H,66,-12,o.dt);R0.a=bClamp(t*.4,-.2,.2)-.05;
     st={f:'B',d:1,hA:bdLocal(R0,H.RH),hB:bdLocal(R0,H.LH),fA:[12,-Math.max(0,s)*13-1,-1],fB:[-7,-Math.max(0,-s)*13-1,1],tilt:.05+s*.04,bob:Math.sin(T*2.4)*.5};if(S.stam<TT.st.low)st.bob+=Math.sin(T*24)*.5;return{key:'rope',st,R0,d:1,turn:0}}
+  if(S.mode==='drop'){const D=S.drop,w=T*12,hit=D.hit,u=hit?Math.min(1,(D.t-Math.sqrt(2*Math.max(12,D.y1-D.y0)/1000))/.5):0;R0.a=hit?Math.sin(T*5)*.12*(1-u*.6):D.sd*.18;o.front='both';o.mouth=hit?'o':'O';   // 落ちて、支点のロープで止まる
+    st=hit?{d:1,sit:.7,hA:[7,-58],hB:[-4,-50],fA:[17+Math.sin(w*.4)*2,-9,-1],fB:[9,-3+Math.sin(w*.4+1)*2,-1],lean:-.22,headY:2}:{d:1,str:1.7,hA:[31,-70+Math.sin(w)*5],hB:[-31,-72+Math.cos(w)*5],fA:[11,-9+Math.sin(w)*4],fB:[-10,-5+Math.cos(w)*4],lean:-.1};return{key:'drop'+(hit?'h':''),st,R0,d:1,turn:0,fast:1}}
   if(S.mode==='trav'){const v=S.tv,mv=v.mv,xm=(v.on.LH+v.on.RH)/2;if(BV.key!=='trav')BV.hx=xm;BV.hx+=(xm-BV.hx)*Math.min(1,o.dt*7);const x0=BV.hx,H={LH:{x:x0-9},RH:{x:x0+9}};let k=0;
     if(mv){const u=Math.min(1,mv.t);k=Math.sin(u*Math.PI);H[mv.l].x+=(mv.l==='LH'?7:6)*Math.sin(u*Math.PI)}for(const l of LIMBS)H[l].y=ropeY(v.r,H[l].x)+1-(mv&&mv.l===l?k*5:0);
     R0.x=x0;R0.y=ropeY(v.r,x0)+94*PS;R0.a=bClamp(t*.5+vx*.05,-.2,.2);const w=Math.sin(T*2.2),L=mv&&mv.l==='LH'?1:-1;o.front='both';
@@ -2473,7 +2636,7 @@ function flatMass(){W();const V=VIEW(),x0=V.x0-140,x1=V.x1+140,y0=V.y0-140,y1=V.
   G.strokeStyle=FI;G.lineWidth=2;G.beginPath();ENV.forEach((e,i)=>i?G.lineTo(e[0],e[1]):G.moveTo(e[0],e[1]));G.stroke();
   for(const gp of C.gaps){const pa=C.plats.find(p=>Math.abs(X1(p)-gp.a)<2),pb=C.plats.find(p=>Math.abs(X0(p)-gp.b)<2);if(pa&&pb)flGap(gp,surf(pa,gp.a),surf(pb,gp.b))}}
 // 岩壁：たての割れ目がある岩。一枚岩（ロープ）は、なめらかな灰色の板
-function flWall(w){const V=VIEW(),a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;if(b<V.x0-20||a>V.x1+20||w.by<V.y0-20||w.top>V.y1+20)return;const sd=w.seed%97,H=w.by-w.top,sn=w.snowy,c=w.rope?['#a3a9ae','#8c9298','#bcc2c6']:sn?['#9aa3ad','#808a95','#b5bec7']:['#a08c74','#85725c','#b8a58c'];
+function flWall(w){const V=VIEW(),a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;if(b<V.x0-20||a>V.x1+20||w.by<V.y0-20||w.top>V.y1+20)return;const sd=w.seed%97,H=w.by-w.top,sn=w.snowy,c=w.rope?['#a3a9ae','#8c9298','#bcc2c6']:w.ice&&NV?['#a9d3ea','#84b8d6','#d3edf9']:sn?['#9aa3ad','#808a95','#b5bec7']:['#a08c74','#85725c','#b8a58c'];
   const L=[],R2=[];for(let y=w.by+4;y>w.top;y-=w.rope?60:20)L.push([a+(h2(y,sd)-.5)*(w.rope?3:11),y]);L.push([a+3,w.top]);for(let y=w.top;y<w.by;y+=w.rope?60:20)R2.push([b+(h2(y,sd+5)-.5)*(w.rope?3:11),y]);R2.push([b,w.by+4]);
   const P=L.concat(R2);G.fillStyle=FIA(.16);G.save();G.translate(9,7);fPoly(P,FIA(.16));G.restore();fPoly(P,c[0]);G.save();G.beginPath();P.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.closePath();G.clip();
   if(w.rope){G.fillStyle=c[2];for(let i=0;i<3;i++){const y=w.top+H*(.12+i*.32);fPoly([[a,y+46],[b,y-10],[b,y+9],[a,y+65]],c[2])}G.fillStyle=c[1];G.fillRect(b-11,w.top,16,H+6);G.strokeStyle=FIA(.3);G.lineWidth=1.2;for(let i=0;i<4;i++){const y=w.top+H*(.2+i*.22),x=a+14+h2(i,sd)*(b-a-50);G.beginPath();G.moveTo(x,y);G.lineTo(x+22,y+4);G.lineTo(x+30,y+13);G.stroke()}}
@@ -2529,9 +2692,9 @@ function flGround(p){const x0=X0(p),x1=X1(p),V=VIEW();if(x1<V.x0-60||x0>V.x1+60)
   else if(!snow)for(let x=x0+10;x<x1-8;x+=22+hh(x)*46){const y=surf(p,x);G.fillStyle=P.stone;G.strokeStyle=FI;G.lineWidth=1.1;G.beginPath();G.ellipse(x,y,2.4+hh(x+1)*2,1.8,0,Math.PI,0);G.closePath();G.fill();G.stroke()}
   G.lineCap='butt'}
 function flDeco(d){const x=d.x,y=d.y+1,h=d.h;({prop_pine:()=>flPine(x,y+3,h*1.05,d.v),prop_haimatsu:()=>flBush(x,y,h*1.05,d.v),prop_flora:()=>flFlower(x,y,h*1.1,d.v),prop_boulder:()=>flRock(x,y,h*1.15,d.v,false),prop_boulder_snow:()=>flRock(x,y,h*1.2,d.v,true),prop_cairn:()=>flCairn(x,y,h,d.v),prop_pole:()=>flPole(x,y,h,d.v),prop_ice:()=>flIce(x,y,h,d.v)}[d.k]||(()=>{}))()}
-function flatTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140,vy0=V.y0-60,vy1=V.y1+160;G.lineJoin='round';for(const d of DECO)if(d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)flDeco(d);
+function flatTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140,vy0=V.y0-60,vy1=V.y1+160;G.lineJoin='round';if(NV)for(const p of C.plats)alTrail0(p);for(const d of DECO)if(d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)flDeco(d);
   for(const p of C.plats.slice().sort((a,b)=>Math.min(...a.pts.map(q=>q[1]))-Math.min(...b.pts.map(q=>q[1]))))if(!p.bridge&&!p.cr&&X1(p)>vx0&&X0(p)<vx1)flGround(p);
-  for(const w of C.walls)flWall(w);
+  for(const w of C.walls){flWall(w);if(NV)alWall(w)}if(NV)for(const p of C.plats)alTrail1(p);
   for(const p of C.plats){if(p.bridge||p.cr||X1(p)<vx0||X0(p)>vx1)continue;
     // ガレ場（足もとがくずれる所）：とがった小石を敷きつめる
     for(const s of p.scree||[])for(let x=s[0];x<s[1];x+=6.5){const y=surf(p,x)+2.5,r=2.6+hh(x)*2.6,q=hh(x*3);fPoly([[x-r,y+1.6],[x-r*.5,y-r*(.7+q*.5)],[x+r*.5,y-r*.8],[x+r,y+1.6]],q<.4?'#8b847a':q<.7?'#aaa398':'#c1bab0',FI,1.1)}
@@ -2812,6 +2975,68 @@ function wchDraw(x,cx,cy,r,o){const A=h=>((h%12)+12)%12/12*Math.PI*2-Math.PI/2,I
   x.fillStyle='rgba(255,255,255,.09)';x.beginPath();x.ellipse(-16,-24,36,20,-.6,0,7);x.fill();if(nt){x.fillStyle='rgba(120,220,170,.08)';x.beginPath();x.arc(0,0,59,0,7);x.fill()}
   x.restore()}
 
+/* ===== 登り方と危険の絵（描画） =====
+   計算は engine/alp.js。ここでは、手がかり・岩壁のようす・くさりとはしご・支点とロープ・落石の影・なだれの通り道・雷の前ぶれをかく。
+   動かない物（alWall・alTrail）は、下書き（draw.js の bakeTile）に一度だけかく。 */
+/* ---- 手がかり：大きさ（b・m・k）・ぬれ・浮き石・氷が、下から見てわかるように ---- */
+const ALHC={rock:['#dccbab','#b09d7c','#efe3c8'],wet:['#7f93a6','#5e7285','#b9cfdf'],loose:['#c3a77f','#96805f','#dcc7a3'],ice:['#cfeaf8','#8fc3df','#ffffff'],gl:['#a9cfe6','#6fa3c6','#e6f6ff']};
+function alHold(h,hot,ice){const v=hashStr(h.id)%50,big=h.s==='b',sm=h.s==='k',w=(big?12.4:sm?4.7:7.6)+hh(v)*(big?1.6:.9),t=(big?7.6:sm?3.7:5.2)+hh(v+3)*.8,x=h.x,y=h.y,c=ALHC[ice?(h.loose?'gl':'ice'):h.loose?'loose':h.gl?'gl':h.wet?'wet':'rock'];
+  const P=big?[[x-w,y-t*.35],[x-w*.82,y-t],[x+w*.8,y-t],[x+w,y-t*.3],[x+w*.62,y+t*.75],[x-w*.6,y+t*.8]]:[[x-w,y+1],[x-w*.6,y-t*.8],[x+w*.35,y-t],[x+w,y-t*.1],[x+w*.5,y+t*.8],[x-w*.5,y+t*.75]];
+  G.lineJoin='round';fPoly(P.map(q=>[q[0]+1.2,q[1]+2.6]),FIA(.28));fPoly(P,hot?'#ffe7a6':c[0]);
+  if(big){fPoly([P[0],P[3],P[4],P[5]],c[1]);fPoly([P[1],P[2],[x+w*.9,y-t*.55],[x-w*.9,y-t*.6]],c[2])}else{fPoly([P[3],P[4],P[5],[x-w*.1,y+.6]],c[1]);if(!sm)fPoly([P[1],P[2],[x+w*.3,y-t*.5],[x-w*.4,y-t*.4]],c[2])}
+  fPoly(P,null,hot?'#b4690e':FI,hot?2:sm?1.3:1.7);
+  if(h.wet&&!h.gl){const u=(T*.9+v*.13)%1;G.fillStyle='#e6f4fd';G.beginPath();G.ellipse(x-w*.25,y-t*.45,w*.3,1.1,-.2,0,7);G.fill();G.fillStyle='#7fbbe2';G.strokeStyle=FIA(.6);G.lineWidth=.9;const dy=y+t*.7+u*13;G.globalAlpha=1-u*u;G.beginPath();G.moveTo(x+w*.3,dy);G.quadraticCurveTo(x+w*.3+2.6,dy+4.6,x+w*.3,dy+5.2);G.quadraticCurveTo(x+w*.3-2.6,dy+4.6,x+w*.3,dy);G.fill();G.stroke();G.globalAlpha=1}
+  if(h.gl||ice){G.strokeStyle='#fff';G.lineWidth=1.3;G.beginPath();G.moveTo(x-w*.5,y-t*.1);G.lineTo(x-w*.1,y-t*.6);G.moveTo(x-w*.1,y+t*.1);G.lineTo(x+w*.2,y-t*.35);G.stroke()}
+  if(h.snow){G.fillStyle='#fbfdff';G.strokeStyle=FI;G.lineWidth=1;G.beginPath();G.ellipse(x,y-t*.75,w*.8,2.6,0,0,7);G.fill();G.stroke()}
+  if(h.loose){G.strokeStyle='#33261a';G.lineWidth=1.5;G.beginPath();G.moveTo(x-w*.6,y-t*.65);G.lineTo(x-1,y-.2);G.lineTo(x-w*.35,y+t*.65);G.moveTo(x-1,y-.2);G.lineTo(x+w*.6,y-t*.35);G.moveTo(x+w*.1,y-t*.15);G.lineTo(x+w*.3,y+t*.6);G.stroke();
+    G.fillStyle='#8d7a5e';for(let i=0;i<3;i++){const u=(T*.55+i*.33+v*.07)%1;G.globalAlpha=1-u;G.fillRect(x-4+i*4,y+t*.8+u*u*16,1.7,1.7)}G.globalAlpha=1}}
+/* ---- 岩壁：左右の列のようす（なめらかな面・段のある岩・水のしみ・われた岩）と、岩だな・くさり・はしご ---- */
+function alWall(w){const V=VIEW();if(Math.max(w.bx,w.ex)+60<V.x0||Math.min(w.bx,w.ex)-60>V.x1||w.by<V.y0-20||w.top>V.y1+20)return;const ice=w.ice;G.lineJoin='round';
+  for(const f of w.forks||[])for(const [sd,t] of [[-1,f.l],[1,f.r]]){const n=6,L=[],R2=[];for(let i=0;i<=n;i++){const y=f.y0-6+(f.y1-f.y0-4)*i/n,c=alpCx(w,y);L.push([c+(sd<0?-39:2)+(h2(i,sd+w.seed%31)-.5)*5,y]);R2.push([c+(sd<0?1:43)+(h2(i+9,sd+w.seed%31)-.5)*5,y])}const P=L.concat(R2.slice().reverse()),clip=()=>{G.beginPath();P.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.closePath();G.clip()};
+    G.save();clip();const x0=Math.min(...P.map(q=>q[0])),x1=Math.max(...P.map(q=>q[0])),yt=f.y1-10,yb=f.y0;
+    if(t==='crimp'){G.fillStyle=ice?'rgba(226,245,253,.75)':w.snowy?'rgba(205,214,222,.85)':'rgba(206,184,152,.8)';G.fillRect(x0,yt,x1-x0,yb-yt);G.fillStyle='rgba(255,255,255,.28)';for(let i=0;i<3;i++){const x=x0+6+i*13;G.beginPath();G.moveTo(x,yb);G.lineTo(x+16,yt);G.lineTo(x+21,yt);G.lineTo(x+5,yb);G.fill()}}
+    else if(t==='ledge'){for(let y=yb;y>yt;y-=21.6){G.fillStyle=ice?'#e9f7fd':w.snowy?'#c2cbd3':'#c9b492';G.fillRect(x0,y-25,x1-x0,5.4);G.fillStyle=ice?'#79b2d2':w.snowy?'#6d7883':'#6f5a43';G.fillRect(x0,y-19.6,x1-x0,3)}}
+    else if(t==='wet'){G.fillStyle=ice?'rgba(96,160,200,.5)':'rgba(52,68,84,.55)';for(let i=0;i<4;i++){const x=x0+3+i*10,wd=5+h2(i,w.seed%17)*7;G.beginPath();G.moveTo(x,yt);G.quadraticCurveTo(x+4,(yt+yb)/2,x-1,yb+4);G.lineTo(x+wd,yb+4);G.quadraticCurveTo(x+wd-3,(yt+yb)/2,x+wd+1,yt);G.fill()}G.strokeStyle='rgba(190,224,245,.75)';G.lineWidth=1.2;for(let i=0;i<4;i++){const x=x0+7+i*10;G.beginPath();G.moveTo(x,yt+6+i*9);G.lineTo(x+1,yt+30+i*13);G.stroke()}}
+    else{G.fillStyle=ice?'rgba(255,255,255,.6)':'rgba(160,132,98,.75)';G.fillRect(x0,yt,x1-x0,yb-yt);G.strokeStyle=FIA(.62);G.lineWidth=1.7;for(let i=0;i<7;i++){const y=yb-8-i*16,x=x0+3+h2(i,w.seed%23)*8;G.beginPath();G.moveTo(x,y);G.lineTo(x+11,y-7-h2(i,3)*6);G.lineTo(x+22,y-1);G.lineTo(x+34,y-10*h2(i,5));G.moveTo(x+11,y-7);G.lineTo(x+14,y+8);G.stroke()}}
+    G.restore();G.strokeStyle=FIA(.34);G.lineWidth=1.5;G.beginPath();(sd<0?R2:L).forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.stroke()}
+  // 足をのせて休める岩だな
+  for(const y0 of w.ledges||[]){const y=y0+33,c=alpCx(w,y0);fPoly([[c-31,y+1],[c-27,y-3],[c+27,y-3],[c+33,y+1],[c+25,y+8],[c+4,y+11],[c-23,y+9]],ice?'#8fc3df':w.snowy?'#818d98':'#85725c',FI,1.8);fPoly([[c-29,y+.6],[c-26,y-2.6],[c+26,y-2.6],[c+30,y+.6]],ice||w.snowy?'#f8fcff':'#e2cfa8')}
+  if(w.fixed==='ladder'){const x=w.bx+14,n=Math.floor((w.by-w.top)/11);for(const [lw,c] of [[6.4,FI],[3.4,'#b9c3cb']]){G.strokeStyle=c;G.lineWidth=lw;G.lineCap='round';G.beginPath();for(const q of [-11,11]){G.moveTo(x+q,w.by);G.lineTo(x+q,w.top-13)}G.stroke()}for(const [lw,c] of [[5,FI],[2.4,'#dfe6eb']]){G.strokeStyle=c;G.lineWidth=lw;G.beginPath();for(let i=0;i<=n;i++){const y=w.by-6-i*11;if(y<w.top-10)break;G.moveTo(x-10,y);G.lineTo(x+10,y)}G.stroke()}G.lineCap='butt'}
+  else if(w.fixed==='chain'){for(let y=w.top+22;y<w.by-20;y+=46){G.fillStyle='#8b959d';G.strokeStyle=FI;G.lineWidth=1.6;G.beginPath();G.arc(w.bx+14,y,4.2,0,7);G.fill();G.stroke()}if(!S||!S.rp||S.rp.w!==w){const P=[];for(let y=w.top-2;y<=w.by-8;y+=9)P.push([w.bx+14+Math.sin(y*.05)*1.2,y]);alChain(P)}}}
+// くさり：たてと横の輪を、かわるがわるかく
+function alChain(P){G.lineJoin='round';for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],an=Math.atan2(b[1]-a[1],b[0]-a[0]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;G.save();G.translate(x,y);G.rotate(an);for(const [lw,c] of [[3.8,FI],[1.8,'#c6cfd6']]){G.strokeStyle=c;G.lineWidth=lw;G.beginPath();if(i%2)G.roundRect(-6,-2.7,12,5.4,2.7);else{G.moveTo(-5,0);G.lineTo(5,0)}G.stroke()}G.restore()}}
+/* ---- 支点とロープ ---- */
+function alPits(){W();const cur=S.cl?S.cl.w:S.drop?S.drop.w:S.mode==='mant'&&S.mant.w&&!S.mant.w.rope?S.mant.w:null;for(const w of C.walls){const P=w.pits;if(!P||!P.length&&!(S.drop&&S.drop.w===w))continue;
+    if(w===cur){const b=S.mode==='drop'?{x:CH.base.position.x,y:feetY()-20}:BV.hg?{x:BV.hg.x,y:BV.hg.y-20}:{x:CH.torso.position.x,y:CH.torso.position.y+6},L=(S.drop?P.concat([S.drop.p]):P).slice(),R2=[[w.bx+4,w.by-2]];for(const p of L){const a=R2[R2.length-1];R2.push([(a[0]+p.x)/2+3,(a[1]+p.y)/2]);R2.push([p.x,p.y+4])}const a=R2[R2.length-1],sl=S.drop&&S.drop.hit?0:Math.max(0,Math.min(16,(a[1]-b.y)*.16));R2.push([(a[0]+b.x)/2-sl*.4,(a[1]+b.y)/2+sl]);R2.push([b.x,b.y]);flRope(R2,2.2);if(S.drop)alPit(S.drop.p)}
+    for(const p of P)alPit(p)}
+  // 打っている途中：岩に入っていくくさび
+  if(S.pitT>0&&S.cl){const H=S.cl.H,x=(H.LH.x+H.RH.x)/2,y=(H.LH.y+H.RH.y)/2+5,f=S.pitT/ALP.pit.t;alPit({x:x+(1-f)*4,y:y-(1-f)*2});for(let i=0;i<4;i++){const u=(T*7+i*.25)%1;G.fillStyle='#ffd25a';G.globalAlpha=1-u;G.fillRect(x+Math.cos(i*2+T*30)*u*11,y+Math.sin(i*2.6+T*21)*u*9,2,2)}G.globalAlpha=1}}
+function alPit(p){G.save();G.translate(p.x,p.y);G.strokeStyle=FI;G.lineWidth=1.6;G.fillStyle='#aeb8c0';G.beginPath();G.roundRect(-3,-4.6,6,5.6,1.4);G.fill();G.stroke();for(const [lw,c] of [[3.8,FI],[1.9,'#e8792f']]){G.strokeStyle=c;G.lineWidth=lw;G.beginPath();G.ellipse(0,5,2.9,4.2,0,0,7);G.stroke()}G.restore()}
+/* ---- 雪の急な斜面の、なだれの通り道（動かない絵） ---- */
+function alTrail0(p){const g=alpGully(p);if(!g)return;const V=VIEW();if(g[1]<V.x0-60||g[0]>V.x1+60)return;const y=surf(p,(g[0]+g[1])/2),w=g[1]-g[0],x0=g[0],x1=g[1];G.save();G.beginPath();G.moveTo(x0+w*.22,y-104);G.quadraticCurveTo(x0+w*.1,y-50,x0-2,surf(p,x0)+4);G.lineTo(x0-12,y+62);G.lineTo(x1+10,y+66);G.lineTo(x1+3,surf(p,x1)+4);G.quadraticCurveTo(x1-w*.02,y-56,x1-w*.2,y-108);G.closePath();G.fillStyle='rgba(250,253,255,.86)';G.fill();G.strokeStyle='rgba(120,158,190,.75)';G.lineWidth=1.8;G.setLineDash([9,5]);G.stroke();G.setLineDash([]);G.clip();
+  G.strokeStyle='rgba(150,186,212,.8)';G.lineWidth=2;for(let i=0;i<6;i++){const x=x0+w*(.12+i*.15);G.beginPath();G.moveTo(x+w*.05,y-100);G.quadraticCurveTo(x+h2(i,3)*8,y-30,x-6,y+64);G.stroke()}G.restore();
+  for(let i=0;i<7;i++){const x=x0+w*(.08+.84*h2(i,Math.round(x0)%53)),yy=y+22+h2(i,7)*34,r=4+h2(i,11)*7;G.fillStyle='#e6f0f8';G.strokeStyle='rgba(90,126,158,.8)';G.lineWidth=1.4;G.beginPath();G.ellipse(x,yy,r*1.25,r,0,0,7);G.fill();G.stroke()}}
+function alTrail1(p){const g=alpGully(p);if(!g)return;const w=g[1]-g[0];for(let i=0;i<6;i++){const x=g[0]+w*(.06+.88*h2(i,Math.round(g[0])%71)),r=3+h2(i,17)*4,y=surf(p,x)+1;G.fillStyle='#ffffff';G.strokeStyle=FI;G.lineWidth=1.4;G.beginPath();G.ellipse(x,y-r*.5,r*1.25,r,0,0,7);G.fill();G.stroke();G.fillStyle='#c3d9e8';G.beginPath();G.ellipse(x+r*.3,y-r*.2,r*.7,r*.45,0,0,7);G.fill()}}
+/* ---- 危険の前ぶれと、起きているようす ---- pass 0＝登山者の後ろ、1＝手前 */
+function alHazard(pass){const A=S.al;if(!A)return;W();const V=VIEW();
+  const e=A.rk.ev;if(e){const w=ALP.rock.w,f=Math.min(1,e.t/ALP.rock.warn),p=e.p&&PL[e.p],hit=e.t>ALP.rock.warn;
+    if(!pass){const a=hit?Math.max(0,.55-(e.t-ALP.rock.warn)*.6):.16+.34*f;   // 落ちてくる所の影
+      if(p){G.fillStyle=`rgba(60,18,10,${a})`;G.beginPath();for(let x=e.x-w;x<=e.x+w;x+=6)x===e.x-w?G.moveTo(x,surf(p,x)-1):G.lineTo(x,surf(p,x)-1);for(let x=e.x+w;x>=e.x-w;x-=6)G.lineTo(x,surf(p,x)+7);G.closePath();G.fill();if(!hit){G.strokeStyle=`rgba(212,73,45,${.5+.5*Math.sin(T*18)})`;G.lineWidth=2.4;for(const s of [-1,1]){const x=e.x+s*w,y=surf(p,x);G.beginPath();G.moveTo(x-s*9,y-1);G.lineTo(x,y-1);G.lineTo(x,y-11);G.stroke()}}}
+      const g2=G.createLinearGradient(0,V.y0,0,e.y);g2.addColorStop(0,`rgba(92,70,48,${.3*f*(hit?1-Math.min(1,(e.t-ALP.rock.warn)*1.4):1)})`);g2.addColorStop(1,'rgba(92,70,48,.02)');G.fillStyle=g2;G.fillRect(e.x-(p?w:26),V.y0-10,(p?w:26)*2,Math.max(0,e.y-V.y0))}
+    else if(!hit)for(let i=0;i<11;i++){const u=((e.t*1.5+i*.23)%1),x=e.x+(hh(i*3.7+1)-.5)*(p?w*1.8:44)+Math.sin(u*9+i)*2,y0=V.y0-8,y=y0+(e.y-y0)*u*u,r=1.4+hh(i)*1.9;if(u>f*1.6+.1)continue;G.fillStyle='#6d5b48';G.strokeStyle=FI;G.lineWidth=1;G.beginPath();G.moveTo(x-r,y);G.lineTo(x,y-r);G.lineTo(x+r,y);G.lineTo(x,y+r);G.closePath();G.fill();G.stroke()}}
+  const v=A.av.ev;if(v){const p=PL[v.p],W2=ALP.ava.warn,cx=(v.g[0]+v.g[1])/2,wd=v.g[1]-v.g[0],y=surf(p,cx);
+    if(!pass){if(v.t<W2){G.strokeStyle='#3d6f96';G.lineWidth=2.2;G.beginPath();const n=Math.floor(Math.min(1,v.t*2.2)*9);for(let i=0;i<=n;i++){const x=v.g[0]-6+(wd+12)*i/9,yy=y-58+Math.sin(i*2.3)*7;i?G.lineTo(x,yy):G.moveTo(x,yy)}G.stroke();for(let i=0;i<3;i++){const x=v.g[0]+wd*(.2+.3*i);G.beginPath();G.moveTo(x,surf(p,x)+1);G.lineTo(x+7,surf(p,x)+5);G.lineTo(x+3,surf(p,x)+11);G.stroke()}}}
+    // 雪のかたまりとけむりが、通り道の中を上から下へ流れる
+    const f0=(v.t-W2+.55)/.55;if(f0>0){const yh=y-430+f0*430,tail=Math.max(0,v.t-W2-.35)*620;for(let i=0;i<30;i++){if((i%3===0)!==!pass)continue;const q=hh(i*1.9),yy=yh-q*380+Math.sin(T*7+i)*5,x=cx+(hh(i*4.3)-.5)*wd*(.96+.1*Math.sin(i))+Math.sin(T*5+i*1.7)*4,r=11+hh(i*2.7)*17;if(yy<y-430+tail||yy>y+150)continue;G.fillStyle=i%4?'#fbfdff':'#d5e4ef';G.strokeStyle='rgba(96,132,164,.75)';G.lineWidth=1.6;G.beginPath();G.arc(x,yy,r,0,7);G.fill();G.stroke();G.fillStyle='rgba(176,204,225,.6)';G.beginPath();G.arc(x+r*.25,yy+r*.3,r*.55,0,7);G.fill()}}}
+  // 雷の前ぶれ：道具と頭の上に、青い光。髪がさか立つ
+  if(pass&&A.bo.ev&&S.mode==='walk'){const b=CH.base.position,k=A.bo.ev.t/ALP.bolt.warn,hd=b.y-52+(KEY.D?14:0);G.save();G.lineCap='round';for(const [x,y,n] of [[b.x,hd,6],[b.x+(S.face||1)*13,b.y-24,4]])for(let i=0;i<n;i++){if(Math.sin(T*40+i*2.1)<.1-.5*k)continue;const a=-Math.PI*(.12+.76*(i+.5)/n)+(Math.random()-.5)*.3,r=6+Math.random()*(9+k*9);for(const [w,c] of [[3.6,'rgba(70,120,255,.45)'],[1.5,'#e8f1ff']]){G.strokeStyle=c;G.lineWidth=w;G.beginPath();G.moveTo(x+Math.cos(a)*4,y+Math.sin(a)*4);G.lineTo(x+Math.cos(a+.3)*r*.6,y+Math.sin(a+.3)*r*.6);G.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);G.stroke()}}G.fillStyle=`rgba(120,160,255,${.1+.16*k*Math.abs(Math.sin(T*22))})`;G.beginPath();G.arc(b.x,b.y-28,40,0,7);G.fill();G.restore()}}
+// 岩壁で、次に手をのばす所：チョークの印（左手＝水色、右手＝だいだい色）。main＝すすめる手
+function alMark(l,h,main){const c=l==='LH'?'#58b6e8':'#ff9a3d',s=h.s==='b'?14.5:h.s==='k'?9:11,r=s+(main?1+Math.sin(T*7)*1.3:0),k=INM.touch?(l==='LH'?'左':'右'):l==='LH'?'F':'J';
+  for(const [w,q] of [[main?5.6:4.4,FI],[main?3.2:2.2,c]]){G.strokeStyle=q;G.lineWidth=w;G.beginPath();for(let i=0;i<=22;i++){const a=-.5+i/22*6.15,R1=r+Math.sin(i*2.7+(l==='LH'?0:2))*.7,x=h.x+Math.cos(a)*R1,y=h.y+Math.sin(a)*R1;i?G.lineTo(x,y):G.moveTo(x,y)}G.stroke()}
+  const x=h.x+(l==='LH'?-1:1)*(r+8);G.fillStyle='#fffdf5';G.strokeStyle=FI;G.lineWidth=1.6;G.beginPath();G.roundRect(x-6.4,h.y-7,12.8,13.4,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 10.5px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(k,x,h.y+3.6);G.textAlign='left'}
+// つかんでいる手がすべりそうなとき：手のまわりの水の輪がちぢむ
+function alGrip(){const cl=S.cl;if(!cl||!cl.g||S.mode!=='climb')return;for(const l of LIMBS){const q=cl.g[l],f=q&&q.f||0;if(f<.12||!q.h)continue;const h=q.h,r=11,hot=f>.62;G.strokeStyle=FI;G.lineWidth=5;G.beginPath();G.arc(h.x,h.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-f));G.stroke();G.strokeStyle=hot?(Math.sin(T*22)>0?'#ff5a3c':'#ffd0c4'):'#8fd0f2';G.lineWidth=2.8;G.stroke();if(hot){G.fillStyle='#8fc9ee';for(let i=0;i<3;i++){const u=(T*2.6+i*.33)%1;G.globalAlpha=1-u;G.beginPath();G.arc(h.x-5+i*5,h.y+7+u*13,1.7,0,7);G.fill()}G.globalAlpha=1}}}
+
 /* ===== 描画 ===== */
 const lerpC=(a,b,f)=>'rgb('+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*f)).join(',')+')';
 function ridge(x,seed,amp){return Math.sin(x*.004+seed)*amp+Math.sin(x*.011+seed*2)*amp*.45+Math.sin(x*.027+seed*3)*amp*.18}
@@ -3050,11 +3275,11 @@ function drawHolds(pass){W();if(isFlat()){flHolds(pass);return}const cl=S.cl;for
 // 岩壁の手がかり（描画）。pass＝1 は体の手前：いまつかめる手がかりを光らせ、次の手（F・J）を出す
 function flHolds(pass){const V=VIEW(),cl=S.cl;for(const w of C.walls){if(w.rope||w.by<V.y0-30||w.top>V.y1+30||Math.max(w.bx,w.ex)+60<V.x0||Math.min(w.bx,w.ex)-60>V.x1)continue;const on=cl&&cl.w===w&&S.mode==='climb',kt={};if(on&&!cl.mv)for(const l of LIMBS){const h=keyTarget(l);if(h)(kt[h.id]=kt[h.id]||[]).push(l)}
     if(pass&&!on)continue;for(const h of w.holds){if(h.gone||h.y<V.y0-20||h.y>V.y1+20)continue;if(h.snow&&!h.seen){if(!pass){G.fillStyle='#f8fcff';G.strokeStyle=FIA(.6);G.lineWidth=1.4;G.beginPath();G.ellipse(h.x,h.y-1,9,6,0,0,7);G.fill();G.stroke()}continue}
-      const can=on&&!cl.mv&&!occupied(h)&&LIMBS.some(l=>canMove(l,h));if(!pass){flHold(h);continue}if(can&&(LV.guide!=='off'||hover))flHold(h,1)}}
+      const can=on&&!cl.mv&&!occupied(h)&&LIMBS.some(l=>canMove(l,h));if(!pass){if(NV)alHold(h,0,w.ice);else flHold(h);continue}if(can&&!NV&&(LV.guide!=='off'||hover))flHold(h,1)}}
   if(!pass||!cl||S.mode!=='climb'||cl.mv)return;
   // 次に手をのばす手がかり：左手（F）は水色、右手（J）はだいだい色の輪。すすめる手は大きく動く
-  const best=bestMove(),gd=LV.guide==='on'||(LV.guide==='late'&&cl.idle>5),mk=(l,h,main)=>{const c=l==='LH'?'#58b6e8':'#ff9a3d',r=10.5+(main?1.6+Math.sin(T*7)*1.6:0);G.lineWidth=main?5.4:4.2;G.strokeStyle=FI;G.beginPath();G.arc(h.x,h.y,r,0,7);G.stroke();G.lineWidth=main?3:2;G.strokeStyle=c;G.stroke();const s=INM.touch?(l==='LH'?'左':'右'):l==='LH'?'F':'J',x=h.x+(l==='LH'?-1:1)*(r+7);G.fillStyle='#fffdf5';G.strokeStyle=FI;G.lineWidth=1.6;G.beginPath();G.roundRect(x-6.4,h.y-7,12.8,13.4,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 10.5px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(s,x,h.y+3.6);G.textAlign='left'};
-  if(gd||usedKeys||LV.guide!=='off')for(const l of LIMBS){const h=keyTarget(l);if(h)mk(l,h,gd&&best&&best.l===l)}
+  const best=bestMove(),gd=LV.guide==='on'||(LV.guide==='late'&&cl.idle>5),mk=(l,h,main)=>{if(NV){alMark(l,h,main);return}const c=l==='LH'?'#58b6e8':'#ff9a3d',r=10.5+(main?1.6+Math.sin(T*7)*1.6:0);G.lineWidth=main?5.4:4.2;G.strokeStyle=FI;G.beginPath();G.arc(h.x,h.y,r,0,7);G.stroke();G.lineWidth=main?3:2;G.strokeStyle=c;G.stroke();const s=INM.touch?(l==='LH'?'左':'右'):l==='LH'?'F':'J',x=h.x+(l==='LH'?-1:1)*(r+7);G.fillStyle='#fffdf5';G.strokeStyle=FI;G.lineWidth=1.6;G.beginPath();G.roundRect(x-6.4,h.y-7,12.8,13.4,3);G.fill();G.stroke();G.fillStyle=FI;G.font='bold 10.5px "BIZ UDPGothic",sans-serif';G.textAlign='center';G.fillText(s,x,h.y+3.6);G.textAlign='left'};
+  if(NV)alGrip();if(gd||usedKeys||NV||LV.guide!=='off')for(const l of LIMBS){const h=keyTarget(l);if(h)mk(l,h,NV?(cl.lastL?cl.lastL!==l:!best||best.l===l):gd&&best&&best.l===l)}
   if(hover){let hb=null,bd=15;for(const h of cl.w.holds){if(h.gone)continue;const d=Math.hypot(h.x-hover.x,h.y-hover.y);if(d<bd){bd=d;hb=h}}if(hb){const l=pickLimb(hb);if(l)mk(l,hb,true)}}}
 function flFx(){const D=S.dead,rk=D&&D.rock;if(rk&&rk.px!=null){const r=rk.r;G.save();G.translate(rk.px,rk.py);G.rotate(rk.a);flStone([[-r,0],[-r*.5,-r],[r*.6,-r*.85],[r,r*.2],[r*.2,r],[-r*.7,r*.7]]);G.restore()}
   for(const f of S.fx){if(f.puff){flPuff(f);continue}if(f.drop){if(f.box)continue;if(f.wet){G.fillStyle=LV.rain>=1?'#d8c49a':'#dff2fc';G.strokeStyle=FIA(.55);G.lineWidth=.9;G.beginPath();G.arc(f.x,f.y,2,0,7);G.fill();G.stroke()}else{G.fillStyle='#9b1018';G.beginPath();G.arc(f.x,f.y,1.8,0,7);G.fill()}continue}
@@ -3064,7 +3289,7 @@ function flFx(){const D=S.dead,rk=D&&D.rock;if(rk&&rk.px!=null){const r=rk.r;G.s
   if(S.flash>.3){const b=CH.base.position;let x=b.x+46,y=b.y-430,P=[[x,y]];for(let i=0;y<b.y-40;i++){y+=34;x+=(h2(i,Math.floor(T*14))-.5)*44;P.push([x,y])}G.lineJoin='miter';for(const [w,c] of [[13,'rgba(255,240,150,.45)'],[6,'#ffe14d'],[2.6,'#ffffff']]){G.strokeStyle=c;G.lineWidth=w;G.beginPath();P.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.stroke()}}}
 // 画面のふちを少しだけ暗くする（1枚の小さな絵を重ねるだけ）
 function flPost(){const k=!!S.dead;if(!flPost.c||flPost.k!==k){flPost.k=k;const c=flPost.c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d'),v=x.createRadialGradient(80,46,46,80,46,112);v.addColorStop(0,'rgba(14,20,30,0)');v.addColorStop(1,`rgba(14,20,30,${k?.5:.2})`);x.fillStyle=v;x.fillRect(0,0,160,90)}G.drawImage(flPost.c,0,0,LW,LH)}
-function drawRope(){if(!S.rp)return;W();const r=S.rp,w=r.w;if(isFlat()){flRope([[w.bx+14,w.top-2]].concat(r.segs.map(s=>[s.position.x,s.position.y])),2.6);G.fillStyle='#c9d0d6';G.strokeStyle=FI;G.lineWidth=1.8;G.beginPath();G.arc(w.bx+14,w.top-3,4.4,0,7);G.fill();G.stroke();return}G.strokeStyle='#c8432b';G.lineWidth=2.2;G.lineCap='round';G.beginPath();G.moveTo(w.bx+14,w.top-2);for(const s of r.segs)G.lineTo(s.position.x,s.position.y);G.stroke();
+function drawRope(){if(!S.rp)return;W();const r=S.rp,w=r.w;if(w.fixed==='ladder'&&NV)return;if(w.fixed==='chain'&&NV){alChain([[w.bx+14,w.top-2]].concat(r.segs.map(s=>[s.position.x,s.position.y])));return}if(isFlat()){flRope([[w.bx+14,w.top-2]].concat(r.segs.map(s=>[s.position.x,s.position.y])),2.6);G.fillStyle='#c9d0d6';G.strokeStyle=FI;G.lineWidth=1.8;G.beginPath();G.arc(w.bx+14,w.top-3,4.4,0,7);G.fill();G.stroke();return}G.strokeStyle='#c8432b';G.lineWidth=2.2;G.lineCap='round';G.beginPath();G.moveTo(w.bx+14,w.top-2);for(const s of r.segs)G.lineTo(s.position.x,s.position.y);G.stroke();
   G.fillStyle='#555';G.beginPath();G.arc(w.bx+14,w.top-3,3,0,7);G.fill()}
 function drawFx(){W();if(isFlat()){flFx();return}if(S.dead&&S.dead.rock&&S.dead.rock.px!=null){const r=S.dead.rock;G.save();G.translate(r.px,r.py);G.rotate(r.a);G.fillStyle='#4a4540';G.strokeStyle='#211e1b';G.lineWidth=1.5;G.beginPath();G.moveTo(-r.r,0);G.lineTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(r.r,r.r*.2);G.lineTo(r.r*.2,r.r);G.lineTo(-r.r*.7,r.r*.7);G.closePath();G.fill();G.stroke();G.fillStyle='rgba(255,255,255,.22)';G.beginPath();G.moveTo(-r.r*.5,-r.r);G.lineTo(r.r*.6,-r.r*.85);G.lineTo(0,-r.r*.2);G.fill();G.restore()}
   for(const f of S.fx){if(f.puff){const im=aimg(f.snow?'fx_snow':'fx_dust',(f.x*7|0));if(im){const s=f.r*(f.snow?3:3.4)*(1.6-Math.min(1,f.life)*.6);G.globalAlpha=Math.min(f.snow?.9:.75,f.life*.6);G.drawImage(im,f.x-s/2,f.y-s/2,s,s*im.height/im.width);G.globalAlpha=1;continue}G.fillStyle=f.snow?`rgba(250,252,255,${Math.min(.85,f.life*.7)})`:`rgba(150,135,115,${Math.min(.6,f.life*.5)})`;G.beginPath();G.arc(f.x,f.y,f.r,0,7);G.fill();continue}if(f.drop){if(f.box)continue;G.fillStyle=f.wet?(LV.rain>=1?'rgba(176,150,110,.9)':'rgba(205,228,245,.9)'):'#9b1018';G.beginPath();G.arc(f.x,f.y,f.wet?1.3:1.8,0,7);G.fill();continue}
@@ -3183,7 +3408,7 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);sndTick();if(!C||!S){drawIdle();return}
   const sk=typeof OPT==='undefined'||OPT.shake,shx=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);if(NV){alPits();alHazard(0)}drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(NV)alHazard(1);if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
   if(S.flash>0&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}
 
 /* ===== トレイルランナー：物理で登る山を、ソーシャルトレイルの山（単元）・問題・標識・お守り・結果とつなぐ ===== */
@@ -3204,6 +3429,9 @@ Object.assign(TUNE.ev,{
   ford:{name:'川の流れ',pre:.5,death:'drop',lead:'川の流れに足をとられそうです！',ok:'足をふんばって、流れにたえました。',head:'正しく答えると、ふんばれます。まちがえると流されます。'},
   bridge:{name:'吊り橋の穴',pre:.5,death:'drop',lead:'吊り橋の板がぬけて、板のはしにぶら下がりました！',ok:'板のはしからはい上がって、吊り橋にもどりました。',head:'正しく答えると、はい上がれます。まちがえると川へ落ちます。'},
   trav:{name:'ロープの渡河',pre:.45,death:'drop',lead:'ロープから手がすべりました！',ok:'ロープをつかみ直しました。',head:'正しく答えると、ロープをつかみ直せます。まちがえると川へ落ちます。'},
+  wethold:{name:'ぬれた岩',pre:.45,death:'drop',lead:'ぬれた手がかりで、手がすべりました！',ok:'反対の手でふんばって、つかみ直しました。',head:'正しく答えると、手がかりをつかみ直せます。'},
+  icehold:{name:'氷の壁',pre:.45,death:'drop',lead:'氷にかけた手が、すべりました！',ok:'反対の手でふんばって、つかみ直しました。',head:'正しく答えると、つかみ直せます。'},
+  cold:{name:'低体温',pre:.5,death:'slide',lead:'体が冷えきって、足が動かなくなりました！',ok:'手足を動かして温め、もう一度歩きだしました。',head:'正しく答えると、持ちなおせます。まちがえると、たおれて斜面を転げ落ちます。'},
   fallover:{name:'転倒',pre:.5,death:'slide',lead:'バランスをくずして、たおれました！',ok:'すぐに起き上がりました。',head:'正しく答えると、起き上がれます。'}});
 TUNE.ev.blow.ok='姿勢を低くして、風にたえました。';TUNE.ev.lightning.ok='姿勢を低くして、雷をやりすごしました。';TUNE.ev.slip.ok='ピッケルを雪に突きさして止まりました。';
 TUNE.ev.gap=Object.assign({},TUNE.ev.gap,{lead:'穴に落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると穴の底へ落ちます。'});
@@ -3281,7 +3509,7 @@ function trigger(type,msg){const s=S,E=TUNE.ev[type]||TUNE.ev.fallover;const q=s
   s.state='event';s.ev={type,q,phase:'pre',t:0,msg};s.fellHaz=E.name;toast(`<b>${esc(E.lead)}</b>`,E.pre+.3)}
 function evTick(dt){const s=S,e=s.ev,E=TUNE.ev[e.type]||TUNE.ev.fallover;e.t+=dt;physStep(dt,true);
   if(e.phase==='pre'){if(e.t>=E.pre){e.phase='q';askQuiz()}}
-  else if(e.phase==='res'&&e.t>=.6){if(e.ok)onMissOk(e.type);s.ev=null;s.state='run';s.halt=false;toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
+  else if(e.phase==='res'&&e.t>=.6){if(e.ok)onMissOk(e.type);{const pit=e.pit;s.ev=null;s.state='run';s.halt=false;if(pit){toast('支点のロープが、落ちる体を止めました。支点を1つ失いました。',3);return}}toast(esc(E.ok)+(e.msg?'<br><span class="small">'+e.msg+'</span>':''),3)}}
 function resolve(ok){const e=S.ev;e.phase='res';e.t=0;e.ok=ok;S.state='event'}
 /* ---- 滑落 ---- */
 function fall(by){const s=S;if(s.state==='fall'||s.state==='done')return;const type=s.ev&&s.ev.type;
@@ -3292,11 +3520,13 @@ function onDeadDone(){if(!S.markAsked){S.markAsked=1;askMark()}}
 function onTimeUp(){fall('time')}
 function onSummit(){summit()}
 /* ---- 1こま ---- */
+const qK=()=>NV?NVT.quiz:1;
 function step(dt){const s=S;if(!s)return;if(VS)vsTick(dt);if(s.practice)practiceTick(dt);
   if(s.state==='run'){s.halt=false;engineStep(dt)}
-  else if(s.state==='event'){s.t+=dt;T+=dt;evTick(dt)}
-  else if(s.state==='quiz'){s.t+=dt;T+=dt;physStep(dt,true)}
-  else if(s.state==='hut'){s.t+=dt;T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
+  // 世界の山では、問題を読んで答える間、時計はゆっくり進む（NVT.quiz）
+  else if(s.state==='event'){s.t+=dt*qK();T+=dt;evTick(dt)}
+  else if(s.state==='quiz'){s.t+=dt*qK();T+=dt;physStep(dt,true)}
+  else if(s.state==='hut'){s.t+=dt*qK();T+=dt;physStep(dt,true);hutTickQ(dt);if(s.t>=s.limit)fall('time')}}
 addEventListener('keydown',e=>{if(S&&S.state==='quiz'&&/^(Digit|Numpad)[1-4]$/.test(e.code)){pick(+e.code.slice(-1)-1);e.preventDefault()}});
 
 /* ===== みんなで登る（2〜4人） =====
@@ -3849,17 +4079,17 @@ function quizTime(bid,tid,left,max){const f=Math.max(0,left/max),b=$('#'+bid),t=
 function quizMark(at,q,c){ui.querySelectorAll(`[${at}]`).forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.classList.add('ok');else if(i===c)b.classList.add('ng')});const k=ui.querySelector('.qcard');if(k)k.insertAdjacentHTML('beforeend',c===q.answer?'<div class="stamp ok">正解</div>':`<div class="stamp ng">${c<0?'時間切れ':'まちがい'}</div>`)}
 let Q=null;
 function askQuiz(){const s=S,e=s.ev,E=TUNE.ev[e.type];s.state='quiz';const q=e.q;Q={q,left:R.timeLimit,done:false};
-  quizCard({q,tag:esc(E.name),head:esc(E.head),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
+  quizCard({q,tag:esc(E.name),head:esc(E.head),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':'')+(alpPitOn()?'<span class="tag g rope">支点あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
 function quizTick(dt){if(!Q||Q.done)return;Q.left-=dt;quizTime('qb','ql',Q.left,Q.max||R.timeLimit);if(Q.left<=0)pick(-1)}
 function pick(c){if(!Q||Q.done||S.state!=='quiz')return;if(Q.cut&&Q.cut.includes(c))return;Q.done=true;const s=S,q=Q.q,ok=c===q.answer;
   s.answered++;if(ok)s.correct++;else s.wrong.push(q.id);s.log.push({q,c,ok});if(VS)vsSend('a',s.qi-1,{ok});quizMark('data-c',q,c);
   if(ok){setTimeout(()=>{if(S!==s)return;ui.innerHTML='';Q=null;resolve(true)},650);return}
-  const saved=!!s.charm||!!s.rope;setTimeout(()=>{if(S===s)showNote(q,c,saved)},800)}
+  const pit=alpPitOn(),saved=pit||!!s.charm||!!s.rope;if(pit)s.ev.pit=1;setTimeout(()=>{if(S===s)showNote(q,c,saved)},800)}
 // まちがえたとき：正しい答えと解説。読む時間（TUNE.noteMin 秒）がたつと、ボタンが押せる
 function noteCard(o){let wait=TUNE.noteMin;const {q,c}=o;ui.innerHTML=`<div class="ov"><div class="card nt"><h2 class="ng">${c<0?'時間切れです':'まちがいです'}</h2><p class="q s">${esc(q.text)}</p><div class="ans"><span>正しい答え</span><b>${esc(q.choices[q.answer])}</b>${c>=0?`<small>あなたの答え：${esc(q.choices[c])}</small>`:''}</div><div class="note">${uic('book')}<span>${esc(q.note)}</span></div>${o.msg}<p class="row end"><button class="b main wait" id="${o.id}" disabled style="--w:${wait}s">読みました（${wait}）</button></p></div></div>`;
   const b=$('#'+o.id);const iv=setInterval(()=>{wait--;if(!b.isConnected){clearInterval(iv);return}if(wait>0)b.textContent=`読みました（${wait}）`;else{clearInterval(iv);b.textContent='読みました';b.disabled=false;b.focus({preventScroll:true})}},1000);b.onclick=o.go}
-function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type];noteCard({q,c,id:'nb',msg:saved?`<p class="res good">${uic('star')}<b>${s.rope?'仲間がくれた命綱に助けられました。':'お守りが身代わりになりました。'}</b>このまま登り続けられます。</p>`:`<p class="res bad">${uic('down')}<b>${esc(E.name)}で滑落します。</b></p>`,
-  go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
+function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type];noteCard({q,c,id:'nb',msg:saved?`<p class="res good">${uic('star')}<b>${s.ev.pit?'打っておいた支点が、落ちる体を止めました。':s.rope?'仲間がくれた命綱に助けられました。':'お守りが身代わりになりました。'}</b>このまま登り続けられます。</p>`:`<p class="res bad">${uic('down')}<b>${esc(E.name)}で滑落します。</b></p>`,
+  go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.ev.pit){}else if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
 /* ---- 滑落：この地点に標識を立てる ---- */
 function askMark(){const s=S;let ic=0,ph=null;const kinds=['応援','無念','注意'];
   ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?'日がくれて、これ以上登れなくなりました':'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>
@@ -4310,6 +4540,6 @@ function startLoop(){stopLoop();last=performance.now();const f=now=>{const dt=Ma
 function showErr(err){if(window.__errShown)return;window.__errShown=1;console.error(err);const d=document.createElement('div');d.className='toast';d.style.cssText+='top:auto;bottom:4%;background:#fde8e6;border-color:#b3261e;pointer-events:auto';
   d.innerHTML='<b>ゲームの中でエラーが起きました。</b><br><span class="small">'+esc(String(err&&err.stack||err).slice(0,300))+'</span>';$('#lay').appendChild(d)}
 function stopLoop(){cancelAnimationFrame(raf);const t=$('#toast');if(t)t.remove()}
-window.TR=window.YAMA={get S(){return S},get NV(){return NV},get T(){return T},get C(){return C},get CH(){return CH},KEY,step,MOCKOPT,TUNE,TT,LEVELS,get LV(){return LV},get wind(){return WIND.v},cmd,keyTarget,pickLimb,canMove,bestMove,ropePull,useItem,setChar,jump(){jumpQ=1},X0,X1,surf,PL,WL,chooseBridge,startTrav,travPress,waterAt,get DRT(){return DRT},RIV};
+window.TR=window.YAMA={get S(){return S},get NV(){return NV},get T(){return T},get C(){return C},get CH(){return CH},KEY,step,MOCKOPT,TUNE,TT,LEVELS,get LV(){return LV},get wind(){return WIND.v},cmd,keyTarget,pickLimb,canMove,bestMove,alpGrip,ropePull,useItem,setChar,jump(){jumpQ=1},X0,X1,surf,PL,WL,chooseBridge,startTrav,travPress,waterAt,get DRT(){return DRT},RIV};
 boot();
 })();

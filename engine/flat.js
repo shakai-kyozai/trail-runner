@@ -76,7 +76,7 @@ function flatMass(){W();const V=VIEW(),x0=V.x0-140,x1=V.x1+140,y0=V.y0-140,y1=V.
   G.strokeStyle=FI;G.lineWidth=2;G.beginPath();ENV.forEach((e,i)=>i?G.lineTo(e[0],e[1]):G.moveTo(e[0],e[1]));G.stroke();
   for(const gp of C.gaps){const pa=C.plats.find(p=>Math.abs(X1(p)-gp.a)<2),pb=C.plats.find(p=>Math.abs(X0(p)-gp.b)<2);if(pa&&pb)flGap(gp,surf(pa,gp.a),surf(pb,gp.b))}}
 // 岩壁：たての割れ目がある岩。一枚岩（ロープ）は、なめらかな灰色の板
-function flWall(w){const V=VIEW(),a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;if(b<V.x0-20||a>V.x1+20||w.by<V.y0-20||w.top>V.y1+20)return;const sd=w.seed%97,H=w.by-w.top,sn=w.snowy,c=w.rope?['#a3a9ae','#8c9298','#bcc2c6']:sn?['#9aa3ad','#808a95','#b5bec7']:['#a08c74','#85725c','#b8a58c'];
+function flWall(w){const V=VIEW(),a=Math.min(w.bx,w.ex)-24,b=Math.max(w.bx,w.ex)+46;if(b<V.x0-20||a>V.x1+20||w.by<V.y0-20||w.top>V.y1+20)return;const sd=w.seed%97,H=w.by-w.top,sn=w.snowy,c=w.rope?['#a3a9ae','#8c9298','#bcc2c6']:w.ice&&NV?['#a9d3ea','#84b8d6','#d3edf9']:sn?['#9aa3ad','#808a95','#b5bec7']:['#a08c74','#85725c','#b8a58c'];
   const L=[],R2=[];for(let y=w.by+4;y>w.top;y-=w.rope?60:20)L.push([a+(h2(y,sd)-.5)*(w.rope?3:11),y]);L.push([a+3,w.top]);for(let y=w.top;y<w.by;y+=w.rope?60:20)R2.push([b+(h2(y,sd+5)-.5)*(w.rope?3:11),y]);R2.push([b,w.by+4]);
   const P=L.concat(R2);G.fillStyle=FIA(.16);G.save();G.translate(9,7);fPoly(P,FIA(.16));G.restore();fPoly(P,c[0]);G.save();G.beginPath();P.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.closePath();G.clip();
   if(w.rope){G.fillStyle=c[2];for(let i=0;i<3;i++){const y=w.top+H*(.12+i*.32);fPoly([[a,y+46],[b,y-10],[b,y+9],[a,y+65]],c[2])}G.fillStyle=c[1];G.fillRect(b-11,w.top,16,H+6);G.strokeStyle=FIA(.3);G.lineWidth=1.2;for(let i=0;i<4;i++){const y=w.top+H*(.2+i*.22),x=a+14+h2(i,sd)*(b-a-50);G.beginPath();G.moveTo(x,y);G.lineTo(x+22,y+4);G.lineTo(x+30,y+13);G.stroke()}}
@@ -132,9 +132,9 @@ function flGround(p){const x0=X0(p),x1=X1(p),V=VIEW();if(x1<V.x0-60||x0>V.x1+60)
   else if(!snow)for(let x=x0+10;x<x1-8;x+=22+hh(x)*46){const y=surf(p,x);G.fillStyle=P.stone;G.strokeStyle=FI;G.lineWidth=1.1;G.beginPath();G.ellipse(x,y,2.4+hh(x+1)*2,1.8,0,Math.PI,0);G.closePath();G.fill();G.stroke()}
   G.lineCap='butt'}
 function flDeco(d){const x=d.x,y=d.y+1,h=d.h;({prop_pine:()=>flPine(x,y+3,h*1.05,d.v),prop_haimatsu:()=>flBush(x,y,h*1.05,d.v),prop_flora:()=>flFlower(x,y,h*1.1,d.v),prop_boulder:()=>flRock(x,y,h*1.15,d.v,false),prop_boulder_snow:()=>flRock(x,y,h*1.2,d.v,true),prop_cairn:()=>flCairn(x,y,h,d.v),prop_pole:()=>flPole(x,y,h,d.v),prop_ice:()=>flIce(x,y,h,d.v)}[d.k]||(()=>{}))()}
-function flatTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140,vy0=V.y0-60,vy1=V.y1+160;G.lineJoin='round';for(const d of DECO)if(d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)flDeco(d);
+function flatTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140,vy0=V.y0-60,vy1=V.y1+160;G.lineJoin='round';if(NV)for(const p of C.plats)alTrail0(p);for(const d of DECO)if(d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)flDeco(d);
   for(const p of C.plats.slice().sort((a,b)=>Math.min(...a.pts.map(q=>q[1]))-Math.min(...b.pts.map(q=>q[1]))))if(!p.bridge&&!p.cr&&X1(p)>vx0&&X0(p)<vx1)flGround(p);
-  for(const w of C.walls)flWall(w);
+  for(const w of C.walls){flWall(w);if(NV)alWall(w)}if(NV)for(const p of C.plats)alTrail1(p);
   for(const p of C.plats){if(p.bridge||p.cr||X1(p)<vx0||X0(p)>vx1)continue;
     // ガレ場（足もとがくずれる所）：とがった小石を敷きつめる
     for(const s of p.scree||[])for(let x=s[0];x<s[1];x+=6.5){const y=surf(p,x)+2.5,r=2.6+hh(x)*2.6,q=hh(x*3);fPoly([[x-r,y+1.6],[x-r*.5,y-r*(.7+q*.5)],[x+r*.5,y-r*.8],[x+r,y+1.6]],q<.4?'#8b847a':q<.7?'#aaa398':'#c1bab0',FI,1.1)}

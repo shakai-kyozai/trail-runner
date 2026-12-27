@@ -62,17 +62,17 @@ function quizTime(bid,tid,left,max){const f=Math.max(0,left/max),b=$('#'+bid),t=
 function quizMark(at,q,c){ui.querySelectorAll(`[${at}]`).forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.classList.add('ok');else if(i===c)b.classList.add('ng')});const k=ui.querySelector('.qcard');if(k)k.insertAdjacentHTML('beforeend',c===q.answer?'<div class="stamp ok">正解</div>':`<div class="stamp ng">${c<0?'時間切れ':'まちがい'}</div>`)}
 let Q=null;
 function askQuiz(){const s=S,e=s.ev,E=TUNE.ev[e.type];s.state='quiz';const q=e.q;Q={q,left:R.timeLimit,done:false};
-  quizCard({q,tag:esc(E.name),head:esc(E.head),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
+  quizCard({q,tag:esc(E.name),head:esc(E.head),more:(s.charm?`<span class="tag g">${uic('star',16)}お守りあり</span>`:'')+(s.rope?'<span class="tag g rope">命綱あり</span>':'')+(alpPitOn()?'<span class="tag g rope">支点あり</span>':''),bid:'qb',tid:'ql',at:'data-c',pick})}
 function quizTick(dt){if(!Q||Q.done)return;Q.left-=dt;quizTime('qb','ql',Q.left,Q.max||R.timeLimit);if(Q.left<=0)pick(-1)}
 function pick(c){if(!Q||Q.done||S.state!=='quiz')return;if(Q.cut&&Q.cut.includes(c))return;Q.done=true;const s=S,q=Q.q,ok=c===q.answer;
   s.answered++;if(ok)s.correct++;else s.wrong.push(q.id);s.log.push({q,c,ok});if(VS)vsSend('a',s.qi-1,{ok});quizMark('data-c',q,c);
   if(ok){setTimeout(()=>{if(S!==s)return;ui.innerHTML='';Q=null;resolve(true)},650);return}
-  const saved=!!s.charm||!!s.rope;setTimeout(()=>{if(S===s)showNote(q,c,saved)},800)}
+  const pit=alpPitOn(),saved=pit||!!s.charm||!!s.rope;if(pit)s.ev.pit=1;setTimeout(()=>{if(S===s)showNote(q,c,saved)},800)}
 // まちがえたとき：正しい答えと解説。読む時間（TUNE.noteMin 秒）がたつと、ボタンが押せる
 function noteCard(o){let wait=TUNE.noteMin;const {q,c}=o;ui.innerHTML=`<div class="ov"><div class="card nt"><h2 class="ng">${c<0?'時間切れです':'まちがいです'}</h2><p class="q s">${esc(q.text)}</p><div class="ans"><span>正しい答え</span><b>${esc(q.choices[q.answer])}</b>${c>=0?`<small>あなたの答え：${esc(q.choices[c])}</small>`:''}</div><div class="note">${uic('book')}<span>${esc(q.note)}</span></div>${o.msg}<p class="row end"><button class="b main wait" id="${o.id}" disabled style="--w:${wait}s">読みました（${wait}）</button></p></div></div>`;
   const b=$('#'+o.id);const iv=setInterval(()=>{wait--;if(!b.isConnected){clearInterval(iv);return}if(wait>0)b.textContent=`読みました（${wait}）`;else{clearInterval(iv);b.textContent='読みました';b.disabled=false;b.focus({preventScroll:true})}},1000);b.onclick=o.go}
-function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type];noteCard({q,c,id:'nb',msg:saved?`<p class="res good">${uic('star')}<b>${s.rope?'仲間がくれた命綱に助けられました。':'お守りが身代わりになりました。'}</b>このまま登り続けられます。</p>`:`<p class="res bad">${uic('down')}<b>${esc(E.name)}で滑落します。</b></p>`,
-  go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
+function showNote(q,c,saved){const s=S;s.state='note';const E=TUNE.ev[s.ev.type];noteCard({q,c,id:'nb',msg:saved?`<p class="res good">${uic('star')}<b>${s.ev.pit?'打っておいた支点が、落ちる体を止めました。':s.rope?'仲間がくれた命綱に助けられました。':'お守りが身代わりになりました。'}</b>このまま登り続けられます。</p>`:`<p class="res bad">${uic('down')}<b>${esc(E.name)}で滑落します。</b></p>`,
+  go:()=>{ui.innerHTML='';Q=null;if(saved){if(s.ev.pit){}else if(s.rope)s.rope=false;else{s.charmUsed++;if(s.charm.id)s.charmFrom.push(s.charm.id);s.charm=null}resolve(true)}else{s.qTimeout=c<0;fall('wrong')}}})}
 /* ---- 滑落：この地点に標識を立てる ---- */
 function askMark(){const s=S;let ic=0,ph=null;const kinds=['応援','無念','注意'];
   ui.innerHTML=`<div class="ov"><div class="card mk"><h2 class="ng">${s.fellBy==='time'?'日がくれて、これ以上登れなくなりました':'滑落しました'}</h2><p>この地点に標識を立てます。あとから同じ山を登る人の画面に出ます（名前は出ません）。</p>

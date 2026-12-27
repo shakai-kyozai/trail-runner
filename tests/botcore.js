@@ -1,17 +1,26 @@
 // 自動で登る頭（tg2・tg3・tvs・tw で使う）。ページの中で window.__bot() を1こまごとに呼ぶ
-// window.__bopt：{noitem 酸素を使わない, tap F・J を一定の間かく（秒）で交互に押す, riv 深い川のわたり方（rope・bridge）, hut 山小屋の前で止まる}
+// window.__bopt：{naive 何も読まずに F・J を交互に押し、危険に気づくのがおそい（はじめて遊ぶ人のかわり）, noitem 酸素を使わない, tap F・J を一定の間かく（秒）で交互に押す, riv 深い川のわたり方（rope・bridge）, hut 山小屋の前で止まる}
 module.exports=function(){window.__speed=window.__speed||4;let nx=0,lastX=0,lastT=0,turn=null;window.__blog=[];window.__st={min:100,zero:0,thin:0,thinNo:0,last:0,food:0};
  const inS=(p,x)=>(p.scree||[]).some(s=>x>=s[0]&&x<=s[1])||(p.ice||[]).some(s=>x>=s[0]&&x<=s[1])||p.cr;
  window.__bot=()=>{const R=window.TR,S=R.S,O=window.__bopt||{};if(!S)return;const C=R.C,CH=R.CH,K=R.KEY,NV=R.NV,E=NV||{};K.L=K.R=K.S=K.D=K.U=0;if(S.dead||(S.state&&S.state!=='run'))return;const t=S.t,log=s=>window.__blog.push(s+'@'+Math.round(t));
-  const thinAt=y=>NV?NV.air>.42:y<C.thinY+60;
+  const thinAt=y=>NV?NV.air>.29:y<C.thinY+60;
   {const st=window.__st,dt=t-st.last;st.last=t;if(dt>0&&dt<.5){st.min=Math.min(st.min,S.stam);if(S.stam<=0)st.zero+=dt;if(NV?NV.air>.3:CH.base.position.y<C.thinY){st.thin+=dt;if(!S.eq.oxy)st.thinNo+=dt}}}
   // F・J を一定のテンポで交互に押す
   if(O.tap&&(S.mode==='climb'||S.mode==='rope')){if(S.mode==='climb'&&Math.abs(R.wind)>.7)return;window.__tapT=window.__tapT||0;if(t>=window.__tapT){window.__tapT=t+O.tap;window.__tapL=window.__tapL==='LH'?'RH':'LH';R.handPress(window.__tapL)}return}
   if(R.botHook&&R.botHook(t))return;
-  if(S.mode==='climb'){if(Math.abs(R.wind)>.7)return;if(t>=nx){nx=t+.42;const m=R.bestMove();if(m)R.cmd(m.l,m.h)}return}
+  // 世界の山の危険：落石は影の外へ（岩壁では身をよせる）、雪崩は通り道の外へ、雷はしゃがむ
+  const A=NV&&S.al,slow=e=>O.naive&&(e.ig==null&&(e.ig=Math.random()<.45),e.ig||e.t<.75);
+  if(A&&(S.mode==='climb'||S.mode==='rope')&&A.rk.ev&&A.rk.ev.wall&&A.rk.ev.t<1.9&&!slow(A.rk.ev)){K.D=1;return}
+  if(A&&S.mode==='walk'){const x=CH.base.position.x,e=A.rk.ev,v=A.av.ev;
+    if(e&&!e.wall&&e.p===S.plat&&e.t<1.8&&!slow(e)){const dx=x-e.x;if(Math.abs(dx)<54){K[dx>=0?'R':'L']=1;if(Math.abs(dx)<34)K.S=1}return}
+    if(v&&v.p===S.plat&&v.t<3&&!slow(v)){if(x>v.g[0]-16&&x<v.g[1]+16){K[(x-v.g[0])/(v.g[1]-v.g[0])>.45?'R':'L']=1;K.S=1}return}
+    if(A.bo.ev&&!slow(A.bo.ev)){K.D=1;return}}
+  if(S.mode==='climb'){const cl=S.cl;if(NV&&O.naive){if(t>=nx){nx=t+.44;if(Math.abs(R.wind)>.7&&Math.random()<.6)return;R.handPress(cl.lastL==='LH'?'RH':'LH')}return}
+    if(NV&&!cl.mv){const H=cl.H,wet=R.alpGrip(H.LH)||R.alpGrip(H.RH);if(H.LH.s==='b'&&H.RH.s==='b'&&!wet&&S.stam<Math.min(72,(S.stCap||100)-8))return;if(S.pitOK&&!wet&&S.stam>18&&cl.w.by-(H.LH.y+H.RH.y)/2>88){K.D=1;return}}
+    if(Math.abs(R.wind)>.7&&!(NV&&(R.alpGrip(cl.H.LH)||R.alpGrip(cl.H.RH))))return;if(t>=nx){nx=t+.42;const m=R.bestMove();if(m)R.cmd(m.l,m.h)}return}
   if(S.mode==='rope'){if(t>=nx){const sv=Math.abs(S.rp.segs[S.rp.on.LH].velocity.x);if(sv<.6){nx=t+.4;R.ropePull(S.rp.last==='LH'?'RH':'LH')}}return}
   // 川：深い川ではロープ（ゆれが小さいときにたぐる）。吊り橋では、前の穴をよけて列を移る
-  if(S.mode==='trav'){if(t>=nx&&Math.abs(CH.torso.velocity.x)<.55){nx=t+.38;R.travPress(S.tv.last==='LH'?'RH':'LH')}return}
+  if(S.mode==='trav'){if(t>=nx){nx=t+.38;R.travPress(S.tv.last==='LH'?'RH':'LH')}return}
   if(S.mode==='walk'&&S.choose){const w=O.riv||window.__riv||'rope';log(w);if(w==='rope')R.startTrav(S.choose);else R.chooseBridge(S.choose);return}
   if(S.mode==='walk'&&S.brg&&S.plat===S.brg.r.p){const B=S.brg,bx=CH.base.position.x,ln=B.lane,h=B.r.holes.find(o=>o.lane===ln&&o.x1>bx-2&&o.x0-bx<34);if(h){const o2=B.r.holes.find(o=>o.lane!==ln&&o.x1>bx-6&&o.x0-bx<26);if(!o2)B.lane=1-ln}
     if(Math.abs(B.lz-B.lane)>.3&&B.r.holes.some(o=>o.lane===(B.lz<.5?0:1)&&o.x0-bx<10&&o.x1>bx))return}
@@ -40,6 +49,7 @@ module.exports=function(){window.__speed=window.__speed||4;let nx=0,lastX=0,last
   // 岩壁・ロープ・川の前では、スタミナをもどしてから進む（食べる。なければ立ち止まる）
   {const cap=S.stCap||100,rv=(C.rivers||[]).find(r=>d0(r.a-x)&&Math.abs(r.a-x)<50),nd=(nw&&near<42)||rv?Math.min(cap-6,nw?48+(nw.by-nw.top)*.12:72):0;function d0(v){return v*dir>0}
     if(nd&&S.stam<nd&&gnd&&!inS(p,x)){if(S.food>0&&!S.eat&&S.stam<nd-20){window.__st.food++;R.useItem('food');return}if(!S.eat){window.__rst=(window.__rst||0)+1;return}}}
+  if(NV&&S.warm<24&&S.food>0&&gnd&&!S.eat){window.__st.food++;R.useItem('food');return}
   if(S.stam<25&&S.food>0&&gnd&&!S.eat){window.__st.food++;R.useItem('food');return}
   if(S.stam<=0&&S.food<=0&&gnd){R.useItem('food');return}
   if(p.exposed&&Math.abs(R.wind)>.78&&!(p.scree&&p.scree.some(s=>x>=s[0]&&x<=s[1]))){window.__wait=(window.__wait||0)+1;return}window.__go=(window.__go||0)+1;

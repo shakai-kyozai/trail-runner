@@ -116,7 +116,7 @@ function sweptTick(dt){const d=S.dead,t=CH.torso.position,wt=waterAt(t.x)||water
   for(const o of [CH.base,CH.torso,CH.armL,CH.armR]){Body.setVelocity(o,{x:o.velocity.x*.8+.25,y:(top+bob-6-o.position.y)*.12})}
   Body.setAngularVelocity(CH.torso,CH.torso.angularVelocity*.9+.01);if(wt&&Math.random()<dt*8)stirWater(t.x,1.5,dt,1);dirtAdd('wet',dt*4,80)}
 /* ---- 問題に正しく答えたあと ---- */
-function onMissOk(type){if(!S)return;
+function onMissOk(type){if(!S)return;if(NV)alpOk(type);
   if(type==='ford'){S.stam=Math.min(stCap(),Math.max(S.stam,RIV.ford.ok));S.fordOK=S.t+6}
   if(type==='trav'&&S.tv){const v=S.tv;v.mv=null;v.next=null;v.last=null;for(const k of LIMBS)travGrab(k,2);for(const b of [CH.base,CH.torso,CH.armL,CH.armR])Body.setVelocity(b,{x:b.velocity.x*.1,y:b.velocity.y*.3});S.stam=Math.max(S.stam,20)}}
 /* ---- 体の汚れ（wet＝水にぬれる、mud＝泥、snow＝雪）。a＝濃さ（0〜1）、h＝足もとからの高さ（px） ---- */
