@@ -121,7 +121,7 @@ function planCard(){const P=PLN.P,m=wM(P.k),el=ui.querySelector('.mcd');if(!el)r
     <canvas id="clg" style="width:${W1}px;height:122px" role="img" aria-label="${m.clim.n}の雨温図"></canvas><p class="mcn">${m.clim.n}（${pnN(m.clim.z)}m）の雨温図${m.clim.est?'・気温は見積もり':''}　<i class="ld"></i>山頂の気温</p>
     <p class="mcf">${m.f[(P.mon+m.k.length)%m.f.length]}</p>
     <div class="mcs"><span style="background:${PSE[se][1]}">${P.mon+1}月：${rs.length?PSE[se][0]:'登れません'}</span>${rs.length?`<em>レベル ${R.chooseLevel?(lv[0]===lv[1]?lv[0]:lv[0]+'〜'+lv[1]):pnRec()}・道 ${rs.length}本${lg&&lg.top?`・登頂 ${lg.top}回`:''}</em>`:''}</div>
-    ${rs.length?`<button class="b main" id="wmgo" data-af>${uic('route')}この山の作戦を立てる</button><button class="b" id="wmq" data-tip="標準の道を、朝6時に出発します。天気や日当たりは考えません。">${uic('play')}${VS?VS.room?'おまかせの作戦に変える':'おまかせで部屋を作る':'おまかせで登る'}</button>`:`<p class="note sm">${why}</p>`}`;
+    ${rs.length?`<button class="b main" id="wmgo" data-af>${uic('route')}この山の作戦を立てる</button><button class="b" id="wmq" data-tip="標準の道を、朝6時に出発します。役に立つ道具は、入れておきます。">${uic('play')}${VS?VS.room?'おまかせの作戦に変える':'おまかせで部屋を作る':'おまかせで登る'}</button>`:`<p class="note sm">${why}</p>`}`;
   const d=Math.max(1,KS*1.0),c=$('#mph');c.width=W1*d;c.height=Math.round(W1*.45)*d;setTimeout(()=>{if(!c.isConnected)return;const v=mtView(m.k,{w:c.width,h:c.height,mon:P.mon,sky:1});c.getContext('2d').drawImage(v,0,0)},20);
   const q=$('#clg');q.width=W1*d*1.3;q.height=122*d*1.3;const x=q.getContext('2d');x.scale(d*1.3,d*1.3);climG(x,0,2,W1,120,m,P.mon);
   const go=$('#wmgo');if(go)go.onclick=deskOpen;const w=$('#wmq');if(w)w.onclick=()=>{pnQuick();pnGo()}}

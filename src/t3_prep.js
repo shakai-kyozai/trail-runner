@@ -58,8 +58,9 @@ function prepNv(c){const E=c.nv,Q=E.Q,H={},R2=[],N=[],r=(i,n,t,d)=>{if(n)R2.push
   return{nv:1,E,Q,P:E.P,road:R2,need:N,huts:c.huts.length,d:Q.d,T:[Math.round(Math.max(...T1)),Math.round(Math.min(...T1))],feel:Math.round(Q.mF),wind:Math.round(Q.mW),hr:Q.eta-E.P.st}}
 const iconSrc=k=>{const n=aname('icon_'+k,0);if(!n)return'';const im=IMG[n];if(im)return im.src;const emb=window.__yamaAssets||{},base=window.__yamaBase;return emb[n]||(base?base+'assets/'+n+'.webp':'')};
 // 準備の画面（el の中に作る）。左：その山の天気・道のようす・役に立つ道具。右：持ち物（体の装備・リュック・チョッキ）と置き場。onChange(p) で、選んだ物を返す
-function prepPanel(el,lv,seed,p,onChange){const F=prepInfo(lv,seed),hutN=F.nv?F.huts:LEVELS[lv-1].huts;let msg='';p=packFit(p);if(!hutN)for(const it of allIt().filter(o=>o.k==='cargo'))takeOut(it);
-  const save=()=>{p={v:2,spec:invSpec(),cargo:cargoCount()};lsSet(PACKKEY,JSON.stringify(p));onChange&&onChange(p)};
+// auto＝1（おまかせで登る）：役に立つ道具を全部と、食料を3つ入れておく。この形は、端末に覚えない（自分でえらんだ形を消さないため）
+function prepPanel(el,lv,seed,p,onChange,auto){const F=prepInfo(lv,seed),hutN=F.nv?F.huts:LEVELS[lv-1].huts;let msg='';if(auto){const c={};for(const f of F.need)if(f.need!=='food')c[f.need]=1;p={carry:c,food:3};msg='おまかせで、役に立つ道具を入れました。使わない物は、押すと置き場にもどせます。'}p=packFit(p);if(!hutN)for(const it of allIt().filter(o=>o.k==='cargo'))takeOut(it);
+  const save=()=>{p={v:2,spec:invSpec(),cargo:cargoCount()};if(!auto)lsSet(PACKKEY,JSON.stringify(p));onChange&&onChange(p)};
   const canAdd=k=>{const it=mkIt(k);if(autoPut(it)){takeOut(it);INV.ver++;return true}return false};
   const stash=()=>{const has=packCarry(),fc=allIt().filter(it=>it.k==='food').length,cc=cargoCount(),ic=k=>iconSrc(k)?`<img src="${iconSrc(k)}" alt="">`:'';
     // 置き場：絵つきのタイルを横に並べる（入れ物 → 道具 → 食料）。入れた物には「✓」がつく
@@ -107,7 +108,7 @@ function prepSolo(mtn,lv0,plan){vsQuit();const rec=Math.max(1,Math.min(5,Math.ro
   if(plan)pnStart('prep');ui.innerHTML=`<div class="scr pr${plan?' plan pack':''}">${topBar('出発の準備',{back:'bk',backT:plan?'作戦にもどる':'山を選ぶ',sub:plan?`<b>${esc(M.name)}</b>　${esc((wRoute(M,plan.rt)||{}).name||'')}　<span id="lvt"></span>`:`<b>${esc(mtn.name)}</b>　<span id="lvt"></span>`})}<div class="bdy">${R.chooseLevel&&!plan?'<div id="lvs"></div>':''}<div id="prep"></div></div>
     <footer class="bar2">${keyHint(['← ↑ ↓ →','えらぶ'],['Enter','入れる・出す'])}<span class="sp"></span><button class="b main go" id="pgo" data-af>${uic('mt')}この持ち物で出発する</button></footer></div>`;wireTop();
   const draw=()=>{$('#lvt').textContent=plan?`レベル${lv}　${lvName(lv)}`:`レベル${lv}　${lvName(lv)}（${LEVELS[lv-1].name}）`;const s=$('#lvs');if(s){s.innerHTML=levelRow(lv,rec,true);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;draw();const n=s.querySelector(`[data-lv="${lv}"]`);if(n)n.focus({preventScroll:true})})}
-    prepPanel($('#prep'),lv,seed,pk,p=>{pk=p})};
+    prepPanel($('#prep'),lv,seed,pk,p=>{pk=p},plan&&plan.auto)};
   draw();$('#bk').onclick=()=>plan?plan.auto?planOpen(mtn):deskBack():showSelect();$('#pgo').onclick=()=>{$('#pgo').disabled=true;pnStop();startClimb(Object.assign({},mtn,{level:lv}),seed,pk)}}
 /* ---- 練習の山 ---- */
 // やること：[名前, 文, 指で遊ぶときの文（ちがうときだけ）]。山で出てくる順にならべる
