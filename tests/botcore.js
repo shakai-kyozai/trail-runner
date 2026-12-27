@@ -33,7 +33,7 @@ module.exports=function(){window.__speed=window.__speed||4;let nx=0,lastX=0,last
   const x=CH.base.position.x,y=CH.base.position.y,p=R.PL[S.plat];if(p&&p.terrace&&S.stam<75){if(!window.__tr0){window.__tr0=1;log('terrace')}return}
   const li=C.legs.findIndex(l=>l.p===S.plat);
   if(li<0&&p&&p.det){if(p.dir<0){if(x<R.X0(p)+16)K.R=1;else K.L=1}else K.R=1;return}
-  if(li<0){if(gnd&&!S.eat&&S.stam<25&&S.food>0){R.useItem('food');return}if(gnd&&S.stam<=0&&S.food<=0){R.useItem('food');return}if(gnd&&p&&p.wall&&R.WL[p.wall].rope&&!R.WL[p.wall].fixed&&S.eq.hand!=='rope'){R.useItem('rope');return}K.R=1;return}
+  if(li<0){if(gnd&&!S.eat&&S.stam<25&&S.food>0){R.useItem('food');return}if(gnd&&S.stam<=0&&S.food<=0){R.useItem('food');return}if(gnd&&p&&p.wall&&R.WL[p.wall].rope&&!R.WL[p.wall].fixed&&S.eq.hand!=='rope'&&(!S.carry||S.carry.rope)){R.useItem('rope');return}K.R=1;return}   // 近道。ロープを持っていなければ、残置ロープで登る
   const L=C.legs[li],dir=Math.sign(L.b-L.a)||1,nxt=C.legs[li+1],nw=nxt&&nxt.w?R.WL[nxt.w]:null,near=Math.abs(L.b-x);
   // 道具
   const has=k=>!S.carry||S.carry[k]||k==='food',need=(k,cond)=>{if(!cond||!has(k))return false;if(O.noitem&&k==='oxy')return false;if(!gnd){if(dir>0)K.L=1;else K.R=1;return true}R.useItem(k);log(k);return true};
