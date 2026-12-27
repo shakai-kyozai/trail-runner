@@ -165,7 +165,7 @@ const PNTIP={rock:'こおっていた岩は、日が当たってゆるむと落�
 function pnTip(Q){if(Q.rest<0)return PNTIP.rest;if(Q.rest<wDown(Q)*.8)return PNTIP.down;const h=wHaz(Q).filter(q=>q.v>=2&&q.k!=='thin').sort((a,b)=>b.v-a.v)[0]||wHaz(Q).filter(q=>q.v>=2)[0];return PNTIP[h?h.k:'ok']}
 // 計画の時刻 h に、道のどこにいるか
 function pnAt(Q,h){const A=Q.A;if(h<=A[0].h)return A[0];for(let i=1;i<A.length;i++)if(A[i].h>=h){const a=A[i-1],b=A[i],f=(h-a.h)/((b.h-a.h)||1);return Object.assign({},f<.5?a:b,{h,x:wMix(a.x,b.x,f),y:wMix(a.y,b.y,f),z:wMix(a.z,b.z,f)})}return A[A.length-1]}
-function dsDraw(dt){const D=dsLay(),P=PLN.P,m=wM(P.k),Q=pnQ(),M=D.map,at=pnAt(Q,PLN.hr);dkSheet(g,M.x-8,M.y-8,M.w+16,M.h+16);PLN.mv=mapDraw(g,m,M,{P,V:PLN.camp?PLN.camp.V(M.w/M.h):null,tr:PLN.camp&&PLN.camp.tr,ly:PLN.ly,hr:PLN.hr,rt:P.rt,hov:PLN.hov,at:[at.x,at.y],T:PLN.T,A:PLN.A,dt,q:KS,rz:[[4,4,dsLgw(),32]],fs:LW<1200?11.500:12.500});
+function dsDraw(dt){const D=dsLay(),P=PLN.P,m=wM(P.k),Q=pnQ(),M=D.map,at=pnAt(Q,PLN.hr);dkSheet(g,M.x-8,M.y-8,M.w+16,M.h+16);PLN.mv=mapDraw(g,m,M,{P,V:PLN.camp?PLN.camp.V(M.w/M.h):null,tr:PLN.camp&&PLN.camp.tr,ly:PLN.ly,hr:PLN.hr,rt:P.rt,hov:PLN.hov,at:[at.x,at.y],T:PLN.T,A:PLN.A,dt,q:KS,rz:[[4,4,dsLgw(),32]],fs:LW<1200?11.500:12.500});if(PLN.camp&&VS)vsMapDots(g,PLN.mv);
   if(PLN.gd)dsMapHz(Q);for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]])dkPin(g,M.x-1+a*(M.w+2),M.y-1+b*(M.h+2),'#c8321f');dsSide(D.sd,Q);dsTime(D.tm,Q)}
 // ガイドの印（地図の上）
 function dsMapHz(Q){const v=PLN.mv,M=dsLay().map,R=13,U=v.U.slice();for(const h of wHaz(Q).filter(h=>h.v&&!['thin','cold','dark'].includes(h.k)).sort((a,b)=>b.v-a.v)){const a=Q.A[h.at[h.at.length>>1]];if(!a)continue;const x=v.X(a.x),y=v.Y(a.y);let b=null,bc=1e9;

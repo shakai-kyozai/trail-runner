@@ -20,6 +20,8 @@ function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;
     const f=b/(B-1),hk=wCl(.74-.74*f,0,.8),line=1+f*1.2,hs=q=>o.h[q%N],ds=q=>o.d[q%N],ss=q=>o.s[q%N];
     // 続いている所ごとにぬる
     let i=0;while(i<M){while(i<M&&ys[i]==null)i++;if(i>=M)break;let j=i;while(j<M&&ys[j]!=null)j++;if(j-i<4){i=j;continue}
+      // 標高の表のはしで切れる山は、はしへ向かってだんだん低くする（がけのように切れて見えないように）
+      if(!(i===0&&j===M))for(let q=i;q<j;q++){const e=wCl(Math.min(i?q-i:99,j<M?j-1-q:99)/46,0,1),lo=NBY+170;if(e<1&&ys[q]<lo)ys[q]=lo+(ys[q]-lo)*e*e*(3-2*e)}
       const X=q=>q*w,path=()=>{x.beginPath();x.moveTo(X(i),NBH);for(let q=i;q<j;q++)x.lineTo(X(q),ys[q]);x.lineTo(X(j-1),NBH);x.closePath()};
       // 尾根の線から下へ、つづいた面をぬる。dep(q)＝下へのびる長さ（0 以下＝ぬらない）
       const strip=(dep,wv)=>{x.beginPath();let a=-1;for(let q=i;q<=j;q++){const v=q<j?dep(q):0;if(v>0){if(a<0)a=q}else if(a>=0){const e=q-1;x.moveTo(X(a)-w*.8,ys[a]-3);for(let r=a;r<=e;r++)x.lineTo(X(r),ys[r]-3);x.lineTo(X(e)+w*.8,ys[e]-3);for(let r=e;r>=a;r--)x.lineTo(X(r)+(r%N?(hh(r*2.3+b)-.5)*w*wv:0),ys[r]+dep(r)*Math.min(1,a>0?(r-a+.6)/2.5:1,e<N?(e-r+.6)/2.5:1));x.closePath();a=-1}}x.fill()};
@@ -82,4 +84,4 @@ function nvLight(){const E=NV,dn=E.dark,u=E.alt==null?40:E.alt,b=CH.base.positio
   const dus=wCl(1-Math.abs(u-1)/10,0,1)*(1-E.cloud*.8);if(dus>.02){G.fillStyle=`rgba(240,130,70,${.15*dus})`;G.fillRect(0,0,LW,LH)}
   if(dn<.03)return;const a=.74*dn,r1=lamp?170:46,r2=lamp?470:230,g=G.createRadialGradient(sx+(lamp?S.face*70:0),sy,r1,sx+(lamp?S.face*70:0),sy,r2);g.addColorStop(0,`rgba(7,11,32,${lamp?0:.25*dn})`);g.addColorStop(1,`rgba(7,11,32,${a})`);G.fillStyle=g;G.fillRect(0,0,LW,LH);
   if(lamp){G.globalCompositeOperation='lighter';const lx=sx+S.face*16,lg=G.createRadialGradient(lx,sy-6,10,lx+S.face*170,sy+10,300);lg.addColorStop(0,`rgba(255,236,180,${.3*dn})`);lg.addColorStop(1,'rgba(255,236,180,0)');G.fillStyle=lg;G.beginPath();G.moveTo(lx,sy-8);G.lineTo(lx+S.face*430,sy-140);G.lineTo(lx+S.face*430,sy+170);G.closePath();G.fill();G.globalCompositeOperation='source-over'}
-  else if(dn>.45&&!S.toldDark){S.toldDark=1;toast('暗くて足もとが見えません。6 キーでヘッドランプをつけます。',3)}}
+  else if(dn>.45&&!S.toldDark){S.toldDark=1;toast(S.carry&&!S.carry.lamp?'暗くて足もとが見えません。ヘッドランプを持っていないので、段差とすき間に気をつけて進みます。':'暗くて足もとが見えません。6 キーでヘッドランプをつけます。',3)}}

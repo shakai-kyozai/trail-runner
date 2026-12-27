@@ -25,6 +25,8 @@ TUNE.ev.blow.ok='姿勢を低くして、風にたえました。';TUNE.ev.light
 TUNE.ev.gap=Object.assign({},TUNE.ev.gap,{lead:'穴に落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえると穴の底へ落ちます。'});
 TUNE.ev.crevasse=Object.assign({},TUNE.ev.crevasse,{lead:'クレバスに落ちかけて、向こう側の縁に手をかけました！',ok:'縁からはい上がって、道にもどりました。',head:'正しく答えると、縁からはい上がれます。まちがえるとクレバスの底へ落ちます。'});TUNE.ev.loose.ok='となりの手がかりにつかまりました。';
 if(!TUNE.ev.hypoxia)TUNE.ev.hypoxia={name:'空気がうすい',pre:.5,death:'slide',lead:'息が苦しくなって、たおれそうです！',ok:'深く息をして、持ちなおしました。',head:'正しく答えると、持ちなおせます。'};
+// まちがえたときに出す文（ない物は「（名前）で滑落します。」）
+const FELLT={tired:'力がつきて、滑落します。',trip:'つまずいて、滑落します。',edge:'足をふみはずして、滑落します。',oldrope:'古いロープが切れて、滑落します。',trav:'ロープから手がはなれて、川に落ちます。',ford:'川の流れに足をとられて、流されます。',bridge:'吊り橋の穴から、川へ落ちます。',cold:'体が冷えきってたおれ、滑落します。',hypoxia:'高山病でたおれて、滑落します。',dizzy:'高山病でたおれて、滑落します。',swing:'ロープが大きく振られて、滑落します。',crevasse:'クレバスに落ちます。',gap:'岩のすき間に落ちます。',avalanche:'雪崩に流されて、滑落します。',flood:'鉄砲水に流されます。',collapse:'岩場の崩落にまきこまれて、滑落します。',eruption:'噴石に当たって、滑落します。',handslip:'手がすべって、滑落します。',footslip:'足がすべって、滑落します。',threepoint:'両手が岩からはなれて、滑落します。',windhand:'突風で手がはずれて、滑落します。',fallover:'バランスをくずして、滑落します。'};
 let BACK=null;
 async function makeRig(rig){await loadRig(rig)}
 function canControl(){return !!S&&S.state==='run'&&!S.dead&&!S.paused}

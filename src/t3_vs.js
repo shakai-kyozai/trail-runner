@@ -174,7 +174,7 @@ function vsUpdate(d){const v=VS;if(!v||!v.ps)return;if(d)v.data=d;const ev=(v.da
     else if(e.k==='f'){if(!st.fell){st.fell=true;st.q=null;if(!mine&&v.stage==='climb')toast(`${esc(nm)}（${LET[p.i]}）が滑落しました。`,2.4)}}
     else if(e.k==='s'){if(!st.sum){st.sum=true;st.q=null;st.t=+e.t||Date.now();st.key=id;st.step=VSC.steps;if(!mine&&v.stage==='climb')toast(`${esc(nm)}（${LET[p.i]}）が頂上に着きました！`,2.4)}}
     else if(e.k==='x'){st.left=true;st.q=null}}
-  const r=$('#vsres');if(r)r.innerHTML=vsResHtml();vsHelpView()}
+  const r=$('#vsres');if(r)r.innerHTML=vsResHtml();if(RSV){RSV.bk='';pnDirty()}vsHelpView()}
 function vsPlace(uid){const v=VS;const s=v.ps.filter(p=>v.st[p.uid].sum).sort((a,b)=>(v.st[a.uid].t-v.st[b.uid].t)||(v.st[a.uid].key<v.st[b.uid].key?-1:1));const i=s.findIndex(p=>p.uid===uid);return i<0?0:i+1}
 function vsTick(dt){const v=VS;if(!v||!v.ps||!S)return;const now=performance.now();
   if(v.stage==='climb'&&S.state!=='done'&&S.state!=='fall'&&!S.dead){const stp=Math.floor(Math.max(0,Math.min(1,rxNow()/ROUTE_LEN))*VSC.steps);
@@ -193,6 +193,9 @@ function vsDrawGhosts(){const v=VS;if(!v||!v.ps||!C)return;W();G.textAlign='cent
     G.save();G.translate(q.x,q.y);G.globalAlpha=st.fell||st.left?.22:.5;if(im){const go=st.rx!==st.rx0;st.rx0=st.rx;st.wk=(st.wk||0)*.9+(go?.1:0);const w=Math.sin(T*11)*st.wk;G.save();G.translate(0,-Math.abs(w)*2.4);G.rotate(w*.07);G.drawImage(im,-50*PS,-118*PS,100*PS,120*PS);G.restore()}
     G.globalAlpha=st.fell||st.left?.4:.95;G.fillStyle=VSC.col[p.i%4];G.beginPath();G.arc(0,-128*PS,9,0,7);G.fill();G.fillStyle='#fff';G.font='bold 12px "BIZ UDPGothic",sans-serif';G.fillText(LET[p.i%4],0,-128*PS+4.5);G.restore()}
   G.textAlign='left'}
+// 紙の地図の上の、仲間のいる所（M＝mapDraw の戻り値）。登っている間・山小屋・結果の地図で使う
+function vsMapDots(g,M,r){const v=VS;if(!v||!v.ps||!NV||!C||!C.segs)return;r=r||9.5;g.save();g.textAlign='center';g.textBaseline='middle';v.ps.forEach(p=>{if(p.uid===v.uid)return;const st=v.st[p.uid],q=nvAt(Math.max(0,Math.min(1,st.sum?1:st.step/VSC.steps))*(ROUTE_LEN-1)),x=M.X(q.x),y=M.Y(q.y)-r*1.7;
+    g.globalAlpha=st.fell||st.left?.5:1;g.fillStyle=VSC.col[p.i%4];g.strokeStyle='#fffaf0';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.62,y+r*.6);g.lineTo(x,y+r*1.7);g.lineTo(x+r*.62,y+r*.6);g.fill();g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font=`bold ${Math.round(r*1.25)}px "BIZ UDPGothic",sans-serif`;g.fillText(st.fell?'×':LET[p.i%4],x,y+.8)});g.restore()}
 // 進み具合：右の縦の帯に印、右上に一覧
 function vsDrawBar(){const v=VS;if(!v||!v.ps||S.state==='done')return;G.setTransform(KS,0,0,KS,0,0);const mx=RTB.x,top=RTB.top,bot=RTB.bot;G.textAlign='center';G.lineWidth=2;
   v.ps.forEach(p=>{if(p.uid===v.uid)return;const st=v.st[p.uid],f=st.sum?1:st.step/VSC.steps,y=bot-(bot-top)*f,x=mx-20;G.globalAlpha=st.fell||st.left?.4:1;G.fillStyle=VSC.col[p.i%4];G.strokeStyle=UI.ink;G.beginPath();G.moveTo(mx-5,y);G.lineTo(x+4,y-7);G.lineTo(x+4,y+7);G.fill();G.beginPath();G.arc(x,y,10,0,7);G.fill();G.stroke();G.fillStyle='#fff';G.font=UIF(12);G.fillText(LET[p.i%4],x,y+4.5);G.globalAlpha=1});

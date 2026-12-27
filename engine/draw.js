@@ -16,9 +16,12 @@ function bakeTile(i,j){const ts=BK.ts,s=BK.s,ws=ts/s,c=document.createElement('c
 // 山より上の空だけの所や、ずっと下の所は、何もかかないので下書きを作らない
 function tileEmpty(x0,x1,y0,y1){if(y0>960)return true;let m=Infinity;for(const e of ENV)if(e[0]>=x0-80&&e[0]<=x1+80&&e[1]<m)m=e[1];return m-140>y1}
 function drawStatic(){BK.s=Math.max(1,1.5*KS);const ws=BK.ts/BK.s,v=VIEW(),k=Z*KS;G.setTransform(k,0,0,k,-cam.x*k,-cam.y*k);
-  const i0=Math.floor(v.x0/ws),i1=Math.floor(v.x1/ws),j0=Math.floor(v.y0/ws),j1=Math.floor(v.y1/ws),ov=1/k;
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const key=i+','+j;let t=BK.tiles.get(key);if(!t||t.s!==BK.s){t={c:tileEmpty(i*ws,(i+1)*ws,j*ws,(j+1)*ws)?null:bakeTile(i,j),s:BK.s,i,j};BK.tiles.set(key,t)}if(t.c)G.drawImage(t.c,i*ws,j*ws,ws+ov,ws+ov)}
-  if(BK.tiles.size>40){const cx=(i0+i1)/2,cy=(j0+j1)/2;[...BK.tiles.entries()].sort((a,b)=>Math.hypot(b[1].i-cx,b[1].j-cy)-Math.hypot(a[1].i-cx,a[1].j-cy)).slice(0,BK.tiles.size-30).forEach(e=>BK.tiles.delete(e[0]))}}
+  const i0=Math.floor(v.x0/ws),i1=Math.floor(v.x1/ws),j0=Math.floor(v.y0/ws),j1=Math.floor(v.y1/ws),ov=1/k;let made=0;
+  const get=(i,j)=>{const key=i+','+j;let t=BK.tiles.get(key);if(!t||t.s!==BK.s){const e=tileEmpty(i*ws,(i+1)*ws,j*ws,(j+1)*ws);t={c:e?null:bakeTile(i,j),s:BK.s,i,j};if(!e)made++;BK.tiles.set(key,t)}return t};
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const t=get(i,j);if(t.c)G.drawImage(t.c,i*ws,j*ws,ws+ov,ws+ov)}
+  // 画面のすぐ外の下書きを、1こまに1枚ずつ先にかいておく（進む向きを先に。歩いていて急に重くならないように）
+  if(!made&&S&&!S.paused){const dx=Math.sign(cam.x-(BK.px==null?cam.x:BK.px)),dy=Math.sign(cam.y-(BK.py==null?cam.y:BK.py)),L=[];for(let j=j0-1;j<=j1+1;j++)for(let i=i0-1;i<=i1+1;i++){if(i>=i0&&i<=i1&&j>=j0&&j<=j1)continue;const t=BK.tiles.get(i+','+j);if(t&&t.s===BK.s)continue;L.push([(i<i0?-dx:i>i1?dx:0)+(j<j0?-dy:j>j1?dy:0),i,j])}L.sort((a,b)=>b[0]-a[0]);for(const q of L){get(q[1],q[2]);if(made)break}}BK.px=cam.x;BK.py=cam.y;
+  if(BK.tiles.size>56){const cx=(i0+i1)/2,cy=(j0+j1)/2;[...BK.tiles.entries()].sort((a,b)=>Math.hypot(b[1].i-cx,b[1].j-cy)-Math.hypot(a[1].i-cx,a[1].j-cy)).slice(0,BK.tiles.size-46).forEach(e=>BK.tiles.delete(e[0]))}}
 function loadAssets(){if(loadAssets.done)return;loadAssets.done=1;loadAssets.got=0;const emb=window.__yamaAssets||{},base=window.__yamaBase;
   for(const k in ASSET_LIST)for(const n of ASSET_LIST[k]){if(isFlat()&&!/^icon_/.test(n)||IMG[n])continue;const src=emb[n]||(base?base+'assets/'+n+'.webp':null);if(!src)continue;const im=new Image();if(!emb[n])im.crossOrigin='anonymous';loadAssets.want=(loadAssets.want||0)+1;im.onload=()=>{IMG[n]=im;if(++loadAssets.got>=loadAssets.want)bakeReset()};im.onerror=()=>{if(++loadAssets.got>=loadAssets.want)bakeReset()};im.src=src}}
 function aname(kind,i){const L=ASSET_LIST[kind];return L&&L.length?L[Math.abs(i|0)%L.length]:null}
@@ -277,7 +280,7 @@ function drawChar(){if(S.state==='done'&&document.querySelector('#ui .rs'))retur
 function drawDark(){if(NV){nvLight();return}const left=S.limit-S.t;if(left>60)return;const a=Math.min(.9,(60-left)/60*.95);G.setTransform(KS,0,0,KS,0,0);const b=CH.base.position,sx=(b.x-cam.x)*Z,sy=(b.y-30-cam.y)*Z;
   const r1=S.eq.lamp?150:30,r2=S.eq.lamp?420:150;const gr=G.createRadialGradient(sx,sy,r1,sx,sy,r2);gr.addColorStop(0,'rgba(8,10,24,0)');gr.addColorStop(1,`rgba(8,10,24,${a})`);G.fillStyle=gr;G.fillRect(0,0,LW,LH);
   if(S.eq.lamp){G.globalCompositeOperation='lighter';const lx=sx+S.face*20,lg=G.createRadialGradient(lx,sy-6,10,lx+S.face*160,sy+10,260);lg.addColorStop(0,`rgba(255,240,190,${.28*a})`);lg.addColorStop(1,'rgba(255,240,190,0)');G.fillStyle=lg;G.beginPath();G.moveTo(lx,sy-8);G.lineTo(lx+S.face*360,sy-120);G.lineTo(lx+S.face*360,sy+140);G.closePath();G.fill();G.globalCompositeOperation='source-over'}
-  if(!S.toldDark){S.toldDark=1;toast('日がくれてきました。ヘッドランプを使うと足もとが見えます。',3)}}
+  if(!S.toldDark){S.toldDark=1;toast(S.carry&&!S.carry.lamp?'日がくれてきました。ヘッドランプを持っていないので、段差とすき間に気をつけて進みます。':'日がくれてきました。ヘッドランプを使うと足もとが見えます。',3)}}
 const SIGNS_ON=false;
 function drawBag(){if(typeof invOverlay==='function')invOverlay()}   // リュックの画面は engine/inv.js（HTML）
 
