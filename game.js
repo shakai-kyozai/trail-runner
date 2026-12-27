@@ -5088,6 +5088,6 @@ function startLoop(){stopLoop();last=performance.now();const f=now=>{const dt=Ma
 function showErr(err){if(window.__errShown)return;window.__errShown=1;console.error(err);const d=document.createElement('div');d.className='toast';d.style.cssText+='top:auto;bottom:4%;background:#fde8e6;border-color:#b3261e;pointer-events:auto';
   d.innerHTML='<b>ゲームの中でエラーが起きました。</b><br><span class="small">'+esc(String(err&&err.stack||err).slice(0,300))+'</span>';$('#lay').appendChild(d)}
 function stopLoop(){cancelAnimationFrame(raf);const t=$('#toast');if(t)t.remove()}
-window.TR=window.YAMA={get S(){return S},get NV(){return NV},get T(){return T},get C(){return C},get CH(){return CH},KEY,step,MOCKOPT,TUNE,TT,LEVELS,get LV(){return LV},get wind(){return WIND.v},cmd,keyTarget,pickLimb,canMove,bestMove,alpGrip,ropePull,useItem,setChar,jump(){jumpQ=1},X0,X1,surf,PL,WL,chooseBridge,startTrav,travPress,waterAt,get DRT(){return DRT},RIV};
+window.TR=window.YAMA={get S(){return S},get NV(){return NV},get T(){return T},get C(){return C},get CH(){return CH},KEY,step,MOCKOPT,TUNE,TT,LEVELS,get LV(){return LV},get wind(){return WIND.v},get PLN(){return PLN},cmd,keyTarget,pickLimb,canMove,bestMove,alpGrip,ropePull,useItem,setChar,jump(){jumpQ=1},X0,X1,surf,PL,WL,chooseBridge,startTrav,travPress,waterAt,get DRT(){return DRT},RIV};
 boot();
 })();
