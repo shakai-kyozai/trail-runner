@@ -23,7 +23,7 @@ alist=json.load(open(os.path.join(ROOT,'assets/list.json')))
 draw=draw.replace('/*@@ALIST@@*/{}',json.dumps(alist,separators=(',',':')))
 import base64
 AEMB={n:'data:image/webp;base64,'+base64.b64encode(open(os.path.join(ROOT,'assets',n+'.webp'),'rb').read()).decode() for k in alist for n in alist[k]}
-code='\n'.join([rigjs,open('wdem.js').read(),open('wdata.js').read(),open('gen.js').read(),open('world.js').read(),open('env.js').read(),open('core.js').read(),open('alp.js').read(),open('river.js').read(),open('lure.js').read(),open('inv.js').read(),open('sound.js').read(),open('body.js').read(),open('flat.js').read(),open('nvbg.js').read(),open('hud.js').read(),open('dhud.js').read(),open('alpart.js').read(),draw,open('pshell.js').read(),open('input.js').read()])
+code='\n'.join([rigjs,open('wdem.js').read(),open('wdata.js').read(),open('gen.js').read(),open('world.js').read(),open('env.js').read(),open('core.js').read(),open('alp.js').read(),open('river.js').read(),open('lure.js').read(),open('inv.js').read(),open('sound.js').read(),open('body.js').read(),open('flat.js').read(),open('nvbg.js').read(),open('hud.js').read(),open('dhud.js').read(),open('alpart.js').read(),open('veg.js').read(),draw,open('pshell.js').read(),open('input.js').read()])
 open('engine_draw.js','w').write(draw)
 html=open('page.html').read().replace('/*@@CODE@@*/','window.__yamaAssets='+json.dumps(AEMB)+';\n'+code)
 open('index.html','w').write(html);print(len(html))

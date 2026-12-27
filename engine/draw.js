@@ -44,7 +44,8 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
   const RD=rng(hashStr(String(C.seed)+'deco'));
   for(let i=0;i<260;i++){const e=ENV[Math.floor(RD()*ENV.length)],y=e[1]+16+RD()*Math.max(60,Math.min(900,300-e[1])),zk=zoneAt(y);let k=null;
     if(zk==='rock'||zk==='meadow'){const q=RD();k=q<.45?'prop_haimatsu':q<.7?'prop_flora':'prop_boulder'}else if(zk==='scree')k=RD()<.3?'prop_haimatsu':'prop_boulder';else if(zk==='sand')k=RD()<.4?'prop_boulder':null;else if(zk==='snow'||(zk==='ridge'&&C.snow))k=RD()<.5?'prop_ice':'prop_boulder_snow';else if(zk==='ridge')k='prop_boulder';
-    if(k)BACKD.push({k,x:e[0],y,v:Math.floor(RD()*99),f:RD()<.5,h:(k==='prop_haimatsu'?16:k==='prop_ice'?13:12)*(.7+RD()*.6)})}
+    if(NV&&NV.high&&zk==='meadow'&&i%3===0){const z=nvAltY(C,y);if(z>NV.high[1]&&z<NV.high[2])k='prop_'+NV.high[0]}
+    if(k)BACKD.push({k,x:e[0],y,v:Math.floor(RD()*99),f:RD()<.5,h:(k==='prop_haimatsu'?16:k==='prop_ice'?13:k==='prop_sene'?36:12)*(.7+RD()*.6)})}
   BACKD.sort((a,b)=>a.y-b.y);
   // 登山道のわきに置く物（道の後ろ側）
   const near=(x,arr,d)=>arr.some(v=>Math.abs(v-x)<d);
@@ -60,6 +61,7 @@ function buildScenery(){flPal();loadAssets();bakeReset();ENV=[];SPECK=[];TREES=[
         if(w&&(zk==='forest'||zk==='snow'||zk==='meadow'||zk==='rock')&&r<(zk==='rock'?.3:.6)){k='prop_pine';h=(zk==='rock'?52:70)+RD()*40}
         else if(zk==='glac'){if(r<.3){k='prop_pole';h=40+RD()*8}else if(r<.5){k='prop_ice';h=12+RD()*9}}
         else if(sn){if(r<.14){k='prop_ice';h=13+RD()*8}else if(r<.32){k='prop_boulder_snow';h=13+RD()*8}else if(r<.44){k='prop_pole';h=44+RD()*10}}
+        else if(zk==='meadow'&&NV&&NV.high&&r<.36&&nvAltY(C,surf(p,x))>NV.high[1]&&nvAltY(C,surf(p,x))<NV.high[2]){k='prop_'+NV.high[0];h=62+RD()*46}
         else if(zk==='meadow'){if(r<.24){k='prop_haimatsu';h=17+RD()*8}else if(r<.46){k='prop_flora';h=12+RD()*5}else if(r<.56){k='prop_boulder';h=12+RD()*9}}
         else if(zk==='rock'||zk==='scree'||zk==='ridge'){if(r<.24){k='prop_boulder';h=13+RD()*10}else if(r<.36){k='prop_cairn';h=20+RD()*7}else if(r<.46&&surf(p,x)>-C.H*.75){k='prop_haimatsu';h=16+RD()*7}else if(r<.54){k='prop_flora';h=11+RD()*4}}
         else if(zk==='sand'){if(r<.22){k='prop_boulder';h=10+RD()*9}else if(r<.3){k='prop_cairn';h=19+RD()*6}}}
@@ -188,7 +190,7 @@ function drawPictoSign(s,y){const [hz,eq]=SIGNPIC[s.icon],w=64,h=34,x0=s.x-w/2,y
   const tx=x0+17,ty=y0+h/2+1;G.fillStyle='#f3c300';G.strokeStyle='#111';G.lineWidth=1.8;G.lineJoin='round';G.beginPath();G.moveTo(tx,ty-13);G.lineTo(tx+13.5,ty+10.5);G.lineTo(tx-13.5,ty+10.5);G.closePath();G.fill();G.stroke();glyph(hz,tx,ty+3,12.5,'#111');
   // 青い丸（使う道具）
   const cx=x0+w-17,cy=y0+h/2;G.fillStyle='#1f5fae';G.beginPath();G.arc(cx,cy,13,0,7);G.fill();G.strokeStyle='#fff';G.lineWidth=1.1;G.beginPath();G.arc(cx,cy,11.4,0,7);G.stroke();glyph(eq,cx,cy,15.5,'#fff')}
-function drawTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140;for(const d of DECO){if(d.x<vx0||d.x>vx1)continue;prop(aimg(d.k,d.v),d.x,d.y,d.h,d.f,d.k==='prop_pine'?6:3)}
+function drawTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140;for(const d of DECO){if(d.x<vx0||d.x>vx1)continue;prop(aimg(d.k,d.v),d.x,d.y,d.h,d.f,d.k==='prop_pine'||d.k==='prop_sene'?6:3)}
   drawRelief();
   // 道の手前の地面（道は、この地面の上の面を走る）。高い所の道から順にかき、下の道が手前に来るようにする
   for(const p of C.plats.slice().sort((a,b)=>Math.min(...a.pts.map(q=>q[1]))-Math.min(...b.pts.map(q=>q[1]))))if(!p.bridge&&!p.cr&&X1(p)>vx0&&X0(p)<vx1)drawGround(p);
@@ -354,6 +356,6 @@ function drawGust(){const B=S.burst;if(!B)return;const k=Math.sin(Math.min(1,B.t
     G.strokeStyle=`rgba(255,255,255,${(.18+.25*((i*31)%7)/7)*k})`;G.lineWidth=1.5+((i*17)%3);G.beginPath();G.moveTo(x,y);G.lineTo(x-s*len,y+Math.sin(i)*3);G.stroke()}G.lineCap='butt'}
 function draw(){G=g;G.setTransform(1,0,0,1,0,0);sndTick();if(!C||!S){drawIdle();return}if(typeof cpDraw==='function'&&cpDraw())return;
   const sk=typeof OPT==='undefined'||OPT.shake,shx=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0,shy=sk&&S.shake>0?(Math.random()-.5)*S.shake*10:0;cam.x+=shx/Z;cam.y+=shy/Z;
-  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);if(NV){alPits();alHazard(0)}drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();dhPack();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(NV)alHazard(1);if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
+  drawBg();preFx();G.setTransform(KS,0,0,KS,0,0);drawStatic();drawHuts();drawLure();drawRemains();drawHolds(0);if(NV){vgFeet();alPits();alHazard(0)}drawRope();drawRiverBack();LANEOFF=bridgeLaneOff();dhPack();drawChar();drawDirt();drawCargo();LANEOFF=0;drawRiverFront();drawFx();if(NV){alHazard(1);vgFall()}if(S.mode==='climb')drawHolds(1);drawWeather();drawGust();drawDark();postFx();drawDizzy();drawBubbles();drawScreenSnow();drawHud();drawBag();
   if(S.pfl&&T-S.pfl<.35&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,255,${.8*(1-(T-S.pfl)/.35)})`;G.fillRect(0,0,LW,LH)}
   if(S.flash>0&&(typeof OPT==='undefined'||OPT.flash)){G.setTransform(KS,0,0,KS,0,0);G.fillStyle=`rgba(255,255,240,${S.flash*.8})`;G.fillRect(0,0,LW,LH)}cam.x-=shx/Z;cam.y-=shy/Z}

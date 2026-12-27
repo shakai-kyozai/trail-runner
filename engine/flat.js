@@ -16,7 +16,8 @@ const FP={forest:{m:'#7f9668',s:'#6c8357',l:'#93a97a',top:'#d3ab74',cap:'#7fae4e
   glac:{m:'#d6e6f1',s:'#b0cde0',l:'#eef6fb',top:'#ffffff',cap:'#f2f9fd',capd:'#a9cfe6',soil:'#8fbdd9',soil2:'#5c93b9',stone:'#b9d9ea'}};
 /* 山ごとの山はだの色：山の表の pal（r 岩・s 砂れき・m 草原の色）から、岩場・ガレ場・草原・火山の砂の色をつくる */
 const FP0=JSON.parse(JSON.stringify(FP));
-function flPal(){for(const k in FP0)Object.assign(FP[k],FP0[k]);const m=NV&&NV.m;if(!m||!m.pal)return;const P=m.pal,c=(a,f,w)=>'#'+a.map(v=>Math.round(wCl(v*f+(w||0),0,255)).toString(16).padStart(2,'0')).join('');
+function flPal(){for(const k in FP0)Object.assign(FP[k],FP0[k]);if(!NV)return;flPal2(NV.m.pal);vgPal()}
+function flPal2(P){if(!P)return;const c=(a,f,w)=>'#'+a.map(v=>Math.round(wCl(v*f+(w||0),0,255)).toString(16).padStart(2,'0')).join('');
   const set=(k,a,o)=>{if(!a)return;Object.assign(FP[k],{m:c(a,.92,14),s:c(a,.8,8),l:c(a,1.03,24),soil:c(a,.66,4),soil2:c(a,.47,2),stone:c(a,.86,12),cap:c(a,1,18),capd:c(a,.76,4),top:c(a,.55,128)},o||{})};
   set('rock',P.r);set('ridge',P.r);if(P.s){set('scree',P.s);set('sand',P.s,{top:c(P.s,.8,60)})}if(P.m)set('meadow',P.m,{soil:FP0.meadow.soil,soil2:FP0.meadow.soil2,top:c(P.m,.5,120)})}
 const fpz=(p,y)=>C.cuts?p.zk:fz(y);   // 道の見た目の地帯（世界の山では、道のようすで決まっている）
@@ -71,9 +72,10 @@ function flatMass(){W();const V=VIEW(),x0=V.x0-140,x1=V.x1+140,y0=V.y0-140,y1=V.
     if(q==='forest'||q==='meadow'){if(b<.45){G.fillStyle=P.s;G.beginPath();G.ellipse(x,y,26*s,8*s,0,Math.PI,0);G.fill()}else{G.strokeStyle=b<.75?P.l:P.s;G.lineWidth=1.8;G.beginPath();for(let k=-1;k<=1;k++){G.moveTo(x+k*3.4,y);G.lineTo(x+k*5.4,y-7*s+Math.abs(k)*2)}G.stroke()}}
     else if(q==='snow'){G.fillStyle=b<.6?P.s:P.l;G.beginPath();G.moveTo(x-30*s,y);G.quadraticCurveTo(x-4*s,y-13*s,x+30*s,y-3*s);G.quadraticCurveTo(x+2*s,y-3*s,x-30*s,y);G.fill();if(b>.82)fPoly([[x,y+16],[x+7*s,y+4],[x+17*s,y+9],[x+22*s,y+18]],'#93a0ac',FIA(.4),1.2)}
     else{const w=25*s,hh2=21*s,L=[[x,y],[x+w*.55,y-hh2*.35],[x+w,y+hh2*.2],[x+w*.72,y+hh2]];fPoly([[x,y],[x+w,y+hh2*.2],[x+w*.72,y+hh2],[x+w*.1,y+hh2*.72]],b<.55?P.s:P.l);G.strokeStyle=FIA(.17);G.lineWidth=1.3;G.beginPath();G.moveTo(L[0][0],L[0][1]);G.lineTo(L[2][0],L[2][1]);G.lineTo(L[3][0],L[3][1]);if(a<.4){G.moveTo(L[2][0],L[2][1]);G.lineTo(L[2][0]+w*.4,L[2][1]-hh2*.2)}G.stroke()}}
+  if(NV&&NV.m.veg){const mw=46,mh2=40;for(let j=Math.floor((y0-20)/mh2);j<=Math.ceil((y1+60)/mh2);j++)for(let i=Math.floor((x0-40)/mw);i<=Math.ceil((x1+40)/mw);i++){const a=h2(i+3,j*3+1),b=h2(i+51,j+17),x=(i+(j%2?.5:0))*mw+(a-.5)*30,y=j*mh2+(b-.5)*22;if(a>.93||fz(y-8)!=='forest'&&!(NV.Q.sn<NV.m.tree&&nvAltY(C,y)<NV.m.tree))continue;vgMass(x,y,.66+b*.42,Math.floor(h2(i+9,j+5)*997))}}
   // 遠くの木・岩（色をうすくして、道の物より目立たなくする）
-  for(const t of TREES)if(t.x>x0&&t.x<x1&&t.y>y0&&t.y<y1)flPine(t.x,t.y,46*t.s,t.v,1);
-  for(const d of BACKD)if(d.x>x0&&d.x<x1&&d.y>y0&&d.y<y1){if(d.k==='prop_haimatsu'||d.k==='prop_flora')flBush(d.x,d.y,d.h*1.5,d.v,1);else flRock(d.x,d.y,d.h*1.5,d.v,fsn(d.y),1)}
+  for(const t of TREES)if(t.x>x0&&t.x<x1&&t.y>y0&&t.y<y1)flTree(t.x,t.y,46*t.s,t.v,1);
+  for(const d of BACKD)if(d.x>x0&&d.x<x1&&d.y>y0&&d.y<y1){if(d.k==='prop_haimatsu'||d.k==='prop_flora')flBush(d.x,d.y,d.h*1.5,d.v,1);else if(d.k==='prop_sene')VGT.sene(d.x,d.y,d.h*1.5,d.v,1);else flRock(d.x,d.y,d.h*1.5,d.v,fsn(d.y),1)}
   G.restore();
   // 稜線：明るいふちと、黒い線
   G.save();envPath();G.clip();G.lineWidth=11;for(let i=1;i<ENV.length;i++){const e=ENV[i];if(e[0]<x0||e[0]>x1)continue;G.strokeStyle=FP[fz(e[1]+4)].l;G.beginPath();G.moveTo(ENV[i-1][0],ENV[i-1][1]);G.lineTo(e[0],e[1]);G.stroke()}G.restore();
@@ -135,7 +137,7 @@ function flGround(p){const x0=X0(p),x1=X1(p),V=VIEW();if(x1<V.x0-60||x0>V.x1+60)
   if(grass){for(let x=x0+6;x<x1-4;x+=7+hh(x)*21){const y=surf(p,x)+.5,h=3+hh(x+2)*4;G.strokeStyle=hh(x+7)<.5?P.cap:P.capd;G.lineWidth=1.7;G.beginPath();G.moveTo(x-2,y);G.lineTo(x-3.4,y-h*.8);G.moveTo(x,y);G.lineTo(x+.4,y-h);G.moveTo(x+2,y);G.lineTo(x+3.6,y-h*.7);G.stroke()}}
   else if(!snow)for(let x=x0+10;x<x1-8;x+=22+hh(x)*46){const y=surf(p,x);G.fillStyle=P.stone;G.strokeStyle=FI;G.lineWidth=1.1;G.beginPath();G.ellipse(x,y,2.4+hh(x+1)*2,1.8,0,Math.PI,0);G.closePath();G.fill();G.stroke()}
   G.lineCap='butt'}
-function flDeco(d){const x=d.x,y=d.y+1,h=d.h;({prop_pine:()=>flPine(x,y+3,h*1.05,d.v),prop_haimatsu:()=>flBush(x,y,h*1.05,d.v),prop_flora:()=>flFlower(x,y,h*1.1,d.v),prop_boulder:()=>flRock(x,y,h*1.15,d.v,false),prop_boulder_snow:()=>flRock(x,y,h*1.2,d.v,true),prop_cairn:()=>flCairn(x,y,h,d.v),prop_pole:()=>flPole(x,y,h,d.v),prop_ice:()=>flIce(x,y,h,d.v)}[d.k]||(()=>{}))()}
+function flDeco(d){const x=d.x,y=d.y+1,h=d.h;({prop_pine:()=>flTree(x,y+3,h*1.05,d.v),prop_sene:()=>VGT.sene(x,y+3,h,d.v),prop_haimatsu:()=>flBush(x,y,h*1.05,d.v),prop_flora:()=>flFlower(x,y,h*1.1,d.v),prop_boulder:()=>flRock(x,y,h*1.15,d.v,false),prop_boulder_snow:()=>flRock(x,y,h*1.2,d.v,true),prop_cairn:()=>flCairn(x,y,h,d.v),prop_pole:()=>flPole(x,y,h,d.v),prop_ice:()=>flIce(x,y,h,d.v)}[d.k]||(()=>{}))()}
 function flatTrails(){W();const V=VIEW(),vx0=V.x0-140,vx1=V.x1+140,vy0=V.y0-60,vy1=V.y1+160;G.lineJoin='round';if(NV)for(const p of C.plats)alTrail0(p);for(const d of DECO)if(d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)flDeco(d);
   for(const p of C.plats.slice().sort((a,b)=>Math.min(...a.pts.map(q=>q[1]))-Math.min(...b.pts.map(q=>q[1]))))if(!p.bridge&&!p.cr&&X1(p)>vx0&&X0(p)<vx1)flGround(p);
   for(const w of C.walls){flWall(w);if(NV){alWall(w);alFoot(w)}}if(NV)for(const p of C.plats)alTrail1(p);

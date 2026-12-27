@@ -31,7 +31,7 @@ let NV=null;
 function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S0.lv]/(S0.hr*cp);const tot=R.hr*cp*sph;sph*=wCl(tot,NVT.min,NVT.max)/tot;
   // 天気の変わる時刻のずれ（空の雲・風・気圧の前ぶれを見て、読みなおす楽しみのため。よく晴れる日は、ずれない）
   const r=rng(hashStr(P.k+P.mon+P.day+P.sd+'slip')),off=Q.d.k==='high'||Q.d.k==='jet'?0:Math.round((r()*2-1)*NVT.slip*4)/4;
-  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph:sph*NVT.slack,sp0:sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0};
+  const E={seed,P,m,Q,R,G:Q.G,d:Object.assign({},Q.d,{off}),sph:sph*NVT.slack,sp0:sph,cp,off,sr:Q.sr,ss:Q.ss,h:P.st,z:m.nodes[R.p[0]].h,acc:0,tk:0,w:null,T:0,wind:0,rain:0,snow:0,cloud:0,fog:0,thun:0,sun:0,feel:0,air:0,dark:0,rock:0,ava:0,high:m.high&&R.p[0]!==m.high[3]?m.high:null};
   // なれている高さ：登山口の高さから 600m 上まで（何日もかける山では、少しずつ上がっていくので 1200m 上まで）
   E.acc=E.z+(cp<.75?1200:600);return E}
 // 引き返す時刻（行動できる終わりの時刻）と、行動できる秒

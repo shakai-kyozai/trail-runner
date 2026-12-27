@@ -8,7 +8,7 @@ const nbF=a=>NBM*Math.tanh(a*NBW/6.2832*NBV/NBM);   // 見上げる角度 → �
 const nbMix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),nbC=(a,k)=>k==null?`rgb(${a.join()})`:`rgba(${a.join()},${k})`,nbH=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
 // (gx,gy)＝見る場所（標高の表のマス）、z＝目の高さ（m）
 function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;c.height=NBH;const x=c.getContext('2d'),G0=E.G,cw=G0.cw/1000,N=NBW/6,B=11,m=E.m,sn=E.Q.sn,hz=[205,221,231];
-  const P=m.pal||{r:[140,128,112],m:[132,150,96]},rock=P.r,mead=P.m||[132,150,96],wood=[92,122,86],snow=[240,246,250];
+  const P=m.pal||{r:[140,128,112],m:[132,150,96]},rock=P.r,mead=vgMead(P.m||[132,150,96],E),wood=vgFar(E),rnd=(m.veg||[]).reduce((a,q)=>a+(/broad|decid|birch|gum/.test(q[0])?q[1]:0),0),snow=[240,246,250];
   // 近い所（1km より手前）は、足もとの山はだにかくれるのでかかない
   const d0=1,D=[];for(let d=Math.max(WNX,WNY)*cw;d>d0;d/=1.055)D.push(d);D.push(d0);const bn=D.length/B,A=[];for(let b=0;b<B;b++)A.push({a:new Float32Array(N).fill(-9),h:new Float32Array(N),d:new Float32Array(N),s:new Float32Array(N)});
   for(let i=0;i<N;i++){const az=i/N*6.2832,dx=Math.sin(az)/cw,dy=-Math.cos(az)/cw,lx=-Math.cos(az),ly=-Math.sin(az);   // (lx,ly)＝画面の左から来る光
@@ -33,7 +33,7 @@ function nbPano(E,gx,gy,z){const c=document.createElement('canvas');c.width=NBW;
       // 尾根からおりる、岩のすじ
       x.strokeStyle=nbC(nbMix([44,60,76],hz,hk*.9),.4);x.lineWidth=.9+f*.5;x.beginPath();for(let q=i+2;q<j-2;q++){if(ys[q]>ys[q-1]||ys[q]>ys[q+1]||ys[q]>ys[q-2]-.6&&ys[q]>ys[q+2]-.6||hs(q)<m.tree&&m.tree<9000)continue;let X0=X(q),Y=ys[q];x.moveTo(X0,Y);const n=2+Math.floor(hh(q*1.9+b)*3);for(let t=0;t<n;t++){X0+=(hh(q*3.1+t*7+b)-.36)*(9+8*f);Y+=(6+hh(q*2.7+t*5)*8)*(1+f*.8);x.lineTo(X0,Y)}}x.stroke();
       // 近い森の木
-      if(b>=B-4)for(let q=i;q<j;q++)for(let t=0;t<2+b-B+4;t++){const hx=hh(q*7.7+t*13+b),dy=4+hh(q*3.1+t*29+b)*(24+40*f);if(hs(q)-dy*6<m.tree&&hs(q)<Math.min(m.tree+20,sn+400)&&hh(q+t*3.7)<.8){const s=4+f*6*(.6+hx),X0=X(q)+hx*w,Y=ys[q]+dy;x.fillStyle=nbC(nbMix(hx<.5?[70,98,70]:[104,132,92],hz,hk));x.beginPath();x.moveTo(X0,Y-s*1.5);x.lineTo(X0+s*.5,Y);x.lineTo(X0-s*.5,Y);x.fill()}}
+      if(b>=B-4)for(let q=i;q<j;q++)for(let t=0;t<2+b-B+4;t++){const hx=hh(q*7.7+t*13+b),dy=4+hh(q*3.1+t*29+b)*(24+40*f);if(hs(q)-dy*6<m.tree&&hs(q)<Math.min(m.tree+20,sn+400)&&hh(q+t*3.7)<.8){const s=4+f*6*(.6+hx),X0=X(q)+hx*w,Y=ys[q]+dy;x.fillStyle=nbC(nbMix(wood.map(v=>v*(hx<.5?.78:1.12)),hz,hk));x.beginPath();if(hh(q*1.3+t*5.7+b)<rnd)x.arc(X0,Y-s*.5,s*.62,0,7);else{x.moveTo(X0,Y-s*1.5);x.lineTo(X0+s*.5,Y);x.lineTo(X0-s*.5,Y)}x.fill()}}
       x.restore();x.strokeStyle=nbC(nbMix([44,60,76],hz,hk*.95),.85);x.lineWidth=line;x.beginPath();for(let q=i;q<j;q++)q===i?x.moveTo(X(q),ys[q]):x.lineTo(X(q),ys[q]);x.stroke();i=j}
     // 谷のもや
     const g=x.createLinearGradient(0,NBY-20,0,NBH);g.addColorStop(0,nbC(hz,0));g.addColorStop(1,nbC(hz,.34));x.fillStyle=g;x.fillRect(0,0,NBW,NBH)});

@@ -83,11 +83,12 @@ function hudMsg(){const sw=Math.abs(WIND.v),x=CH.base.position.x,W2=1,F={k:'F'},
   return null}
 // 手を動かすキー（F・J）。次に押す手がだいだい色になる。押してよい時間は、まわりの輪がいっぱいになって光る
 // 指で遊ぶときは、画面の左下と右下に出す（l・r・b＝画面のはしから輪のまん中まで、R＝大きさ。style.css の #padR.hands と同じ所）
-const HNDP={l:84,r:150,b:76,R:52};
+const HNDP={l:84,get r(){return dhOn()&&!VS?84:150},b:76,R:52};
 function drawHands(){const o=S.mode==='climb'?S.cl:S.mode==='rope'?S.rp:S.mode==='trav'?S.tv:null;if(!o||S.bag)return;const mv=o.mv,lt=o.lastL||o.last||(mv&&mv.l),nx=lt==='LH'?'RH':lt==='RH'?'LH':null,tch=INM.touch,cy=LH-190,ready=!mv||mv.t>=CLIMB.early,gap=S.t-(o.endT==null?-9:o.endT),hotW=!mv&&nx&&gap<CLIMB.win;
-  for(const [l,k,s] of [['LH','F',-1],['RH','J',1]]){const on=nx===l||!nx,x=tch?(s<0?HNDP.l:LW-HNDP.r):LW/2+s*56,cy=tch?LH-HNDP.b:LH-190,r=tch?HNDP.R:33;G.fillStyle='rgba(24,38,30,.88)';G.strokeStyle=UI.ink;G.lineWidth=2;G.beginPath();G.arc(x,cy,r+5,0,7);G.fill();G.stroke();
+  for(const [l,k,s] of [['LH','F',-1],['RH','J',1]]){const on=nx===l||!nx,x=tch?(s<0?HNDP.l:LW-HNDP.r):LW/2+s*56,cy=tch?LH-HNDP.b:LH-190,r=tch?HNDP.R:33,dh=dhOn();G.fillStyle=dh?'#543619':'rgba(24,38,30,.88)';G.strokeStyle=dh?DHI:UI.ink;G.lineWidth=dh?3:2;G.beginPath();G.arc(x,cy,r+5,0,7);G.fill();G.stroke();
     if(on&&nx){const f=mv?Math.min(1,mv.t):1;G.strokeStyle=hotW?'#ffd25a':UI.or;G.lineWidth=5;G.beginPath();G.arc(x,cy,r+1,-Math.PI/2,-Math.PI/2+Math.PI*2*f);G.stroke();if(hotW){G.globalAlpha=1-gap/CLIMB.win;G.lineWidth=4;G.beginPath();G.arc(x,cy,r+7+gap*40,0,7);G.stroke();G.globalAlpha=1}}
-    const lit=on&&ready;G.fillStyle=lit?UI.or:'rgba(70,92,78,.95)';G.beginPath();G.arc(x,cy,r-6,0,7);G.fill();G.textAlign='center';G.fillStyle=UI.txt;if(tch){G.font=UIF(22);G.fillText(l==='LH'?'左手':'右手',x,cy+8)}else{G.font=UIF(25);G.fillText(k,x,cy+4);G.font=UIF(11);G.fillText(l==='LH'?'左手':'右手',x,cy+18)}}
+    const lit=on&&ready;G.fillStyle=lit?UI.or:dh?'#7d5532':'rgba(70,92,78,.95)';G.beginPath();G.arc(x,cy,r-6,0,7);G.fill();if(dh){G.setLineDash([5,4]);G.strokeStyle='rgba(255,236,196,.65)';G.lineWidth=1.8;G.beginPath();G.arc(x,cy,r-11,0,7);G.stroke();G.setLineDash([])}G.textAlign='center';G.fillStyle=UI.txt;if(tch){G.font=UIF(22);G.fillText(l==='LH'?'左手':'右手',x,cy+8)}else{G.font=UIF(25);G.fillText(k,x,cy+4);G.font=UIF(11);G.fillText(l==='LH'?'左手':'右手',x,cy+18)}}
+  if(dhOn()){G.textAlign='left';return}
   const n=o.combo||0;if(n>=1){for(let i=0;i<CLIMB.max;i++){G.fillStyle=i<n?'#ffd25a':'rgba(24,38,30,.8)';G.strokeStyle=UI.ink;G.lineWidth=1.6;G.beginPath();G.arc(LW/2,cy+22-i*11,4.4,0,7);G.fill();G.stroke()}
     const rh=S.rhythm;if(rh&&S.t-rh.t<1&&n>=2){const q=(S.t-rh.t);G.globalAlpha=1-q;G.font=UIF(22+n*1.5);G.lineWidth=6;G.lineJoin='round';G.strokeStyle=UI.ink;const y=cy-52-q*14,tx=n>=CLIMB.max?`最高のリズム ×${n}`:`リズム ×${n}`;G.strokeText(tx,LW/2,y);G.fillStyle='#ffd25a';G.fillText(tx,LW/2,y);G.globalAlpha=1}}
   G.textAlign='left'}
