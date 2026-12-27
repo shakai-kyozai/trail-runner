@@ -7,13 +7,14 @@ try{if(!localStorage.getItem('tr_opt')&&matchMedia('(prefers-reduced-motion:redu
 function optSet(k,v){OPT[k]=v;try{localStorage.setItem('tr_opt',JSON.stringify(OPT))}catch(e){}if(k==='q'){OPT.aq=1;STG.n=STG.acc=0;stageFit()}}
 /* ---- 窓に合わせる ---- */
 // STG.k＝#lay の拡大率　OPT.aq＝自動で下げた絵の細かさ（1＝窓の細かさ）
+let PLNON=0;   // 1＝作戦の画面（src/t5_plan.js）を読み終えた
 const STG={k:1,w:0,h:0,n:0,acc:0,last:0,min:1.5,max:2.4};
 function stageFit(){const yg=document.getElementById('yg'),wr=$('#wrap'),ly=$('#lay');if(!yg||!wr)return;const od=wr.style.display;wr.style.display='none';let W=yg.clientWidth||innerWidth,H=yg.clientHeight;wr.style.display=od;
   const top=Math.max(0,yg.getBoundingClientRect().top);if(H<240)H=innerHeight-top;H=Math.max(200,Math.min(H,innerHeight));
   let w=W,h=H;if(w/h<STG.min)h=Math.round(w/STG.min);if(w/h>STG.max)w=Math.round(h*STG.max);
   STG.w=w;STG.h=h;STG.k=h/LH;LW=Math.round(LH*w/h);wr.style.width=w+'px';wr.style.height=h+'px';ly.style.width=LW+'px';ly.classList.toggle('nar',LW<1200);ly.style.transform=`scale(${STG.k})`;
   const d=Math.min(1.5,window.devicePixelRatio||1),q=OPT.q==='high'?d:OPT.q==='low'?.62:d*OPT.aq,ch=Math.max(400,Math.min(1080,Math.round(h*q))),cw=Math.round(ch*LW/LH);
-  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}KS=ch/LH;if(typeof homeDraw==='function'&&!S)homeDraw()}
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}KS=ch/LH;if(typeof homeDraw==='function'&&!S&&!(PLNON&&pnFit()))homeDraw()}
 // 重い端末では、絵の細かさを自動で下げる（文字とボタンは下げない）
 function stageMeasure(now){const d=now-STG.last;STG.last=now;if(OPT.q!=='auto'||!S||S.state!=='run'||d>200||d<=0)return;STG.acc+=d;if(++STG.n<45)return;const a=STG.acc/STG.n;STG.n=STG.acc=0;
   if(a>25&&OPT.aq>.55){OPT.aq=Math.max(.55,OPT.aq*(a>45?.7:.84));optSet('aq',OPT.aq);stageFit()}}

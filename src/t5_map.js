@@ -7,6 +7,8 @@ const mpKeep=(k,v)=>{MPC[k]=v;MPN.push(k);while(MPN.length>26){const o=MPN.shift
 function mapBox(m,as){const G=wLoad(m.k);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n in m.nodes){const p=wXY(G,m.nodes[n].la,m.nodes[n].lo);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}
   const mg=Math.max(9,(c-a)*.13);a-=mg;c+=mg;b-=mg*.95;d+=mg*.95;let w=c-a,h=d-b;if(w/h<as){const e=h*as-w;a-=e/2;c+=e/2}else{const e=w/as-h;b-=e/2;d+=e/2}w=c-a;h=d-b;const k=Math.min(1,(WNX-1)/w,(WNY-1)/h),mx=(a+c)/2,my=(b+d)/2;w*=k;h*=k;
   a=wCl(mx-w/2,0,WNX-1-w);b=wCl(my-h/2,0,WNY-1-h);return{x:a,y:b,w,h}}
+// その山の地点が全部入る、いちばん横長の比（標高の表のはんいをこえない）
+function mapAs(m){const G=wLoad(m.k);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n in m.nodes){const p=wXY(G,m.nodes[n].la,m.nodes[n].lo);a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}const mg=Math.max(9,(c-a)*.13);return(WNX-1)/Math.min(WNY-1,d-b+mg*1.9)}
 // 細かい表（3次の補間）。view の中を nx×ny に分ける
 function mapFine(G,V,nx,ny){const O=new Float32Array(nx*ny),H=G.H,cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))),X=[],Y=[];for(let i=0;i<nx;i++)X.push(V.x+V.w*i/(nx-1));for(let j=0;j<ny;j++)Y.push(V.y+V.h*j/(ny-1));
   const cx=v=>v<0?0:v>WNX-1?WNX-1:v,cy=v=>v<0?0:v>WNY-1?WNY-1:v,T=new Float32Array(4);
@@ -42,9 +44,12 @@ function mapBase(m,V,w,h,mon,q){const key=['b',m.k,w|0,h|0,mon,q||1,V.x.toFixed(
   {const l=g.createLinearGradient(0,h/2-7,0,h/2+7);l.addColorStop(0,'rgba(255,255,255,1)');l.addColorStop(.5,'rgba(205,188,152,1)');l.addColorStop(.52,'rgba(250,246,236,1)');l.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=l;g.fillRect(0,h/2-7,w,14)}g.globalCompositeOperation='source-over';
   return mpKeep(key,c)}
 /* 日なた：太陽の向きのかげを、地図に重ねる絵（時刻は15分きざみでおぼえる） */
-function mapSun(m,V,mon,hr){const h4=Math.round(hr*4)/4,key=['s',m.k,mon,h4,V.x.toFixed(1),V.w.toFixed(1)].join();if(MPC[key])return MPC[key];const G=wLoad(m.k),s=wSun(m.lat,mon,h4),nx=Math.round(V.w*1.6),ny=Math.round(V.h*1.6),c=mpCv(nx,ny),im=new ImageData(nx,ny),D=im.data,lo=s.z<.34?1-wCl(s.z/.34,0,1):0;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=(j*nx+i)*4,v=s.z<=0?-1:wLit(G,V.x+V.w*i/(nx-1),V.y+V.h*j/(ny-1),s);if(v<=0){D[a]=22;D[a+1]=34;D[a+2]=70;D[a+3]=v<0?168:140}else{const k=wCl(v*1.25,0,1);D[a]=255;D[a+1]=205-70*lo;D[a+2]=90-40*lo;D[a+3]=(26+92*k)}}
+function mapSun(m,V,mon,hr){const h4=Math.round(hr*4)/4,key=['s',m.k,mon,h4,V.x.toFixed(1),V.w.toFixed(1)].join();if(MPC[key])return MPC[key];const G=wLoad(m.k),s=wSun(m.lat,mon,h4),nx=Math.round(V.w*1.6),ny=Math.round(V.h*1.6),c=mpCv(nx,ny),im=new ImageData(nx,ny),D=im.data,lo=s.z<.34?1-wCl(s.z/.34,0,1):0;let A=new Float32Array(nx*ny);
+  if(s.z>0)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)A[j*nx+i]=wLit(G,V.x+V.w*i/(nx-1),V.y+V.h*j/(ny-1),s);A=mpSoft(mpSoft(A,nx,ny),nx,ny);   // かげのふちを、なめらかにする
+  for(let i=0;i<nx*ny;i++){const a=i*4,f=s.z<=0?0:wCl(A[i]*4.5,0,1),k=wCl(A[i]*1.25,0,1);D[a]=22+233*f;D[a+1]=34+(171-70*lo)*f;D[a+2]=70+(20-40*lo)*f;D[a+3]=(s.z<=0?168:140)*(1-f)+(26+92*k)*f}
   c.getContext('2d').putImageData(im,0,0);return mpKeep(key,c)}
+// となりのマスとならす（重ねる図のふちを、なめらかにする）
+function mpSoft(A,nx,ny){const O=new Float32Array(A.length);for(let j=0;j<ny;j++){const u=Math.max(0,j-1)*nx,b=Math.min(ny-1,j+1)*nx,o=j*nx;for(let i=0;i<nx;i++){const l=Math.max(0,i-1),r=Math.min(nx-1,i+1);O[o+i]=(A[u+l]+A[u+r]+A[b+l]+A[b+r]+2*(A[u+i]+A[b+i]+A[o+l]+A[o+r])+4*A[o+i])/16}}return O}
 /* 気温と雪：気温の帯の色と、0℃の線 */
 function mapTemp(m,V,mon,hr,dT){const key=['t',m.k,mon,Math.round(hr),Math.round(dT*2),V.x.toFixed(1)].join();if(MPC[key])return MPC[key];const G=wLoad(m.k),nx=Math.round(V.w*1.6),ny=Math.round(V.h*1.6),c=mpCv(nx,ny),im=new ImageData(nx,ny),D=im.data,Q=[[20,214,84,48],[10,232,156,62],[0,240,214,120],[-10,150,196,220],[-20,92,140,200],[-99,86,86,170]];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const z=wHt(G,V.x+V.w*i/(nx-1),V.y+V.h*j/(ny-1)),T=wTemp(m,mon,z)+dT+wDay(m,z,hr),q=Q.find(o=>T>=o[0]),a=(j*nx+i)*4;D[a]=q[1];D[a+1]=q[2];D[a+2]=q[3];D[a+3]=104}

@@ -127,8 +127,14 @@ function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d
   return{m,G,R,d,A,sr,ss,sn,cp,eta:h,km:s,mW,mT,mF,wet:wet/tot,dark,rock:wTop(A,'rock'),ava:wTop(A,'ava'),thun:Math.max(...A.map(a=>a.w.thun)),thin:Math.max(...A.map(a=>a.thin)),ice:A.filter(a=>a.ice).length/tot,rest:ss-h}}
 const wSnowed=(d,h)=>{let a=0;for(let i=1;i<6;i++)a+=w12(d.X.r,h-i*2);return a>1.3};
 function wTop(A,k){const v=A.map(a=>a[k]).sort((a,b)=>b-a);let s=0;const n=Math.max(1,Math.round(v.length*.12));for(let i=0;i<n;i++)s+=v[i];return s/n}
+/* 見通しのまとめ：危険の種類ごとに、強さ（0〜3）と、強い所の番号（A の何番目か）。s＝強さ1・2・3 になる数（ゲームの数） */
+const WHZ=[{k:'wind',n:'強い風',ic:'wind',f:a=>a.w.wind,s:[9,14,20],ly:'wind'},{k:'cold',n:'寒さ',ic:'temp',f:a=>-a.w.feel,s:[8,18,30],ly:'temp'},{k:'rain',n:'雨・雪',ic:'rain',f:a=>a.w.rain,s:[.15,.4,.7],ly:'rain'},{k:'rock',n:'落石',ic:'rockf',f:a=>a.rock,s:[.24,.42,.62],ly:'sun'},
+ {k:'ava',n:'雪崩',ic:'ava',f:a=>a.ava,s:[.26,.44,.64],ly:'sun'},{k:'thun',n:'雷',ic:'bolt',f:a=>a.w.thun,s:[.15,.45,.75],ly:'rain'},{k:'dark',n:'暗さ',ic:'moon',f:(a,Q)=>a.h<Q.sr-.4||a.h>Q.ss+.3?1:0,s:[.02,.2,.5],mean:1},{k:'thin',n:'うすい空気',ic:'lung',f:a=>a.thin,s:[.1,.35,.62]}];
+function wHaz(Q){if(Q.hz)return Q.hz;return Q.hz=WHZ.map(z=>{const v=Q.A.map(a=>z.f(a,Q)),o=v.slice().sort((a,b)=>b-a),n=Math.max(1,Math.round(o.length*.1)),t=z.mean?v.reduce((a,b)=>a+b,0)/v.length:o.slice(0,n).reduce((a,b)=>a+b,0)/n,lv=t>=z.s[2]?3:t>=z.s[1]?2:t>=z.s[0]?1:0,at=[];v.forEach((q,i)=>{if(z.mean?q>0:q>=z.s[lv>1?1:0])at.push(i)});return{k:z.k,n:z.n,ic:z.ic,ly:z.ly,v:lv,t,at}})}
+// 作戦全体の危なさ（小さいほど安全）。日の入りまでに着けない作戦は、とても大きくなる
+const wRisk=Q=>wHaz(Q).reduce((a,h)=>a+(h.k==='thin'?0:h.v*h.v*(h.k==='thun'||h.k==='ava'?1.2:1)),0)+(Q.rest<0?20-Q.rest*4:Q.rest<1?4:0);
 // 標準の道（「おまかせ」で使う道。山の表の std）
 const wStd=m=>wRoute(m,m.std)||wRoutes(m)[0];
 /* レベル（1〜5）：道のむずかしさ＋季節のきびしさ（山の表の season：2・1＝そのまま、0＝＋1、-1＝＋2） */
 function wLevel(m,rt,mon){const R=wRoute(m,rt)||wStd(m),se=m.season[mon];return wCl(R.lv+(se===0?1:se===-1?2:0),1,5)}
-if(typeof module!=='undefined'&&module.exports)module.exports={wLoad,wRoutes,wPlan,wDays,wSnow,wTemp,wRise,wSun,wLevel};
+if(typeof module!=='undefined'&&module.exports)module.exports={wLoad,wRoutes,wPlan,wDays,wSnow,wTemp,wRise,wSun,wLevel,wHaz,wRisk,wSeed,wParse,wM,wStd};

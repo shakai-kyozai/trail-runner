@@ -76,12 +76,13 @@ function lvNames(){const L=Array.isArray(R.levels)?R.levels:[];return [1,2,3,4,5
 const lvName=n=>(lvNames()[n-1]||{}).name||'';
 function levelRow(cur,rec,can){return `<div class="lvrow">${lvNames().map(l=>`<button data-lv="${l.n}" class="b ${l.n===cur?'on':''}" ${can?'':'disabled'} aria-pressed="${l.n===cur}">${uic(wxIc(l.n),30)}<span><b>レベル${l.n}　${esc(l.name)}</b><small>${l.hard!=null?'むずかしい問題 '+l.hard+'％':esc(LEVELS[l.n-1].name)}</small></span>${l.n===rec?'<em>先生のおすすめ</em>':''}</button>`).join('')}</div>`}
 /* ---- 一人で登る：準備 ---- */
-function prepSolo(mtn,lv0){vsQuit();const rec=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3))),seed='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let lv=R.chooseLevel&&lv0||rec,pk=packLoad(lv);
-  ui.innerHTML=`<div class="scr pr">${topBar('出発の準備',{back:'bk',backT:'山を選ぶ',sub:`<b>${esc(mtn.name)}</b>　<span id="lvt"></span>`})}<div class="bdy">${R.chooseLevel?'<div id="lvs"></div>':''}<div id="prep"></div></div>
+// plan＝作戦（世界の山。src/t5_plan.js）。作戦があるときは、レベルは道と月で決まる
+function prepSolo(mtn,lv0,plan){vsQuit();const rec=Math.max(1,Math.min(5,Math.round(Number(mtn.level)||3)));if(plan&&!plan.rn)plan.rn=Math.random().toString(36).slice(2,7);const M=plan&&wM(plan.k),seed=plan?wSeed(plan):'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let lv=plan?(R.chooseLevel?wLevel(M,plan.rt,plan.mon):rec):R.chooseLevel&&lv0||rec,pk=packLoad(lv);
+  ui.innerHTML=`<div class="scr pr">${topBar('出発の準備',{back:'bk',backT:plan?'作戦にもどる':'山を選ぶ',sub:plan?`<b>${esc(M.name)}</b>　${esc((wRoute(M,plan.rt)||{}).name||'')}　<span id="lvt"></span>`:`<b>${esc(mtn.name)}</b>　<span id="lvt"></span>`})}<div class="bdy">${R.chooseLevel&&!plan?'<div id="lvs"></div>':''}<div id="prep"></div></div>
     <footer class="bar2">${keyHint(['← ↑ ↓ →','えらぶ'],['Enter','入れる・出す'])}<span class="sp"></span><button class="b main go" id="pgo" data-af>${uic('mt')}この持ち物で出発する</button></footer></div>`;wireTop();
-  const draw=()=>{$('#lvt').textContent=`レベル${lv}　${lvName(lv)}（${LEVELS[lv-1].name}）`;const s=$('#lvs');if(s){s.innerHTML=levelRow(lv,rec,true);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;draw();const n=s.querySelector(`[data-lv="${lv}"]`);if(n)n.focus({preventScroll:true})})}
+  const draw=()=>{$('#lvt').textContent=plan?`レベル${lv}　${lvName(lv)}`:`レベル${lv}　${lvName(lv)}（${LEVELS[lv-1].name}）`;const s=$('#lvs');if(s){s.innerHTML=levelRow(lv,rec,true);s.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;draw();const n=s.querySelector(`[data-lv="${lv}"]`);if(n)n.focus({preventScroll:true})})}
     prepPanel($('#prep'),lv,seed,pk,p=>{pk=p})};
-  draw();$('#bk').onclick=showSelect;$('#pgo').onclick=()=>{$('#pgo').disabled=true;startClimb(Object.assign({},mtn,{level:lv}),seed,pk)}}
+  draw();$('#bk').onclick=()=>plan?plan.auto?planOpen(mtn):deskBack():showSelect();$('#pgo').onclick=()=>{$('#pgo').disabled=true;pnStop();startClimb(Object.assign({},mtn,{level:lv}),seed,pk)}}
 /* ---- 練習の山 ---- */
 const PTASK=[['walk','← → で歩く'],['jump','スペースでジャンプして、倒れた木をこえる'],['dash','Shift を押しながら歩いて、ダッシュする'],['bag','3 キーでストックを手に持つ（I でリュックを開いてもよい）'],
   ['wall','岩壁を、F・J を交互にリズムよく押して登る'],['rope','1 キーでロープを出して、一枚岩を F・J でたぐって登る'],['eat','8 キーで食料を食べる'],['ford','浅い川を歩いてわたる'],['deep','深い川を、ロープ（F・J を交互に押す）でわたる'],['top','山頂に着く']];
