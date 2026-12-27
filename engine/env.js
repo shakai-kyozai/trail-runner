@@ -9,10 +9,10 @@ const NVT={
  par:[0,115,135,150,170,190],   // 標準の道を、ふつうに登ったときにかかる秒（道のむずかしさ 1〜5）
  min:85,max:290,                // 1つの道にかかる秒の、下限と上限（とても短い道・長い道は、この中におさめる）
  day:[190,470],                 // 行動できる時間（秒）の下限と上限（climbLimit が 240 のとき）
- after:1,                       // 日の入りのあと、何時間まで行動できるか
+ after:1.5,                     // 日の入りのあと、何時間まで行動できるか
  slip:1.5,                      // 天気の変わる時刻が、予報からずれる時間（最大。時間）
  quiz:.35,                      // 問題に答えている間の、時計の進み方（1＝ふつう）
- v:{flat:112,trail:96,sand:72,scree:84,snow:84,glac:92,ice:78,river:70,wall:30,rope:44},   // 部品ごとの、進む速さの見こみ（1秒に進む長さ）
+ v:{flat:100,trail:78,sand:62,scree:66,snow:62,glac:80,ice:48,river:52,wall:26,rope:48},   // 部品ごとの、進む速さの見こみ（1秒に進む長さ）
  hut:240,pass:140,              // 山小屋・キャンプ・目印の所の、平らな道の長さ
  air:{z0:3000,z1:7600,sp:.3,st:3.2,acc:.011}};   // うすい空気：z0 m から苦しくなり z1 m で最大。sp＝歩く速さがへる割合、st＝1秒にへるスタミナ、acc＝1秒に体がなれる割合
 /* 道のようすの字 → 出てくる部品と、出やすさ。はじめの数が大きいほど、よく出る
@@ -37,9 +37,10 @@ function nvMake(seed,P){const Q=wPlan(P),{m,R,cp}=Q,S0=wStd(m);let sph=NVT.par[S
 function nvLimit(E,climb){const K=(climb||240)/240,st=E.P.st,a=E.ss>=24?st+14:st>E.ss?st+NVT.day[0]/E.sph:E.ss+NVT.after,s=wCl((a-st)*E.sph,NVT.day[0],NVT.day[1]);E.turn=st+s/E.sph;return Math.round(s*K)}
 /* ---- 作戦の道を、山道にする ---- B＝gen.js の部品の入れ物 */
 function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sph}=E,R=Q.R,lv=C.lv,cl=wCl;
-  C.segs=[];C.marks=[];C.huts=[];C.H=1;let ch='f',last=null,llv=lv,snow=false,wood=true,zk='forest';
+  C.segs=[];C.marks=[];C.huts=[];C.H=1;C.thinY=-1e9;let ch='f',last=null,llv=lv,snow=false,wood=true,zk='forest';
   const G0=Object.assign({},GEN[lv],{thin:0,snowFrom:2,crev:1,branch:GEN[lv].branch}),setG=o=>{B.G=Object.assign({},GEN[llv],G0,{wallH:GEN[llv].wallH,ropeH:GEN[llv].ropeH,trav:GEN[llv].trav,slope:GEN[lv].slope,steep:GEN[lv].steep,river:Object.assign({},GEN[lv].river),fork:.35},o||{})};setG();
   // 作った道の秒の見こみ（l0 番目の道から後ろ）
+  const wet=R.legs.some(L=>L.k.includes('f'));
   const secs=l0=>{let t=0;for(let i=l0;i<C.legs.length;i++){const l=C.legs[i];if(l.w){const w=C.walls.find(q=>q.id===l.w),h=w.by-w.top;t+=h/(w.rope?NVT.v.rope:NVT.v.wall)+2}
       else{const p=C.plats.find(q=>q.id===l.p),v=NVT.v;t+=Math.abs(l.b-l.a)/(p.river?v.river:p.sand?v.sand:p.ice?v.ice:p.scree?v.scree:p.zk==='glac'?v.glac:p.zk==='snow'?v.snow:p.easy?v.flat:v.trail)}}
     return t+C.gaps.filter(g=>g.l0>=l0).length*.7};
@@ -68,7 +69,7 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sph}=E,R=Q.R
    snow:()=>tr(250,380,{},{steepsn:1}),ice:()=>tr(280,380,{ice:1}),glac:()=>tr(240,380,{flat:1}),down:()=>tr(230,340,{down:1})};
   // 地帯：雪の線・森林限界と、道のようすの字で決める
   const setZ=(c,z,w)=>{const sn=/[nigh]/.test(c)||z>Q.sn,tree=z<m.tree&&!/[gih]/.test(c);snow=sn;wood=tree;
-    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry?'meadow':'forest'):c==='m'||c==='v'||c==='x'?'meadow':z>m.tree+(m.h-m.tree)*.5||!m.tree?'scree':'meadow';
+    zk=/[gh]/.test(c)?'glac':sn?'snow':/[rwWkb]/.test(c)?'rock':c==='s'?'scree':c==='a'?'sand':c==='y'?'ridge':tree?(m.dry&&!wet?'meadow':'forest'):c==='m'||c==='v'||c==='x'?'meadow':z>m.tree+(m.h-m.tree)*.5||!m.tree?'scree':'meadow';
     if(c==='f'&&!sn)zk=tree?'forest':'meadow';B.zone=zk;B.snow=sn};
   const lz=(L,f)=>{const v=cl(f,0,1)*LEGN,i=Math.min(LEGN-1,v|0);return L.pts[i][2]+(L.pts[i+1][2]-L.pts[i][2])*(v-i)};
   const flatAt=(len,o,q)=>{last=B.trail(1,len,Object.assign({zone:zk,flat:1,flat2:1,logs:0},o));return tag(q)};
@@ -101,10 +102,10 @@ function envCourse(B,P){const C=B.C,E=C.nv=nvMake(C.seed,P),{m,Q,cp,sph}=E,R=Q.R
   // 高さ（画面の y）と、本当の標高の対応（区間ごと。下りの区間はとばす）
   const ya=[[0,R.legs[0].A.h]];let ym=0;for(const g of C.segs){if(g.y1<ym-30){ya.push([g.y1,g.z1]);ym=g.y1}}C.ya=ya;C.H=Math.max(300,-B.y);C.snow=false;
   // 近道・巻き道：高さで地帯を決める
-  B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:GEN[lv].branch});
+  B.snow=null;const zOf=yy=>{const z=nvAltY(C,yy);return z>Q.sn?'snow':z<m.tree?(m.dry&&!wet?'meadow':'forest'):'rock'};B.zone=zOf;setG({branch:GEN[lv].branch});
   B.seed(P.rn+'|br');for(const p of C.plats)if(p.wood==null){p.wood=nvAltY(C,(p.pts[0][1]+p.pts[p.pts.length-1][1])/2)<m.tree;p.ch=p.ch||''}
   // 山はだの色の、さかい目（標高 → y）
-  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],base=Q.sn<=z0?'snow':z0<m.tree?(m.dry?'meadow':'forest'):m.tree?'meadow':'scree';cuts.push([1e4,base]);
+  const yOf=z=>nvYAlt(C,z),cuts=[];const add=(z,k)=>{if(z<m.h-20)cuts.push([Math.min(40,yOf(z)),k])};const z0=C.ya[0][1],base=Q.sn<=z0?'snow':z0<m.tree?(m.dry&&!wet?'meadow':'forest'):m.tree?'meadow':'scree';cuts.push([1e4,base]);
   if(m.tree>z0&&m.tree<Q.sn)add(m.tree,'meadow');const md=Math.max(m.tree,z0)+(m.h-Math.max(m.tree,z0))*(m.tree?.3:0);if(md<Q.sn&&m.tree<m.h)add(md,/a/.test(R.legs.map(l=>l.k).join(''))?'sand':'scree');if(Q.sn>z0&&Q.sn<m.h)add(Q.sn,'snow');C.cuts=cuts;C.treeY=Q.sn<m.tree&&z0<m.tree||z0<m.tree?yOf(Math.min(m.tree,m.h)):null;
   return last}
 // y → 標高、標高 → y（区間のさかい目の表 C.ya を、まっすぐつなぐ）

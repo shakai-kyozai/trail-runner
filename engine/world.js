@@ -114,7 +114,7 @@ function wAt(m,G,d,mon,h,x,y,z){const wd=wWd(d,h),F=wShel(G,wd),s=wSun(m.lat,mon
 /* ---- 計画の見通し ----
    P＝{k 山, mon 月（0〜11）, day 天気の候補の番号, sd 種, st 出発の時刻, rt 道すじ（点の名前を「-」でつないだもの）}
    1日より長くかかる山は、1日ぶんにちぢめる（cp＝ちぢめる割合）。at＝区間ごと・点ごとの見通し */
-const wCp=r=>Math.min(1,9.5/r.hr);
+const wCp=r=>Math.min(1,8.5/r.hr);
 function wPlan(P){const m=wM(P.k),G=wLoad(P.k),R=wRoute(m,P.rt)||wRoutes(m)[0],d=wDays(m,P.mon,P.sd)[P.day||0],sn=wSnow(m,P.mon),cp=wCp(wStd(m)),A=[];let h=P.st,s=0,mW=0,mT=99,mF=99,wet=0,nR=0,tot=0;
   const [sr,ss]=wRise(m.lat,P.mon);
   R.legs.forEach((L,li)=>{const hs=L.hr*cp;for(let i=0;i<=LEGN;i++){if(i===0&&li)continue;const p=L.pts[i],t=h+hs*i/LEGN,w=wAt(m,G,d,P.mon,t,p[0],p[1],p[2]),sl=wSlope(G,p[0],p[1]),ice=p[2]>sn||(p[2]>m.glac&&/[nigh]/.test(L.k)),

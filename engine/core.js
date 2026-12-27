@@ -92,6 +92,8 @@ function contact(pr,start){const a=pr.bodyA,b=pr.bodyB;const ter=a.label==='ter'
   const body=part.parent||part,p=ter.plat;
   if(S&&S.ign===p&&!S.dead){pr.isActive=false;return}
   if(S&&p&&p.bridge&&(S.mode==='trav'||S.dead)){pr.isActive=false;return}
+  // 上の道の倒木には、下からはぶつからない（下の道でジャンプしたとき、頭の上の丸太に引っかからないように）
+  if(ter.log&&S&&!S.dead&&p&&S.plat!==p.id&&CH.base.position.y>ter.position.y-6){pr.isActive=false;return}
   if(start&&!ter.log){const sy=surfLine(ter,part.position.x);const fb=S&&!S.dead?CH.base:body,bot=S&&!S.dead?CH.base.bounds.max.y:part.bounds.max.y;const dy=Math.max(0,fb.position.y-fb.positionPrev.y);if(bot-dy>sy+5){pr.isActive=false;return}}
   if(body===CH.base&&pr.isActive){const n=pr.collision.normal;S.gnd=T;S.gndN=Math.abs(n.y);S.gndPlat=p;S.gndIce=!!ter.ice}}
 function surfLine(seg,x){const p=seg.plat;return surf(p,Math.max(X0(p),Math.min(X1(p),x)))}

@@ -32,7 +32,7 @@ function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0
 // opt.rivers＝出す川の種類を順に決める（練習の山で使う。例：['ford','deep']）
 // opt.plan＝作戦（世界の山）。あるときは、山道の並べ方を engine/env.js の envCourse が決める（部品は、この中の関数を使う）
 function genCourse(lv,seed,opt){const OR=opt&&opt.rivers||null;
-  let G=GEN[lv],r=rng(hashStr(seed)),ZC=null,SNW=null,sn=null;try{sn=new SimplexNoise(String(seed))}catch(e){}
+  let G=GEN[lv],r=rng(hashStr(seed)),ZC=null,SNW=null,sn=null;try{sn=new SimplexNoise(opt&&opt.plan?opt.plan.k+opt.plan.rn:String(seed))}catch(e){}
   const N=(a,b)=>sn?sn.noise2D(a,b):Math.sin(a*2.3+b)*.6;
   const C={lv,seed,H:G.H,plats:[],walls:[],gaps:[],signs:[],hints:[],legs:[],bigs:{},thinY:G.thin?-G.H*G.thin:-1e9,snow:G.snowFrom<1};
   let x=0,y=0,pid=0,wid=0;const R=(a,b)=>a+(b-a)*r();

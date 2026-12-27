@@ -18,7 +18,7 @@ const FP={forest:{m:'#7f9668',s:'#6c8357',l:'#93a97a',top:'#d3ab74',cap:'#7fae4e
 const FP0=JSON.parse(JSON.stringify(FP));
 function flPal(){for(const k in FP0)Object.assign(FP[k],FP0[k]);const m=NV&&NV.m;if(!m||!m.pal)return;const P=m.pal,c=(a,f,w)=>'#'+a.map(v=>Math.round(wCl(v*f+(w||0),0,255)).toString(16).padStart(2,'0')).join('');
   const set=(k,a,o)=>{if(!a)return;Object.assign(FP[k],{m:c(a,.92,14),s:c(a,.8,8),l:c(a,1.03,24),soil:c(a,.66,4),soil2:c(a,.47,2),stone:c(a,.86,12),cap:c(a,1,18),capd:c(a,.76,4),top:c(a,.55,128)},o||{})};
-  set('rock',P.r);set('ridge',P.r);set('scree',P.s);set('sand',P.s,{top:c(P.s,.8,60)});if(P.m)set('meadow',P.m,{soil:FP0.meadow.soil,soil2:FP0.meadow.soil2,top:c(P.m,.5,120)})}
+  set('rock',P.r);set('ridge',P.r);if(P.s){set('scree',P.s);set('sand',P.s,{top:c(P.s,.8,60)})}if(P.m)set('meadow',P.m,{soil:FP0.meadow.soil,soil2:FP0.meadow.soil2,top:c(P.m,.5,120)})}
 const fpz=(p,y)=>C.cuts?p.zk:fz(y);   // 道の見た目の地帯（世界の山では、道のようすで決まっている）
 const fz=y=>{const z=zoneAt(y);return z==='ridge'&&C.snow?'snow':z},fsn=y=>fz(y)==='snow';
 const fPoly=(a,f,s,w)=>{G.beginPath();a.forEach((q,i)=>i?G.lineTo(q[0],q[1]):G.moveTo(q[0],q[1]));G.closePath();if(f){G.fillStyle=f;G.fill()}if(s){G.strokeStyle=s;G.lineWidth=w||1.4;G.stroke()}};
