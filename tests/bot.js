@@ -25,7 +25,8 @@ await p.addInitScript(({acc})=>{window.__evlog=[];let bt=0;setInterval(()=>{cons
       window.__pack=JSON.parse(localStorage.getItem('trailPack')||'null');(document.querySelector('#pgo')||document.querySelector('#prdy')).click()}
     const hq=document.querySelector('#hutq');if(hq&&!hq.disabled&&!window.__holdHut)hq.click();
     const hc=[...document.querySelectorAll('[data-hc]')];if(hc.length&&hc.some(x=>!x.disabled)&&!window.__hans){window.__hans=1;setTimeout(()=>{window.__hans=0;const qt=(document.querySelector('.q')||{}).textContent;const h=(TR.C.huts||[]).find(h=>h.q&&h.q.text===qt);if(!h)return;window.__hut=(window.__hut||0)+1;const c=Math.random()<acc?h.q.answer:(h.q.answer+1)%4;const b=document.querySelector(`[data-hc="${c}"]`);if(b&&!b.disabled)b.click()},400)}
-    const rw=[...document.querySelectorAll('[data-rw]')].find(b=>!b.disabled);if(rw&&!window.__holdHut){window.__rw=(window.__rw||[]).concat(rw.dataset.rw);rw.click()}
+    // 小屋でもらう物：酸素がへっている高い山では酸素、ほかは食料
+    const rl=[...document.querySelectorAll('[data-rw]')].filter(b=>!b.disabled),rw=rl.find(b=>b.dataset.rw==='oxy'&&TR.S&&TR.S.oxy<55)||rl[0];if(rw&&!window.__holdHut){window.__rw=(window.__rw||[]).concat(rw.dataset.rw);rw.click()}
     const ho=document.querySelector('#hutok');if(ho&&!ho.disabled)ho.click();
     const ph=document.querySelector('[data-ph]');if(ph&&document.querySelector('#mk')&&document.querySelector('#mk').disabled){ph.click()}
     const mk=document.querySelector('#mk');if(mk&&!mk.disabled)mk.click();},50);},{acc});

@@ -14,7 +14,7 @@ const pnRec=()=>Math.max(1,Math.min(5,Math.round(Number(PLN.u&&PLN.u.level)||3))
 const pnOk=(m,rt,mon)=>m.season[mon]>-9&&(!!R.chooseLevel||wLevel(m,rt,mon)===pnRec());
 const pnRts=(m,mon)=>PLN.camp?PLN.camp.rts:wRoutes(m).filter(r=>pnOk(m,r.key,mon));
 const pnLvs=(m,mon)=>{const a=wRoutes(m).map(r=>wLevel(m,r.key,mon));return[Math.min(...a),Math.max(...a)]};
-const PSE={2:['登る季節です','#3f8a4a'],1:['注意がいる月です','#d6a01c'],0:['登る季節ではありません（レベル＋1）','#d5692c'],'-1':['命にかかわるほど、きびしい月です（レベル＋2）','#b0301f'],'-9':['この月は登れません','#8b8577']};
+const PSE={2:['登る季節です','#3f8a4a'],1:['注意がいる月です','#d6a01c'],0:['登る季節ではありません（レベル＋1）','#d5692c'],'-1':['とてもきびしい月です（レベル＋2）','#b0301f'],'-9':['この月は登れません','#8b8577']};
 const pnSd=()=>((Date.now()/864e5|0)%1296).toString(36)+((LOGB&&LOGB.n||0)%36).toString(36);
 function pnQ(){const P=PLN.P,k=[P.k,P.mon,P.day,P.sd,P.st,P.rt,P.off||0].join();if(PLN.qk!==k){PLN.qk=k;PLN.Q=wPlan(P)}return PLN.Q}
 /* ---- 後ろの絵を動かす ---- */
@@ -65,7 +65,7 @@ function wmBase(L){return pnC('world',L.w,L.h,x=>{const k=L.k,ky=k*WMV.ky,P=wmPa
   // 名前
   for(const [t,lo,la,fs] of WMLB){const [X,Y]=bx([lo,la]);x.font=UIF(fs*Math.min(1.2,k/2.3),0);x.textAlign='center';x.textBaseline='middle';try{x.letterSpacing='2px'}catch(e){}x.fillStyle='rgba(62,52,38,.62)';x.fillText(t,X,Y);try{x.letterSpacing='0px'}catch(e){}}
   for(const B of PBELT)for(const [lo,la] of B.lb){const [X,Y]=bx([lo,la]);mapTag(x,X,Y,B.n,{fs:Math.max(10.5,11.5*Math.min(1.2,k/2.3)),al:'center',b:1,c:`rgb(${B.c})`})}
-  for(const [t,la] of [['60°N',60],['30°N',30],['赤道 0°',0],['30°S',-30],['60°S',-60]])mapTag(x,5,(WMV.la1-la)*ky-6,t,{fs:10,hl:'rgba(188,214,218,.8)'});for(const [t,la] of [['北回帰線',23.44],['南回帰線',-23.44]])mapTag(x,L.w-5,(WMV.la1-la)*ky-6,t,{fs:9.5,al:'right',hl:'rgba(188,214,218,.8)',c:'#8a3a22'});
+  for(const [t,la] of [['60°N',60],['30°N',30],['赤道 0°',0],['30°S',-30],['60°S',-60]])mapTag(x,5,(WMV.la1-la)*ky-6,t,{fs:10,hl:'rgba(188,214,218,.8)'});for(const [t,la,f] of [['北回帰線',23.44,.472],['南回帰線',-23.44,.655]])mapTag(x,L.w*f,(WMV.la1-la)*ky-6,t,{fs:9.5,hl:'rgba(188,214,218,.8)',c:'#8a3a22'});
   // 折り目とふちのよごれ
   x.globalCompositeOperation='multiply';const gr=x.createRadialGradient(L.w/2,L.h/2,L.h*.5,L.w/2,L.h/2,L.w*.62);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#d8c59c');x.fillStyle=gr;x.fillRect(0,0,L.w,L.h);for(const f of [1/4,1/2,3/4]){const l=x.createLinearGradient(L.w*f-7,0,L.w*f+7,0);l.addColorStop(0,'#fff');l.addColorStop(.5,'#d2c3a0');l.addColorStop(.52,'#fdfaf2');l.addColorStop(1,'#fff');x.fillStyle=l;x.fillRect(L.w*f-7,0,14,L.h)}x.globalCompositeOperation='source-over'})}
 // 日本の拡大図（太平洋の上に置く）
@@ -74,7 +74,7 @@ const wmAt=(m,L)=>{if(WMJP.includes(m.k)){const J=wmJp(L);return[J.X(m.lon),J.Y(
 function wmDraw(dt){const L=wmLay(),P=PLN.P,J=wmJp(L),mon=P.mon;dkSheet(g,L.x-12,L.y-12,L.w+24,L.h+24);g.drawImage(wmBase(L),L.x,L.y,L.w,L.h);g.save();g.beginPath();g.rect(L.x,L.y,L.w,L.h);g.clip();
   // 太陽が真上にくる緯度
   const la=wDecl(mon)*180/Math.PI,ty=L.Y(la);PLN.sunY=PLN.sunY==null?ty:PLN.sunY+(ty-PLN.sunY)*Math.min(1,dt*6);const sy=PLN.sunY,gr=g.createLinearGradient(0,sy-L.k*26,0,sy+L.k*26);gr.addColorStop(0,'rgba(255,205,70,0)');gr.addColorStop(.5,'rgba(255,205,70,.42)');gr.addColorStop(1,'rgba(255,205,70,0)');g.fillStyle=gr;g.fillRect(L.x,sy-L.k*26,L.w,L.k*52);
-  const lf=la<0,sx=lf?L.x+24:L.x+L.w-26;g.fillStyle='#f2b632';g.strokeStyle='#5a3a10';g.lineWidth=1.8;g.beginPath();g.arc(sx,sy,8.5,0,7);g.fill();g.stroke();for(let i=0;i<8;i++){const a=i*.785+PLN.T*.2;g.beginPath();g.moveTo(sx+Math.cos(a)*11,sy+Math.sin(a)*11);g.lineTo(sx+Math.cos(a)*15,sy+Math.sin(a)*15);g.stroke()}mapTag(g,sx+(lf?19:-19),sy+(lf?-10:-13),`${mon+1}月に太陽が真上にくる所`,{fs:10.5,al:lf?'left':'right',c:'#6d4408',b:1});
+  const lf=la<0,sx=lf?L.x+64:L.x+L.w-26;g.fillStyle='#f2b632';g.strokeStyle='#5a3a10';g.lineWidth=1.8;g.beginPath();g.arc(sx,sy,8.5,0,7);g.fill();g.stroke();for(let i=0;i<8;i++){const a=i*.785+PLN.T*.2;g.beginPath();g.moveTo(sx+Math.cos(a)*11,sy+Math.sin(a)*11);g.lineTo(sx+Math.cos(a)*15,sy+Math.sin(a)*15);g.stroke()}mapTag(g,sx+(lf?19:-19),sy+(lf?-10:-13),`${mon+1}月に太陽が真上にくる所`,{fs:10.5,al:lf?'left':'right',c:'#6d4408',b:1});
   // 日本の拡大図
   {const a=[L.X(137),L.Y(37.500)],b=[L.X(141),L.Y(34)];g.strokeStyle='rgba(42,30,18,.75)';g.lineWidth=1.2;g.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);g.beginPath();g.moveTo(b[0],a[1]);g.lineTo(J.x,J.y);g.moveTo(b[0],b[1]);g.lineTo(J.x,J.y+J.h);g.stroke();
    g.save();g.beginPath();g.rect(J.x,J.y,J.w,J.h);g.fillStyle='#bcd6da';g.fill();g.clip();const kx=J.w/(JPB.lo1-JPB.lo0),ky=J.h/(JPB.la1-JPB.la0),W=wmPaths();g.translate(J.x-JPB.lo0*kx,J.y+JPB.la1*ky);g.scale(kx,ky);g.fillStyle='#ebdfb9';g.fill(W.F);g.strokeStyle='#4a3a26';g.lineWidth=1.3/kx;g.stroke(W.St);g.restore();g.strokeStyle='#22170e';g.lineWidth=2.2;g.strokeRect(J.x,J.y,J.w,J.h);mapTag(g,J.x+J.w-4,J.y+J.h-9,'日本の拡大図',{fs:9.5,al:'right',c:'#5a4a34'})}
@@ -103,11 +103,18 @@ function planPaint(){const L=wmLay(),P=PLN.P,fc=document.activeElement&&document
   ui.innerHTML=`<div class="scr plan">${topBar('登る山をえらぶ',{back:'bk',backT:'単元をえらぶ',sub:`${VS?'みんなで登る　':''}<b>${esc(PLN.u.name)}</b>の問題が出ます`,...(VS?{backT:VS.room?'部屋にもどる':'待合所にもどる'}:{})})}
     ${WMT.map(pin).join('')}
     <div class="mos" style="left:${L.x-12}px;width:${L.w+24}px;top:${L.y+L.h+22}px"><span class="mol">${uic('cal',20)}登る月</span>${[...Array(12)].map((_,i)=>`<button data-mo="${i}" class="${i===P.mon?'on':''}" aria-pressed="${i===P.mon}" aria-label="${i+1}月　登る季節の山 ${cnt(i)}">${i+1}<small>月</small><i>${'●'.repeat(Math.min(8,cnt(i)))}</i></button>`).join('')}</div>
-    <div class="wlg" style="left:${L.x-12}px;width:${L.w+24}px;top:${L.y+L.h+84}px">${[2,1,0,-1,-9].map(s=>`<span><i style="background:${PSE[s][1]}"></i>${['きびしい','登る季節ではない','注意','登る季節'][s+1]||'登れない'}</span>`).join('')}<span class="sp"></span><span>月をかえると、登れる山が変わります。</span></div>${LH-(L.y+L.h+110)>=58?logBand(L.x-12,LH-68,L.w+24):''}
+    <div class="wlg" style="left:${L.x-12}px;width:${L.w+24}px;top:${L.y+L.h+84}px">${[2,1,0,-1,-9].map(s=>`<span><i style="background:${PSE[s][1]}"></i>${['きびしい','登る季節ではない','注意','登る季節'][s+1]||'登れない'}</span>`).join('')}<span class="sp"></span><span>月をかえると、登れる山が変わります。</span><button class="src" id="wmsrc">${uic('book',15)}資料</button></div>${LH-(L.y+L.h+110)>=58?logBand(L.x-12,LH-68,L.w+24):''}
     <aside class="mcd" style="left:${L.cx}px;width:${L.side}px"></aside></div>`;
-  wireTop();logBandDraw();{const b=$('#lgb');if(b)b.onclick=()=>logOpen(P.k,()=>{pnStart('world');planPaint();PLN.fit=LW+'x'+Math.round(KS*100)})}$('#bk').onclick=()=>{pnStop();VS?vsPlanBack():showSelect()};
+  wireTop();$('#wmsrc').onclick=srcOpen;logBandDraw();{const b=$('#lgb');if(b)b.onclick=()=>logOpen(P.k,()=>{pnStart('world');planPaint();PLN.fit=LW+'x'+Math.round(KS*100)})}$('#bk').onclick=()=>{pnStop();VS?vsPlanBack():showSelect()};
   ui.querySelectorAll('[data-mt]').forEach(b=>{b.onclick=()=>{if(P.k===b.dataset.mt){const w=$('#wmgo');if(w&&!w.disabled&&document.activeElement===b)w.focus({preventScroll:true});return}P.k=b.dataset.mt;P.rt='';ui.querySelectorAll('[data-mt]').forEach(q=>q.setAttribute('aria-pressed',q===b));planCard();pnDirty()};b.onmouseenter=()=>{PLN.hov=b.dataset.mt;pnDirty()};b.onmouseleave=()=>{PLN.hov=null;pnDirty()}});
   ui.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{P.mon=+b.dataset.mo;planPaint();pnDirty()});planCard();if(keep){const e=ui.querySelector(keep);if(e)e.focus({preventScroll:true})}}
+// 地形と気候の資料（出典）
+const PSRC=[['山の標高','AWS Terrain Tiles（Mapzen）。もとのデータは、U.S. Geological Survey（SRTM・GMTED2010・3DEP）、NOAA（ETOPO1）、EU-DEM（Copernicus data and information funded by the European Union）、© Commonwealth of Australia (Geoscience Australia) 2017、Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government。ビンソン山は、REMA（Polar Geospatial Center、CC BY 4.0）。'],
+  ['世界地図','Natural Earth（パブリックドメイン）。'],
+  ['気温と降水量','日本は、気象庁の平年値（1991〜2020年）。外国は、各国の観測所の平年値と、NOAA の観測記録（GHCN）。ビンソン山は、およその数です。'],
+  ['登山道','登山の案内や登山地図をもとに、道を点でえがき直しました。道の長さ・時間・目印の標高は、およその数です。'],
+  ['ゲームの数','風の強さ、落石・雪崩・雷の起きやすさ、体の冷え方、登りにかかる秒数は、遊びやすいように決めた「ゲームの数」です。実際の登山では、最新の情報を確かめて、経験のある人と登ります。']];
+function srcOpen(){const d=modal(`<h2>地形と気候の資料</h2><dl class="srcs">${[...PSRC.slice(0,4),[wM(PLN.P.k).name,wM(PLN.P.k).s.join('、')+'。'],PSRC[4]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><p class="row end"><button class="b main" data-esc data-af>とじる</button></p>`,'lg');d.querySelector('[data-esc]').onclick=modalClose}
 // 右の山のカード
 function planCard(){const P=PLN.P,m=wM(P.k),el=ui.querySelector('.mcd');if(!el)return;const L=wmLay(),rs=pnRts(m,P.mon),se=rs.length?m.season[P.mon]:-9,lv=pnLvs(m,P.mon),W1=L.side-28,lg=typeof logOf==='function'?logOf(m.k):null,why=m.season[P.mon]===-9?'この月は、天気がきびしすぎて登れません。':`この単元の山は、先生がレベル${pnRec()}に決めています。この月の${m.name}には、そのレベルの道がありません。`;
   el.innerHTML=`<canvas id="mph" style="width:${W1}px;height:${Math.round(W1*.45)}px"></canvas><div class="mct"><h2>${m.name}</h2><b>${pnN(m.h)}<small> m</small></b></div><p class="mca">${uic('pin',16)||''}${m.area}<br>${m.belt}</p>

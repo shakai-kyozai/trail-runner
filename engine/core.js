@@ -174,6 +174,8 @@ function walkCtl(dt){const c=CH,b=c.base,dir=(S.pick||S.dig)?0:(KEY.R?1:0)-(KEY.
   const p=PL[S.plat];const x=b.position.x;
   // 今いる道（足もとの道）と、つづら折りの曲がり角
   if(gnd&&S.gndPlat){S.plat=S.gndPlat.id}
+  // 下の道から上の道へ跳び乗って、倒れた木の中に入ってしまったら、近いほうの横へ出す（はさまって動けなくならないように）
+  if(gnd){const q=PL[S.plat];for(const L of q.logs||[])if(Math.abs(x-L)<LOG.w/2-4&&feetY()>surf(q,L)-LOG.h+8){const nx=L+(x<L?-1:1)*(LOG.w/2+8);if(nx>X0(q)+4&&nx<X1(q)-4)setChar(nx,surf(q,nx));break}}
   if(S.ign&&Math.abs(x-S.ignX)>34)S.ign=null;
   if(gnd&&dir&&b.velocity.x*dir>-.3&&!S.ign){for(const q of C.plats){if(q===p)continue;for(const e of [q.pts[0],q.pts[q.pts.length-1]]){if(Math.abs(e[0]-x)<18&&Math.abs(e[1]-feetY())<16){
       const nx=e[0]+dir*20;if(nx<X0(q)||nx>X1(q)||nx<X0(p)||nx>X1(p))continue;if(x>=X0(q)-1&&x<=X1(q)+1&&surf(q,nx)<surf(p,nx)-3){S.ign=p;S.ignX=e[0];S.plat=q.id;const up=Math.min(0,surf(q,x)-5.5-b.position.y);if(up<0){for(const o of [b,c.torso,c.armL,c.armR]){Body.setPosition(o,{x:o.position.x,y:o.position.y+up});Body.setVelocity(o,{x:o.velocity.x,y:0})}}}}}}}
